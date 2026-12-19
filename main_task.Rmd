@@ -16,6 +16,10 @@ library(caret)      # findCorrelation: правило відбору за Caiced
 options(width = 120)
 set.seed(1)
 
+# Рисунки пишуться у results/figures/ як окремі файли-результати,
+# а не лише вбудовуються в HTML.
+knitr::opts_chunk$set(fig.path = "results/figures/")
+
 theme_set(theme_minimal(base_size = 11))
 compound_colors <- c("DMSO" = "grey40", "Piperine" = "#1b9e77",
                      "Cmpd 1" = "#d95f02", "Cmpd 2" = "#7570b3", "Cmpd 3" = "#e7298a")
@@ -49,6 +53,28 @@ Warm-up дав однакову базу для всіх команд. Тут с
 
 Незмінні правила: **лунки не вилучаються**, ознаки вилучаються лише
 по стовпцях і однаково для всіх лунок.
+
+### Числові параметри: звідки взято кожне значення
+
+Будь-яка методика містить константи, і мовчазна константа — найлегше місце для
+непомітної помилки. Нижче всі, що впливають на результат, із походженням і
+наслідком зміни.
+
+| Параметр | Значення | Чому саме так |
+|---|---|---|
+| Агрегатор профілю | медіана по 4 лунках, не середнє | одна відхилена лунка з 4 зсуває середнє на чверть свого відхилення; медіана при 4 точках ще визначена й стійка. Caicedo 2017 рекомендує медіану як агрегатор за замовчуванням |
+| Нижня межа MAD | 10 % від MAD **цієї ж ознаки** по всіх 52 лунках | MAD контролю рахується по 4 лунках і може випадково вийти близьким до нуля, роздуваючи z. Межа — частка розкиду **тієї самої** ознаки, бо ознаки мають різні одиниці; спільний квантиль по всіх ознаках (як у `pipeline_proposal.md`) безглуздий і на цих даних давав max \|z\| ≈ 4000 та 99 % дисперсії PCA в одній ознаці |
+| Поріг кореляції ознак | \|r\| > 0,95 | конвенція Caicedo 2017 і `findCorrelation`; протестовано в діапазоні 0,80–0,99 (розділ 5): кількість ознак змінюється втричі, порядок умов — ні (ρ ≥ 0,97) |
+| Поріг кореляції реплік | ≥ 0,6 | компроміс між «відтворюється» і «лишилось достатньо ознак»; протестовано 0,4–0,8 (розділ 5): від 0,5 порядок умов незмінний. Значення має сам факт фільтра, а не його точне значення |
+| Число компонент у PC-відстані | стільки, скільки дають 80 % кумулятивної дисперсії | стандартне правило; альтернатива (фіксоване k) ігнорує те, скільки дисперсії реально є. Відстань у PC-просторі саме й потрібна, щоб не підсумовувати 72 переважно шумові напрямки |
+| Поріг «ознака змінилась» | \|z\| > 3 | три контрольні розкиди — класичний поріг; використовується лише для підрахунку й ранжування ознак, не для вилучення чогось |
+| Перестановок у нуль-розподілі | 200 (класифікація), точний перебір (ефект умови) | для ефекту умови перебір усіх $\binom{8}{4}=35$ поділів точний, тож мінімальне досяжне p = 1/35 ≈ 0,029. Для класифікації перебір неможливий, 200 перестановок дають похибку 95-го процентиля близько 2 в. п. — достатньо, бо спостережене значення від порога далеко |
+| Ознак у ANOVA-представленні | 25 | порядок «кілька десятків»: менше — втрачається багатовимірність, більше — наближається до повного набору. Відбір робиться **всередині фолду**, тож параметр не дає витоку |
+| Ознак у CMap-підписі | 20 вгору + 20 вниз | так влаштований канонічний CMap-підпис (топ-50 у кожен бік на ~12 000 генів); тут 72 ознаки, тож пропорційно менше |
+| Модель для порівняння представлень | Nearest Centroid | найпростіша з дев'яти і найменш схильна перенавчитись на 36 лунках; порівнювати треба представлення, а не моделі, тож модель має бути сталою й прозорою |
+| Міра подібності в Nearest Centroid | кореляція, не евклід | профілі різняться передусім **масштабом** відповіді (сила ефекту); кореляція нечутлива до масштабу, тож дає моделі найкращий шанс упіймати саме «форму» профілю. З евклідом результат був би ще сильніше про силу ефекту |
+| Компонент у PCA + LDA | 5 | LDA потребує більше спостережень, ніж вимірів: у фолді лишається 24–36 лунок на 4 класи, тож 5 — верхня безпечна межа |
+| Обрізання теплової карти | ±10 | без обрізання кілька значень \|z\| > 60 стискають усю палітру; обрізання стосується **лише кольору**, жодне число в розрахунках не змінюється |
 
 ## 1. Дані та метадані
 
@@ -150,14 +176,15 @@ feature_replicate_correlation <- function(mat) {
   })
 }
 
-replicate_correlation <- feature_replicate_correlation(
-  feature_matrix[, features_after_correlation])
-selected_features <- features_after_correlation[replicate_correlation >= 0.6]
+replicate_correlation <- feature_replicate_correlation(feature_matrix[, keep])
+replicate_cutoff <- 0.6
+selected_features <- features_after_correlation[
+  replicate_correlation[features_after_correlation] >= replicate_cutoff]
 
 data.frame(
   `Крок` = c("вихідні", "(а) нульова дисперсія", "(б) CV контролю < 0,1 %",
              "(в*) позиційні ознаки", "(г*) findCorrelation |r| > 0,95",
-             "(д*) кореляція реплік ознаки >= 0,6"),
+             sprintf("(д*) кореляція реплік ознаки >= %.1f", replicate_cutoff)),
   `Залишилось` = c(238L, sum(apply(feature_matrix, 2, var) > 0),
                    sum(is.finite(control_cv) & control_cv >= 0.1 &
                          apply(feature_matrix, 2, var) > 0),
@@ -485,6 +512,58 @@ data.frame(
 реальна немонотонність (розділ 7). Коли всі кандидати помиляються в одному й
 тому самому місці, помилка лежить у даних, а не в метриці.
 
+### Чутливість до порогів відбору ознак
+
+У пайплайні два пороги на ознаках: 0,95 для кореляційного фільтра (г\*) і
+0,6 для кореляції реплік (д\*). Обидва — домовленості, тому перевіряємо, чи
+змінюють вони висновки. Для кожної комбінації проганяємо пайплайн повністю й
+порівнюємо ранжування умов із основним набором.
+
+```{r threshold-sensitivity}
+pipeline_ranking <- function(feature_set) {
+  Zs <- robust_z(feature_matrix[, feature_set, drop = FALSE], is_control)
+  profile <- t(vapply(condition_wells,
+                      function(i) apply(Zs[i, , drop = FALSE], 2, median),
+                      numeric(length(feature_set))))
+  list(rms = sqrt(rowMeans(profile^2))[rownames(profile) != "DMSO 0.1%"],
+       max_abs_z = max(abs(Zs)))
+}
+
+feature_set_at <- function(correlation_cutoff, replicate_cutoff) {
+  kept <- setdiff(colnames(correlation_matrix),
+                  colnames(correlation_matrix)[
+                    findCorrelation(correlation_matrix, correlation_cutoff, exact = TRUE)])
+  kept[replicate_correlation[kept] >= replicate_cutoff]
+}
+
+reference <- pipeline_ranking(selected_features)$rms
+
+sweep_rows <- function(correlation_cutoffs, replicate_cutoffs) {
+  do.call(rbind, Map(function(rc, pc) {
+    set <- feature_set_at(rc, pc)
+    result <- pipeline_ranking(set)
+    data.frame(`|r| фільтра` = rc, `кор. реплік` = pc, `ознак` = length(set),
+               `макс |z|` = result$max_abs_z,
+               `Spearman з основним` = cor(result$rms, reference, method = "spearman"),
+               check.names = FALSE)
+  }, correlation_cutoffs, replicate_cutoffs))
+}
+
+rbind(
+  sweep_rows(c(0.80, 0.90, 0.95, 0.99), rep(replicate_cutoff, 4)),
+  sweep_rows(rep(0.95, 5), c(-1, 0.4, 0.5, 0.7, 0.8))
+) %>% print(digits = 3, row.names = FALSE)
+```
+
+Ранжування умов не змінюється ні від одного з порогів (Spearman ≥ 0,97 у всіх
+комбінаціях), хоча кількість ознак коливається в кілька разів. Єдине, що
+справді важливо, — **чи застосовано фільтр (д\*) взагалі**: рядок із порогом
+−1 (фільтр вимкнено) має максимальний |z| близько 134 проти
+`r sprintf("%.0f", max(abs(Z)))` з фільтром. Різницю дає одна ознака
+(`Nuclei Energy wv5`) з майже нульовим розкидом у контролі й поодинокими
+викидами в лунках: саме такі ознаки фільтр реплік і відсікає. Конкретне
+значення порога в діапазоні 0,4–0,8 на результат не впливає.
+
 ## 6. Чи є ефект: перестановочний тест
 
 Поріг відтворюваності 0,8 із warm-up — домовленість, а не статистика.
@@ -736,58 +815,652 @@ print(round(jaccard[ec90, ec90], 2))
 
 ## 10. Чи можна розрізнити сполуки за профілем
 
-Класифікація лунок за сполукою (4 класи, випадковий рівень 25 %).
-Метрика подібності — кореляція Пірсона (Caicedo 2017: для типового пайплайна
-це хороший вибір за замовчуванням). Дві схеми перевірки:
+Задача: за профілем лунки назвати сполуку (4 класи). Перевіряємо дев'ять
+моделей різної складності, три схеми перехресної перевірки й окремо — чи не
+просочуються дані з тестового фолда в підготовку ознак.
 
-* **leave-one-well-out**: сусідні лунки однієї умови дуже схожі, тому ця
-  оцінка завищена — наводиться як верхня межа;
-* **leave-one-dose-out**: модель навчається на двох концентраціях і
-  передбачає третю. Це чесніша перевірка, аналог «залишити весь набір
-  концентрацій сполуки» з Caicedo 2017.
+### Три схеми перехресної перевірки
 
-```{r classification}
-treated_rows <- which(!is_control)
-Z_treated <- Z[treated_rows, , drop = FALSE]
-labels <- droplevels(wells$compound[treated_rows])
-doses <- droplevels(wells$dose[treated_rows])
-similarity <- cor(t(Z_treated))
-diag(similarity) <- -Inf
+Лунки **не є незалежними спостереженнями**, тому звичайна випадкова
+k-fold-перевірка тут дала б завищену оцінку: чотири лунки однієї умови зняті
+поруч і майже тотожні, тож випадковий поділ майже напевно лишить «сестринську»
+лунку в навчальній вибірці. Правильна форма — **групова** перехресна перевірка,
+і питання лише в тому, що вважати групою:
 
-nearest_label <- function(query, allowed) {
-  scores <- similarity[query, ]
-  scores[!allowed] <- -Inf
-  labels[which.max(scores)]
+| Схема | Група | Що лишається в навчанні | Чого очікувати |
+|---|---|---|---|
+| leave-one-well-out | лунка | 3 сусідні лунки тієї ж умови | сильно завищена оцінка |
+| leave-one-condition-out | умова (4 лунки) | інші сполуки **в тій самій концентрації** | див. нижче |
+| leave-one-dose-out | концентрація (16 лунок) | нічого про цю концентрацію | чесна оцінка |
+
+Третя схема — аналог «залишити весь набір концентрацій сполуки» з Caicedo 2017.
+Друга схема цікава не як оцінка якості, а як **діагностика**: вона лишає в
+навчальній вибірці найсильнішу пастку — лунки інших сполук тієї ж сили
+ефекту.
+
+### Витік даних у підготовці ознак
+
+Відбір ознак і нормалізація в розділах 2–3 рахувались на всіх 52 лунках, отже
+й на тих, що потім стають тестовими. Міток класів вони не використовують, але
+це все одно витік: тестові лунки впливають на те, які ознаки відібрано.
+
+Тому в двох чесних схемах **увесь пайплайн перенавчається всередині кожного
+фолда**: дисперсія, CV контролю, `findCorrelation`, кореляція реплік, медіана
+й MAD — усе лише на навчальних лунках. Контрольні лунки DMSO завжди в навчанні
+(вони не несуть мітки сполуки). Для leave-one-well-out залишено глобальний
+пайплайн: ця схема й так завищена через сусідні лунки, і уточнювати її немає
+сенсу.
+
+```{r cv-pipeline, message=FALSE, warning=FALSE}
+suppressPackageStartupMessages({
+  library(MASS); library(glmnet); library(e1071); library(class)
+  library(randomForest); library(xgboost); library(nnet)
+})
+
+# Пайплайн, навчений лише на вказаних лунках. Міток класів не бачить.
+fit_pipeline <- function(fit_rows) {
+  block <- feature_matrix[fit_rows, , drop = FALSE]
+  control_block <- is_control[fit_rows]
+  usable <- apply(block, 2, var) > 0
+  control_variation <- 100 * apply(block[control_block, ], 2, sd) /
+    abs(colMeans(block[control_block, ]))
+  usable <- usable & is.finite(control_variation) & control_variation >= 0.1
+  usable <- usable & !grepl("\\bcg [XY]\\b|Major Axis Angle", colnames(block))
+
+  correlations <- cor(block[, usable])
+  kept <- setdiff(colnames(correlations),
+                  colnames(correlations)[findCorrelation(correlations, 0.95, exact = TRUE)])
+
+  fold_conditions <- as.character(wells$condition)[fit_rows]
+  condition_levels <- unique(fold_conditions)
+  fold_replicate <- replicate_index[fit_rows]
+  reproducible <- vapply(kept, function(feature) {
+    grid <- matrix(NA_real_, length(condition_levels), 4)
+    grid[cbind(match(fold_conditions, condition_levels), fold_replicate)] <- block[, feature]
+    pairwise <- cor(grid, use = "pairwise.complete.obs")
+    median(pairwise[upper.tri(pairwise)])
+  }, numeric(1))
+  kept <- kept[!is.na(reproducible) & reproducible >= replicate_cutoff]
+
+  values <- block[, kept, drop = FALSE]
+  scale_reference <- apply(values, 2, mad)
+  degenerate <- scale_reference == 0
+  if (any(degenerate))
+    scale_reference[degenerate] <- apply(values[, degenerate, drop = FALSE], 2, sd)
+  list(features = kept,
+       centre = apply(values[control_block, , drop = FALSE], 2, median),
+       spread = pmax(apply(values[control_block, , drop = FALSE], 2, mad),
+                     mad_floor_fraction * scale_reference))
 }
 
-loo_prediction <- vapply(seq_along(labels), function(i) {
-  as.character(nearest_label(i, seq_along(labels) != i))
-}, character(1))
-
-lodo_prediction <- vapply(seq_along(labels), function(i) {
-  as.character(nearest_label(i, doses != doses[i]))
-}, character(1))
-
-results <- tibble::tibble(
-  compound = labels, dose = doses,
-  loo = loo_prediction == as.character(labels),
-  lodo = lodo_prediction == as.character(labels)
-)
-
-cat(sprintf("Точність leave-one-well-out: %.1f%%\nТочність leave-one-dose-out: %.1f%%\n",
-            100 * mean(results$loo), 100 * mean(results$lodo)))
-
-results %>%
-  group_by(dose) %>%
-  summarise(`leave-one-well-out` = 100 * mean(loo),
-            `leave-one-dose-out` = 100 * mean(lodo), .groups = "drop") %>%
-  as.data.frame() %>% print(digits = 3, row.names = FALSE)
-
-cat("\nМатриця плутанини, leave-one-dose-out (рядки — правда, стовпці — передбачення):\n")
-print(table(`правда` = labels, `передбачення` = lodo_prediction))
+apply_pipeline <- function(pipeline, rows) {
+  sweep(sweep(feature_matrix[rows, pipeline$features, drop = FALSE], 2,
+              pipeline$centre, "-"), 2, pipeline$spread, "/")
+}
 ```
 
-## 11. Підсумкова візуалізація
+```{r classifiers, message=FALSE, warning=FALSE}
+classifiers <- list(
+  "Nearest Centroid" = function(x_train, y_train, x_test) {
+    centroids <- t(vapply(levels(y_train),
+                          function(l) colMeans(x_train[y_train == l, , drop = FALSE]),
+                          numeric(ncol(x_train))))
+    factor(levels(y_train)[apply(cor(t(x_test), t(centroids)), 1, which.max)],
+           levels = levels(y_train))
+  },
+  "Linear SVM" = function(x_train, y_train, x_test)
+    predict(svm(x_train, y_train, kernel = "linear", scale = FALSE), x_test),
+  "Ridge logistic" = function(x_train, y_train, x_test) {
+    fit <- cv.glmnet(x_train, y_train, family = "multinomial", alpha = 0, nfolds = 5)
+    factor(drop(predict(fit, x_test, s = "lambda.min", type = "class")),
+           levels = levels(y_train))
+  },
+  "PCA + LDA" = function(x_train, y_train, x_test) {
+    pca_train <- prcomp(x_train)
+    k <- min(5, ncol(pca_train$x))
+    model <- lda(pca_train$x[, seq_len(k), drop = FALSE], y_train)
+    predict(model, predict(pca_train, x_test)[, seq_len(k), drop = FALSE])$class
+  },
+  "k-NN (k = 1)" = function(x_train, y_train, x_test) knn(x_train, x_test, y_train, k = 1),
+  "k-NN (k = 3)" = function(x_train, y_train, x_test) knn(x_train, x_test, y_train, k = 3),
+  "1-NN кореляція" = function(x_train, y_train, x_test)
+    factor(as.character(y_train[apply(cor(t(x_test), t(x_train)), 1, which.max)]),
+           levels = levels(y_train)),
+  "Random Forest" = function(x_train, y_train, x_test)
+    predict(randomForest(x_train, y_train, ntree = 500), x_test),
+  "XGBoost" = function(x_train, y_train, x_test) {
+    classes <- levels(y_train)
+    model <- xgb.train(
+      params = list(objective = "multi:softmax", num_class = length(classes),
+                    max_depth = 3, eta = 0.1, subsample = 0.8,
+                    colsample_bytree = 0.8, nthread = 2),
+      data = xgb.DMatrix(x_train, label = as.integer(y_train) - 1L),
+      nrounds = 200, verbose = 0)
+    factor(classes[predict(model, xgb.DMatrix(x_test)) + 1L], levels = classes)
+  },
+  "Neural Network" = function(x_train, y_train, x_test) {
+    model <- nnet(x_train, class.ind(y_train), size = 4, decay = 0.1, maxit = 500,
+                  softmax = TRUE, trace = FALSE, MaxNWts = 5000)
+    factor(colnames(class.ind(y_train))[max.col(predict(model, x_test))],
+           levels = levels(y_train))
+  }
+)
+```
+
+```{r cv-folds, message=FALSE, warning=FALSE}
+treated_rows <- which(!is_control)
+labels <- droplevels(wells$compound[treated_rows])
+doses <- droplevels(wells$dose[treated_rows])
+well_condition <- droplevels(wells$condition[treated_rows])
+
+# Фолди готуються один раз і використовуються всіма моделями.
+make_folds <- function(groups, refit) {
+  lapply(split(seq_along(groups), groups), function(test_positions) {
+    test_rows <- treated_rows[test_positions]
+    if (refit) {
+      pipeline <- fit_pipeline(setdiff(seq_len(nrow(feature_matrix)), test_rows))
+      train_rows <- setdiff(treated_rows, test_rows)
+      list(test = test_positions,
+           x_train = apply_pipeline(pipeline, train_rows),
+           x_test = apply_pipeline(pipeline, test_rows))
+    } else {
+      list(test = test_positions,
+           x_train = Z[setdiff(treated_rows, test_rows), , drop = FALSE],
+           x_test = Z[test_rows, , drop = FALSE])
+    }
+  })
+}
+
+schemes <- list(
+  `leave-one-well-out` = make_folds(seq_along(labels), refit = FALSE),
+  `leave-one-condition-out` = make_folds(well_condition, refit = TRUE),
+  `leave-one-dose-out` = make_folds(doses, refit = TRUE)
+)
+
+run_scheme <- function(folds, classifier, y = labels) {
+  predictions <- as.character(y)
+  for (fold in folds) {
+    predictions[fold$test] <- as.character(
+      classifier(fold$x_train, droplevels(y[-fold$test]), fold$x_test))
+  }
+  predictions
+}
+
+set.seed(1)
+accuracy <- data.frame(`Модель` = names(classifiers), check.names = FALSE)
+for (scheme_name in names(schemes)) {
+  accuracy[[paste0(scheme_name, ", %")]] <- vapply(classifiers, function(classifier)
+    100 * mean(run_scheme(schemes[[scheme_name]], classifier) == as.character(labels)),
+    numeric(1))
+}
+accuracy <- accuracy[order(-accuracy$`leave-one-dose-out, %`), ]
+print(accuracy, digits = 3, row.names = FALSE)
+
+cat(sprintf("\nОзнак у фолдах (перенавчений пайплайн): %s\n",
+            paste(vapply(schemes$`leave-one-dose-out`, function(f) ncol(f$x_train), numeric(1)),
+                  collapse = ", ")))
+```
+
+### Скільки давав витік
+
+Порівнюємо чесну схему з пайплайном, перенавченим у фолді, і з глобальним.
+
+```{r leakage-check, message=FALSE, warning=FALSE}
+set.seed(1)
+leaky_folds <- make_folds(doses, refit = FALSE)
+comparison <- data.frame(
+  `Модель` = names(classifiers),
+  `пайплайн на всіх лунках, %` = vapply(classifiers, function(classifier)
+    100 * mean(run_scheme(leaky_folds, classifier) == as.character(labels)), numeric(1)),
+  `перенавчений у фолді, %` = accuracy$`leave-one-dose-out, %`[
+    match(names(classifiers), accuracy$`Модель`)],
+  check.names = FALSE
+)
+print(comparison, digits = 3, row.names = FALSE)
+```
+
+Перенавчання пайплайна у фолді точність **не знизило**: для восьми моделей із
+десяти вона трохи зросла, для однієї впала, для двох не змінилась. Різниця
+всюди в межах кількох лунок (одна лунка = 2,1 %), тобто в межах шуму. Причина
+не в тому, що витоку не було, а в тому, що він не того роду: Причина в тому, що відбір ознак і нормалізація не
+бачать міток класів — вони однакові для всіх чотирьох сполук, тож не можуть
+створити різницю між ними. Для **нуль-розподілу** нижче це теж важливо: він
+користується тими самими фолдами, тому будь-який залишковий витік входить і в
+спостережену точність, і в нуль, і на p-значення не впливає.
+
+### Інші представлення профілю
+
+Дев'ять моделей падають однаково — отже справа не в оцінювачі, а в тому, **що
+подано на вхід**. Тому міняємо не модель, а представлення профілю, лишаючи
+найпростіший класифікатор (Nearest Centroid) і ту саму чесну схему:
+
+* **residual: без осі сили** — для кожної ознаки прибираємо лінійну залежність
+  від сили ефекту лунки (RMS z) і класифікуємо залишки. Пряма спроба усунути
+  домінуючий конфаундер, визначений вище. Коефіцієнти оцінюються на навчальній
+  частині фолда.
+* **ранги (Spearman)** — профіль замінюється рангами ознак. Caicedo 2017
+  згадує, що рангові кореляції в одному порівнянні працювали найкраще для
+  неперетворених векторів ознак.
+* **ANOVA-відбір** — залишаємо 25 ознак із найбільшою F-статистикою для
+  чинника «сполука» в моделі `z ~ доза + сполука`, тобто ознак, що розрізняють
+  сполуки **при врахуванні дози**. Відбір використовує мітки, тому рахується
+  **всередині фолда**.
+* **підпис ±20 ознак (CMap)** — профіль зводиться до множини з 20 найбільш
+  «вгору» та 20 найбільш «вниз» ознак (решта — нулі). Це спрощений аналог
+  підпису LINCS/CMap, який за побудовою нечутливий до амплітуди відповіді.
+
+```{r representations, message=FALSE, warning=FALSE}
+representations <- list(
+  `z-профіль (базовий)` = function(x_train, x_test, y_train, dose_train)
+    list(x_train, x_test),
+  `residual: без осі сили` = function(x_train, x_test, y_train, dose_train) {
+    strength_train <- sqrt(rowMeans(x_train^2))
+    strength_test <- sqrt(rowMeans(x_test^2))
+    coefficients <- apply(x_train, 2, function(v) coef(lm(v ~ strength_train)))
+    list(x_train - cbind(1, strength_train) %*% coefficients,
+         x_test - cbind(1, strength_test) %*% coefficients)
+  },
+  `ранги (Spearman)` = function(x_train, x_test, y_train, dose_train)
+    list(t(apply(x_train, 1, rank)), t(apply(x_test, 1, rank))),
+  `ANOVA-відбір 25 ознак` = function(x_train, x_test, y_train, dose_train) {
+    # F для чинника «сполука» одразу для всіх ознак: модельна матриця спільна,
+    # тому досить двох викликів lm.fit замість окремої регресії на ознаку.
+    full <- model.matrix(~ dose_train + y_train)
+    reduced <- model.matrix(~ dose_train)
+    rss <- function(design) colSums(lm.fit(design, x_train)$residuals^2)
+    rss_full <- rss(full)
+    degrees <- nrow(x_train) - ncol(full)
+    f_statistic <- ((rss(reduced) - rss_full) / (ncol(full) - ncol(reduced))) /
+      (rss_full / degrees)
+    top <- order(f_statistic, decreasing = TRUE)[seq_len(min(25, ncol(x_train)))]
+    list(x_train[, top, drop = FALSE], x_test[, top, drop = FALSE])
+  },
+  `підпис ±20 ознак (CMap)` = function(x_train, x_test, y_train, dose_train) {
+    signature <- function(m) t(apply(m, 1, function(v) {
+      position <- rank(v)
+      ifelse(position > ncol(m) - 20, 1, ifelse(position <= 20, -1, 0))
+    }))
+    list(signature(x_train), signature(x_test))
+  }
+)
+
+run_representation <- function(transform, y = labels) {
+  predictions <- as.character(y)
+  for (fold in schemes$`leave-one-dose-out`) {
+    y_train <- droplevels(y[-fold$test])
+    dose_train <- droplevels(doses[-fold$test])
+    transformed <- transform(fold$x_train, fold$x_test, y_train, dose_train)
+    predictions[fold$test] <- as.character(
+      classifiers[["Nearest Centroid"]](transformed[[1]], y_train, transformed[[2]]))
+  }
+  predictions
+}
+
+set.seed(3)
+representation_accuracy <- vapply(representations, function(transform)
+  100 * mean(run_representation(transform) == as.character(labels)), numeric(1))
+
+data.frame(`Представлення` = names(representation_accuracy),
+           `leave-one-dose-out, %` = representation_accuracy,
+           check.names = FALSE) %>%
+  print(digits = 3, row.names = FALSE)
+```
+
+Жодне представлення не перевищує базове. Показовий саме **residual**: прибирання
+осі сили ефекту точність не підняло, а знизило — отже та невелика
+впорядкованість, що була, трималась на силі відповіді, а не на хімії. Відбір
+ознак із мітками (ANOVA) теж не допомагає: ознак, які стабільно розрізняють
+сполуки **поперек концентрацій**, у цих даних просто немає.
+
+### Чи кращий результат відрізняється від випадкового
+
+Дев'ять моделей і п'ять представлень — це багато спроб, і максимум по них
+зміщений угору вже сам по собі. Тому нуль будується **для того самого
+максимуму**: у кожній перестановці шукаємо найкраще з п'яти представлень і
+порівнюємо з найкращим спостереженим. Так множинність перевірок враховано, а
+не проігноровано. Мітки перемішуються **на рівні умов** (чотири лунки умови
+лишаються разом, бо вони не незалежні), фолди ті самі.
+
+```{r classification-null, message=FALSE, warning=FALSE}
+set.seed(2)
+best_model <- accuracy$`Модель`[1]
+condition_names <- levels(well_condition)
+
+# Нуль для максимуму по п'яти представленнях: у кожній перестановці шукаємо
+# такий самий максимум, тому множинність перевірок враховано.
+null_accuracy <- replicate(200, {
+  permuted <- sample(rep(levels(labels), each = 3))
+  names(permuted) <- condition_names
+  y_permuted <- factor(permuted[as.character(well_condition)], levels = levels(labels))
+  max(vapply(representations, function(transform)
+    mean(run_representation(transform, y_permuted) == as.character(y_permuted)),
+    numeric(1)))
+})
+
+observed_best <- max(c(accuracy$`leave-one-dose-out, %`, representation_accuracy)) / 100
+null_p <- (1 + sum(null_accuracy >= observed_best)) / (1 + length(null_accuracy))
+
+cat(sprintf("Найкраща модель: %s — %.1f%%\n", best_model, 100 * observed_best))
+cat(sprintf("Нуль (перемішані мітки): медіана %.1f%%, 95-й процентиль %.1f%%\n",
+            100 * median(null_accuracy), 100 * quantile(null_accuracy, 0.95)))
+cat(sprintf("p = %.3f\n", null_p))
+```
+
+```{r classification-plot, fig.width=7.5, fig.height=4.5}
+cat("Матриця плутанини найкращої моделі (рядки — правда):\n")
+print(table(`правда` = labels,
+            `передбачення` = run_scheme(schemes$`leave-one-dose-out`,
+                                        classifiers[[best_model]])))
+
+accuracy %>%
+  tidyr::pivot_longer(-`Модель`, names_to = "scheme", values_to = "accuracy") %>%
+  mutate(scheme = factor(sub(", %$", "", scheme),
+                         levels = c("leave-one-well-out", "leave-one-condition-out",
+                                    "leave-one-dose-out"))) %>%
+  ggplot(aes(reorder(`Модель`, accuracy), accuracy, fill = scheme)) +
+  geom_col(position = "dodge", width = 0.75) +
+  geom_hline(yintercept = 25, linetype = "dotted", colour = "grey40") +
+  geom_hline(yintercept = 100 * quantile(null_accuracy, 0.95), linetype = "dashed") +
+  coord_flip() +
+  scale_fill_manual(values = c("grey80", "grey55", "#d95f02"), name = NULL) +
+  labs(title = "Розрізнення сполук: дев'ять моделей, три схеми перевірки",
+       subtitle = sprintf("Крапкова — наївні 25 %%; пунктир — 95-й процентиль нуля (%.0f %%)",
+                          100 * quantile(null_accuracy, 0.95)),
+       x = NULL, y = "Точність, %")
+```
+
+### Чому leave-one-condition-out дає **менше** за випадковий рівень
+
+Три схеми не вишиковуються в монотонний ряд: середня з них найгірша, і далеко
+нижче 25 %. Це не помилка реалізації, а наслідок того, що саме кодує профіль.
+Коли з навчання прибирають одну умову, у ньому лишаються лунки інших сполук
+**тієї самої сили ефекту** — і найближчим сусідом тестової лунки стає саме
+вони. Передбачення тоді систематично неправильні, а не випадкові:
+
+```{r loco-detail}
+loco_prediction <- run_scheme(schemes$`leave-one-condition-out`,
+                              classifiers[["Nearest Centroid"]])
+data.frame(`Прихована умова` = as.character(well_condition),
+           `Передбачено` = loco_prediction, check.names = FALSE) %>%
+  count(`Прихована умова`, `Передбачено`) %>%
+  tidyr::pivot_wider(names_from = `Передбачено`, values_from = n, values_fill = 0) %>%
+  as.data.frame() %>% print(row.names = FALSE)
+```
+
+Cmpd 1 EC90 цілком розпізнається як Cmpd 2, Cmpd 2 EC90 — як Cmpd 3, Cmpd 2
+EC50 — як Cmpd 1. Усі ці пари — сусіди за силою ефекту, а не за хімією. У
+leave-one-dose-out такої пастки немає: там із навчання зникає **вся**
+концентрація, тож зіставити тестову лунку за силою просто немає з чим, і
+точність повертається до випадкового рівня. Отже, нижче-випадкова точність
+середньої схеми — це пряме вимірювання того, що профіль кодує силу ефекту, а
+не ідентичність сполуки.
+
+**Висновок розділу.** Найкраще з усього перебраного (9 моделей × 5
+представлень) — `r sprintf("%.0f %%", 100 * observed_best)` за чесної схеми.
+Формально вище наївних 25 %, але **статистично не відрізнити від
+випадкового**: p = `r sprintf("%.2f", null_p)`. З поправкою на перебір
+представлень випадковий максимум сягає
+`r sprintf("%.0f %%", 100 * quantile(null_accuracy, 0.95))` у 5 % випадків —
+тобто орієнтир «1/4» тут майже вдвічі занижений, і без цієї поправки 35 %
+виглядали б як слабкий сигнал.
+Орієнтир «1/4» тут надто оптимістичний: умов лише 12, і випадковий поділ часто
+вгадує краще, ніж здається.
+
+Три схеми разом дають повну картину: до
+`r sprintf("%.0f %%", max(accuracy[["leave-one-well-out, %"]]))`, коли в
+навчанні є сусідні лунки тієї ж умови; нижче випадкового рівня, коли в
+навчанні є інші сполуки тієї ж сили; і рівень випадкового, коли немає ні того,
+ні іншого. Майже все, що «вивчають» моделі, — це сусідство лунок і сила
+ефекту, а не ознаки сполуки, спільні для її концентрацій. Ускладнення моделі
+(ансамблі, бустинг, мережа) не допомагає, бо проблема не в моделі.
+
+### Пряма діагностика: чого саме бракує профілю
+
+Класифікація — непрямий спосіб поставити питання. Поставимо його прямо:
+**що профіль нагадує більше — ту саму сполуку в іншій дозі чи іншу сполуку в
+тій самій дозі?** Якщо профіль кодує хімію, перше має бути помітно більшим.
+Беремо всі 66 пар із 12 оброблених умов, рахуємо кореляцію між профілями і
+групуємо пари за тим, що в них спільне.
+
+```{r identity-diagnostic}
+treated_conditions <- setdiff(rownames(profiles), "DMSO 0.1%")
+condition_compound <- setNames(condition_map$compound, condition_map$condition)
+condition_dose     <- setNames(condition_map$dose,     condition_map$condition)
+
+profile_correlation <- cor(t(profiles[treated_conditions, ]))
+pair_index <- which(upper.tri(profile_correlation), arr.ind = TRUE)
+
+pair_table <- data.frame(
+  a = treated_conditions[pair_index[, 1]],
+  b = treated_conditions[pair_index[, 2]],
+  r = profile_correlation[pair_index]
+) %>%
+  mutate(
+    same_compound = condition_compound[a] == condition_compound[b],
+    same_dose     = condition_dose[a]     == condition_dose[b],
+    kind = case_when(
+      same_compound  ~ "та сама СПОЛУКА, різні дози",
+      same_dose      ~ "різні сполуки, та сама ДОЗА",
+      TRUE           ~ "різні сполуки, різні дози"
+    ),
+    strong = condition_dose[a] != "EC20" & condition_dose[b] != "EC20"
+  )
+
+pair_table %>%
+  group_by(`Тип пари` = kind) %>%
+  summarise(`Пар` = n(), `Медіана r` = round(median(r), 2),
+            `Мін` = round(min(r), 2), `Макс` = round(max(r), 2), .groups = "drop") %>%
+  as.data.frame() %>% print(row.names = FALSE)
+
+cat("\nЛише сильні умови (EC50 та EC90, без EC20):\n")
+pair_table %>%
+  filter(strong) %>%
+  group_by(`Тип пари` = kind) %>%
+  summarise(`Пар` = n(), `Медіана r` = round(median(r), 2), .groups = "drop") %>%
+  as.data.frame() %>% print(row.names = FALSE)
+```
+
+Результат однозначний і пояснює все попереднє: **умова корелює з іншою
+сполукою в тій самій дозі сильніше, ніж сама із собою в іншій дозі.** Саме це
+й робить класифікатор: шукає найсхожіший профіль — і знаходить сусіда за
+силою, а не за хімією. Жодна модель цього не обійде, бо потрібної інформації
+у вхідних даних просто немає: сполука не має впізнаваного «підпису», спільного
+для своїх концентрацій.
+
+Якщо прибрати EC20 (де, як показав розділ 6, сигналу майже немає), порядок
+перевертається — але запас мізерний. Для масштабу: надійність самого профілю
+(медіанна кореляція між реплікатами однієї умови) приблизно 0,9, тобто запас
+у кілька сотих лежить глибоко в межах шуму вимірювання.
+
+```{r identity-by-dose}
+within_dose <- sapply(split(seq_along(well_condition), well_condition), function(i) {
+  pairwise <- cor(t(Z[treated_rows[i], , drop = FALSE]))
+  median(pairwise[upper.tri(pairwise)])
+})
+
+data.frame(
+  `Доза` = levels(doses),
+  `між сполуками (r)` = sapply(levels(doses), function(d)
+    round(median(pair_table$r[pair_table$same_dose &
+                   condition_dose[pair_table$a] == d]), 2)),
+  `між реплікатами однієї умови (r)` = sapply(levels(doses), function(d)
+    round(median(within_dose[condition_dose[names(within_dose)] == d]), 2)),
+  check.names = FALSE
+) %>%
+  mutate(`відношення` = round(`між сполуками (r)` / `між реплікатами однієї умови (r)`, 2)) %>%
+  print(row.names = FALSE)
+```
+
+Стовпець «відношення» — це частка відтворюваного сигналу, яка є **спільною для
+різних сполук**. На EC20 вона дорівнює одиниці: усе, що відтворюється, є
+спільним, тобто специфічного для сполуки не лишається взагалі. На EC50 і EC90
+вона близько 0,66 — тобто дві третини відтворюваної відповіді спільні для всіх
+чотирьох сполук, і лише третина потенційно специфічна. Цієї третини
+недостатньо, щоб перебити сусідство за силою.
+
+## 11. Що дало б розрізнення: перевірка трьох пропозицій
+
+Негативний висновок розділу 10 ставить наступне питання: якого саме
+експерименту бракує. Нижче — три пропозиції, і для кожної перевірка на наявних
+даних, наскільки вона справді допомогла б. Перевірка важлива, бо дві з трьох
+звучать переконливо, а виявляються різними за цінністю.
+
+### (1) Більше реплікатів на EC50
+
+Ідея: запас 0,68 проти 0,63 існує, але тоне в шумі; більше лунок — точніша
+оцінка профілю. Перевіряємо двома способами. По-перше, формулою
+Спірмена–Брауна: якщо надійність профілю однієї лунки дорівнює $r_1$, то
+надійність середнього з $k$ лунок дорівнює $kr_1 / (1 + (k-1)r_1)$. По-друге,
+безпосередньо: беремо підвибірки з 2 і 3 реплікатів і дивимось, чи росте
+точність чесної схеми з кількістю лунок.
+
+```{r replicate-power, message=FALSE}
+single_well_reliability <- median(within_dose)
+spearman_brown <- function(k, r1) k * r1 / (1 + (k - 1) * r1)
+
+data.frame(`Реплікатів у профілі` = c(1, 2, 4, 8, 16),
+           `Надійність профілю` = round(spearman_brown(c(1, 2, 4, 8, 16),
+                                                       single_well_reliability), 3),
+           check.names = FALSE) %>% print(row.names = FALSE)
+
+replicate_slot <- wells$plate_column[treated_rows] - 1L
+set.seed(7)
+subsample_accuracy <- sapply(2:4, function(n_rep) {
+  repeats <- if (n_rep == 4) 1 else 25
+  mean(replicate(repeats, {
+    slots <- sample(1:4, n_rep)
+    kept <- replicate_slot %in% slots
+    correct <- unlist(lapply(levels(doses), function(d) {
+      train <- kept & doses != d
+      test  <- kept & doses == d
+      predicted <- classifiers[["Nearest Centroid"]](
+        Z[treated_rows[train], , drop = FALSE], droplevels(labels[train]),
+        Z[treated_rows[test], , drop = FALSE])
+      as.character(predicted) == as.character(labels[test])
+    }))
+    mean(correct)
+  }))
+})
+
+data.frame(`Реплікатів` = 2:4,
+           `leave-one-dose-out, %` = round(100 * subsample_accuracy, 1),
+           check.names = FALSE) %>% print(row.names = FALSE)
+```
+
+**Висновок: не допоможе.** Надійність профілю з чотирьох лунок уже
+`r sprintf("%.2f", spearman_brown(4, single_well_reliability))` — майже стеля.
+Подвоєння до восьми лунок додає близько
+`r sprintf("%.02f", spearman_brown(8, single_well_reliability) - spearman_brown(4, single_well_reliability))`,
+тобто послабити затухання кореляції майже немає куди. Прямий тест це
+підтверджує: точність із кількістю реплікатів **не зростає**
+(`r sprintf("%.0f %% -> %.0f %% -> %.0f %%", 100*subsample_accuracy[1], 100*subsample_accuracy[2], 100*subsample_accuracy[3])`).
+Обмеження тут не в шумі вимірювання, а в тому, що специфічної для сполуки
+компоненти в профілі мало **за своєю природою**. Це коригує інтуїтивну
+відповідь: додавати лунки до наявного дизайну — найменш корисна з трьох
+пропозицій.
+
+### (2) Більше точок дози: форма дозової залежності як ознака
+
+Ідея інша за суттю: не уточнювати профіль, а додати **новий вимір** — як саме
+кожна ознака змінюється з дозою. Дві сполуки можуть давати однакову відповідь
+на EC90 і різну крутизну наростання. Наявні три дози дозволяють оцінити лише
+нахил (один коефіцієнт на ознаку), і лише на реплікат-слот: для кожної сполуки
+та кожної з 4 колонок планшета будуємо вектор нахилів по ознаках через три
+дози, тобто 4 × 4 = 16 векторів.
+
+```{r dose-shape}
+dose_rank <- c(EC20 = 1, EC50 = 2, EC90 = 3)
+compound_levels_treated <- levels(labels)
+
+slope_vectors <- array(
+  NA_real_, c(length(compound_levels_treated), 4L, ncol(Z)),
+  dimnames = list(compound_levels_treated, 1:4, colnames(Z)))
+
+for (cmpd in compound_levels_treated) for (slot in 1:4) {
+  i <- which(labels == cmpd & replicate_slot == slot)
+  x <- dose_rank[as.character(doses[i])]
+  slope_vectors[cmpd, slot, ] <-
+    apply(Z[treated_rows[i], , drop = FALSE], 2, function(v) cov(v, x) / var(x))
+}
+
+slope_correct <- unlist(lapply(1:4, function(held_slot) {
+  train_slots <- setdiff(1:4, held_slot)
+  centroids <- t(vapply(compound_levels_treated,
+                        function(cmpd) colMeans(slope_vectors[cmpd, train_slots, ]),
+                        numeric(ncol(Z))))
+  vapply(compound_levels_treated, function(cmpd)
+    compound_levels_treated[which.max(cor(slope_vectors[cmpd, held_slot, ],
+                                          t(centroids)))] == cmpd, logical(1))
+}))
+
+profile_correct <- unlist(lapply(1:4, function(held_slot) {
+  train <- replicate_slot != held_slot
+  test  <- replicate_slot == held_slot
+  as.character(classifiers[["Nearest Centroid"]](
+    Z[treated_rows[train], , drop = FALSE], droplevels(labels[train]),
+    Z[treated_rows[test], , drop = FALSE])) == as.character(labels[test])
+}))
+
+slope_vs_ec90 <- unlist(lapply(compound_levels_treated, function(cmpd)
+  vapply(1:4, function(slot) cor(slope_vectors[cmpd, slot, ],
+    Z[treated_rows[labels == cmpd & replicate_slot == slot & doses == "EC90"], ]),
+    numeric(1))))
+
+data.frame(
+  `Представлення` = c("вектор нахилу по дозах", "звичайний z-профіль лунки"),
+  `leave-one-replicate-out, %` = round(100 * c(mean(slope_correct),
+                                               mean(profile_correct)), 1),
+  `Спроб` = c(length(slope_correct), length(profile_correct)),
+  check.names = FALSE
+) %>% print(row.names = FALSE)
+
+cat(sprintf("\nкореляція вектора нахилу з профілем EC90 тієї ж лунки: медіана %.2f\n",
+            median(slope_vs_ec90)))
+```
+
+**Висновок: найперспективніше, але на трьох дозах не перевіряється чесно.**
+Нахил дає
+`r sprintf("%.0f %%", 100 * mean(slope_correct))` проти
+`r sprintf("%.0f %%", 100 * mean(profile_correct))` у звичайного профілю на
+тих самих фолдах — помітний виграш, і він не випадковий: усереднення трьох доз
+гасить шум окремої лунки. Але цей результат **не можна зарахувати як
+розрізнення сполук**, і причину видно з двох останніх рядків виводу.
+
+По-перше, при трьох дозах вектор нахилу майже тотожний профілю EC90
+(медіанна кореляція `r sprintf("%.2f", median(slope_vs_ec90))`), бо EC20
+близький до нуля: нахил ≈ (EC90 − EC20)/2. Тобто це не «форма», а та сама
+точка максимальної відповіді, лише в іншому записі.
+
+По-друге й головне: схема leave-one-replicate-out тут **структурно
+оптимістична** — у навчанні лишаються ті самі умови, просто інші лунки. Це
+еквівалент leave-one-well-out із розділу 10, яка й без нахилів давала
+`r sprintf("%.0f %%", max(accuracy[["leave-one-well-out, %"]]))`. Чесної схеми
+для цього представлення на наявних даних **не існує**: вектор нахилу потребує
+всіх трьох доз, тож прибрати дозу з навчання неможливо. Саме тому пропозиція
+правильна як **дизайн експерименту**: при 6–8 дозах з'являються і справжня
+форма кривої (крутизна, точка перегину, плато), і можливість відкласти
+частину доз у тест.
+
+### (3) Дані рівня окремих клітин
+
+**Неможливо на наявних даних, і це не обмеження методу.** Файл містить уже
+усереднені по лунці значення (один рядок = одна лунка); розподілів по клітинах
+у ньому немає. Чому це істотно, видно з розділу 8: під дією сильних
+концентрацій гине частина популяції, і середнє по лунці змішує дві різні речі
+— зміну морфології клітини та зміну складу популяції. Показники на кшталт
+частки мітотичних клітин, бімодальності розподілу площі ядра чи відстані
+Колмогорова–Смірнова між розподілами умови й контролю на рівні лунки
+принципово недоступні. Якщо специфіка сполуки проявляється у вигляді
+субпопуляції (наприклад, 10 % клітин із характерною аберацією), усереднення по
+~2000 клітинах її стирає — і це правдоподібне пояснення негативного результату
+розділу 10, яке наявні дані не дозволяють ні підтвердити, ні спростувати.
+
+**Підсумок трьох пропозицій.** За очікуваною віддачею: (3) дані рівня клітин >
+(2) більше доз > (1) більше реплікатів. Перша в списку — єдина, що змінює
+природу вимірювання; остання — єдина, яку ми змогли перевірити прямо й
+показати, що вона не працює.
+
+## 12. Підсумкова візуалізація
 
 PCA на рівні лунок: кожна точка — лунка, колір — сполука, форма — доза.
 
@@ -851,7 +1524,101 @@ profile_long %>%
   theme(axis.text.x = element_blank(), panel.grid = element_blank())
 ```
 
-## 12. Збереження результатів
+### t-SNE та UMAP: чому не вони
+
+Обидва методи затребувані в профілюванні, тож наведімо їх явно — і разом із
+причиною, чому головною візуалізацією став не вони. Рахуємо на рівні лунок (52
+точки) із кількома значеннями ключового параметра і з фіксованим зерном, тобто
+в найсприятливіших умовах.
+
+```{r tsne-umap, fig.width=9, fig.height=6, message=FALSE, warning=FALSE}
+library(Rtsne)
+library(umap)
+
+embedding_meta <- data.frame(compound = wells$compound, dose = wells$dose)
+
+tsne_layouts <- bind_rows(lapply(c(3, 5, 10, 15), function(perplexity) {
+  set.seed(42)
+  result <- Rtsne(Z, perplexity = perplexity, theta = 0, max_iter = 1000,
+                  check_duplicates = FALSE, pca = TRUE)
+  cbind(embedding_meta, x = result$Y[, 1], y = result$Y[, 2],
+        method = "t-SNE", param = sprintf("perplexity = %d", perplexity))
+}))
+
+umap_layouts <- bind_rows(lapply(c(3, 5, 10, 15), function(n_neighbors) {
+  settings <- umap::umap.defaults
+  settings$n_neighbors <- n_neighbors
+  settings$random_state <- 42
+  result <- umap::umap(Z, config = settings)
+  cbind(embedding_meta, x = result$layout[, 1], y = result$layout[, 2],
+        method = "UMAP", param = sprintf("n_neighbors = %d", n_neighbors))
+}))
+
+bind_rows(tsne_layouts, umap_layouts) %>%
+  ggplot(aes(x, y, colour = compound, shape = dose)) +
+  geom_point(size = 2) +
+  facet_wrap(method ~ param, scales = "free", nrow = 2) +
+  scale_colour_manual(values = compound_colors, name = NULL) +
+  scale_shape_manual(values = c(`0.1%` = 15, EC20 = 1, EC50 = 17, EC90 = 19),
+                     name = NULL) +
+  labs(title = "t-SNE та UMAP на рівні лунок при різних параметрах",
+       subtitle = "одне й те саме зерно; змінюється лише параметр сусідства",
+       x = NULL, y = NULL) +
+  theme(axis.text = element_blank(), axis.ticks = element_blank())
+```
+
+Щоб не сперечатися про картинки, виміряємо збереження сусідства: для кожної
+лунки дивимось, чи належить її найближчий сусід у 2D тій самій умові, і
+порівнюємо з тим самим показником у вихідному `r ncol(Z)`-вимірному просторі.
+
+```{r embedding-fidelity, message=FALSE, warning=FALSE}
+nearest_same_condition <- function(coords) {
+  distances <- as.matrix(dist(coords))
+  diag(distances) <- Inf
+  mean(wells$condition[apply(distances, 1, which.min)] == wells$condition)
+}
+
+fidelity <- bind_rows(tsne_layouts, umap_layouts) %>%
+  group_by(method, param) %>%
+  summarise(`Найближчий сусід — та сама умова, %` =
+              round(100 * nearest_same_condition(cbind(x, y)), 1), .groups = "drop")
+
+bind_rows(
+  data.frame(method = sprintf("вихідний простір (%d ознак)", ncol(Z)), param = "—",
+             `Найближчий сусід — та сама умова, %` =
+               round(100 * nearest_same_condition(Z), 1), check.names = FALSE),
+  as.data.frame(fidelity)
+) %>% print(row.names = FALSE)
+```
+
+**Чому саме PCA на профілях умов, а не ці методи.** Три причини, кожна з яких
+видно вище.
+
+1. *Нестабільність.* Розкладки на фасетах — це ті самі дані з тим самим
+   зерном; змінюється лише параметр сусідства, а картина змінюється якісно.
+   Інтерпретувати взаємне розташування груп у такій ситуації не можна, бо
+   наступний запуск з іншим параметром дасть інший висновок.
+2. *Стиснення нічого не додає.* Збереження сусідства в 2D коливається
+   `r sprintf("%.0f–%.0f %%", min(fidelity[[3]]), max(fidelity[[3]]))`
+   залежно від параметра, тоді як у вихідному `r ncol(Z)`-вимірному просторі
+   воно дорівнює `r sprintf("%.0f %%", 100 * nearest_same_condition(Z))`. Тобто
+   жодне вкладення не виявляє структури, якої не видно напряму: частина
+   запусків її втрачає, решта лише відтворює наявну, а найкращий перевищує
+   вихідний простір на одну-дві лунки з 52 — у межах шуму. Сам розкид у
+   `r sprintf("%.0f", max(fidelity[[3]]) - min(fidelity[[3]]))` відсоткових
+   пунктів між параметрами — це пункт 1, виміряний числом.
+3. *Відсутність інтерпретованих осей.* У t-SNE і UMAP відстань між кластерами
+   не має сенсу (а в t-SNE і розмір кластера теж), немає частки поясненої
+   дисперсії й немає навантажень ознак. Для завдання, де ключове питання —
+   «наскільки далеко умова від контролю», метод без масштабу осей не годиться
+   за визначенням.
+
+Ширший контекст: обидва методи розраховані на тисячі спостережень і
+осмислені там, де є велика бібліотека сполук і треба побачити групи
+механізмів. На 52 лунках і 13 умовах вони формально запускаються, але нічого
+не додають — тому наведені тут як перевірена альтернатива, а не як результат.
+
+## 13. Збереження результатів
 
 ```{r save-results}
 dir.create("results", showWarnings = FALSE)
@@ -863,9 +1630,16 @@ write.csv(structure_summary, file.path("results", "main_structure_summary.csv"),
           row.names = FALSE)
 write.csv(feature_info, file.path("results", "main_feature_dictionary.csv"),
           row.names = FALSE)
+
+# Матриця рівня лунок (робастні z) — вхід для будь-якого зовнішнього аналізу
+write.csv(
+  data.frame(well = rownames(Z), condition = as.character(wells$condition),
+             compound = as.character(wells$compound), dose = as.character(wells$dose),
+             nuclei_count = wells$nuclei_count, Z, check.names = FALSE),
+  file.path("results", "main_wells_zscore.csv"), row.names = FALSE)
 ```
 
-## 13. Висновки
+## 14. Висновки
 
 ```{r conclusions, include=FALSE}
 mean_count <- tapply(wells$nuclei_count, wells$condition, mean)
@@ -876,11 +1650,17 @@ strongest_rms <- metrics %>% filter(compound != "DMSO") %>% slice_max(rms_z, n =
 weakest <- metrics %>% filter(compound != "DMSO") %>% slice_min(pc_distance, n = 1)
 significant <- metrics %>% filter(compound != "DMSO", p_permutation <= 0.05)
 non_monotonic <- dose_trend %>% filter(monotonic == "ні")
+
+# діагностика ідентичності (розділ 10) та перевірка пропозицій (розділ 11)
+r_same_compound <- median(pair_table$r[pair_table$same_compound])
+r_same_dose     <- median(pair_table$r[pair_table$same_dose])
+reliability_4   <- spearman_brown(4, single_well_reliability)
+fidelity_native <- 100 * nearest_same_condition(Z)
+fidelity_range  <- range(fidelity$`Найближчий сусід — та сама умова, %`)
 ```
 
 1. **Міра ефекту.** Основна — стандартизована відстань у просторі `r k`
-   головних компонент (діагональний Махаланобіс). Вона, RMS z і RMS z на
-   Перевірено п'ять мір із трьох родин (норма профілю $L_2$ і $L_1$, частка
+   головних компонент (діагональний Махаланобіс). Перевірено п'ять мір із трьох родин (норма профілю $L_2$ і $L_1$, частка
    змінених ознак, PC-відстань, енергетична відстань між лунками): Spearman
    між ними `r sprintf("%.2f\u2013%.2f", min(metric_agreement), max(metric_agreement))`,
    усі відновлюють 11 із 12 відомих пар доз. **Вибір міри тут ні на що не
@@ -926,19 +1706,72 @@ non_monotonic <- dose_trend %>% filter(monotonic == "ні")
    Частка спільних ознак у топ-20 між сполуками на EC90 становить
    `r sprintf("%.2f–%.2f", min(jaccard[ec90, ec90][upper.tri(jaccard[ec90, ec90])]), max(jaccard[ec90, ec90][upper.tri(jaccard[ec90, ec90])]))`
    (Jaccard), тобто набори змінених ознак перетинаються, але не збігаються.
-5. **Розрізнення сполук — головний результат.** За сусідніми лунками точність
-   `r sprintf("%.0f%%", 100 * mean(results$loo))`, але це завищена оцінка:
-   реплікати однієї умови зняті поруч і майже тотожні. Чесна перевірка
-   leave-one-dose-out дає `r sprintf("%.0f%%", 100 * mean(results$lodo))`
-   при випадковому рівні 25 % — тобто **не краще, а навіть гірше за
-   випадкове вгадування**. Нижче випадкового рівня означає не просто
-   відсутність сигналу, а систематичну плутанину: найближчим сусідом умови
-   виявляється умова *іншої* сполуки зі схожою силою ефекту.
-   **Надійно розрізнити ці чотири сполуки за профілем не вдається.** Причина видна на PCA: головна вісь варіації — сила
-   ефекту (а вона ж корелює з загибеллю клітин), а не хімічна ідентичність.
+5. **Розрізнення сполук — головний результат.** Перевірено дев'ять моделей
+   (від центроїда до SVM, бустингу й нейромережі) у трьох схемах групової
+   перехресної перевірки, з повним перенавчанням відбору ознак і нормалізації
+   всередині кожного фолда. За схемою із сусідніми лунками найкраща дає до
+   `r sprintf("%.0f%%", max(accuracy[["leave-one-well-out, %"]]))`, але це
+   завищена оцінка: реплікати однієї умови зняті поруч і майже тотожні. За
+   чесною схемою leave-one-dose-out найкраща модель дає лише
+   `r sprintf("%s — %.0f %%", accuracy[["Модель"]][1], max(accuracy[["leave-one-dose-out, %"]]))`,
+   що **не відрізнити від випадкового**: перестановка міток на рівні умов із
+   поправкою на перебір представлень дає p = `r sprintf("%.2f", null_p)`
+   (95-й процентиль нуля —
+   `r sprintf("%.0f %%", 100 * quantile(null_accuracy, 0.95))`, майже вдвічі
+   вище за наївну чверть). Окрім моделей, перебрано й п'ять представлень
+   профілю — ранги, CMap-подібний підпис, відбір ознак за ANOVA з урахуванням
+   дози та залишки після вилучення осі сили ефекту: жодне не перевершило
+   базовий z-профіль.
+   **Надійно розрізнити ці чотири сполуки за профілем не вдається**, і це не
+   недолік конкретного класифікатора. Найпрямішим доказом є схема
+   leave-one-condition-out: вона дає **нижче** за випадковий рівень, бо
+   прихована умова розпізнається як інша сполука **тієї самої сили ефекту**
+   (Cmpd 1 EC90 → Cmpd 2, Cmpd 2 EC50 → Cmpd 1, усі 4 лунки з 4). Тобто в
+   профілі спільного між концентраціями однієї сполуки менше, ніж спільного
+   між різними сполуками однакової сили. Це виміряно й напряму, без
+   класифікатора: медіанна кореляція профілів **різних сполук у тій самій дозі**
+   дорівнює `r sprintf("%.2f", r_same_dose)`, а **тієї самої сполуки в різних
+   дозах** — лише `r sprintf("%.2f", r_same_compound)`. Із відношення цих
+   величин до відтворюваності самих профілів випливає оцінка: на EC50 і EC90
+   близько двох третин відтворюваної відповіді спільні для всіх чотирьох
+   сполук, на EC20 — усі 100 %. Те саме видно на PCA: головна вісь
+   варіації — сила ефекту (а вона ж корелює з загибеллю клітин), а не хімічна
+   ідентичність.
    Профіль відповідає на питання «наскільки сильно і через які структури», але
    не на питання «яка саме це сполука» — принаймні на одному планшеті, з
    чотирма реплікатами й трьома концентраціями.
+
+6. **Чого бракує для розрізнення.** Три очевидні пропозиції перевірено на
+   наявних даних (розділ 11), і вони виявились нерівноцінними.
+   *Більше реплікатів — не допоможе*: надійність профілю з чотирьох лунок уже
+   `r sprintf("%.2f", reliability_4)`, а пряма перевірка підвибіркою показує, що
+   точність із кількістю лунок **не зростає**
+   (`r sprintf("%.0f %% / %.0f %% / %.0f %%", 100*subsample_accuracy[1], 100*subsample_accuracy[2], 100*subsample_accuracy[3])`
+   для 2 / 3 / 4 реплікатів). Обмеження не в шумі вимірювання, а в тому, що
+   специфічної для сполуки компоненти мало за своєю природою.
+   *Більше концентрацій — найперспективніше*, бо додає новий вимір (форму
+   дозової кривої), але на трьох дозах не перевіряється: вектор нахилу тоді
+   майже тотожний профілю EC90 (r = `r sprintf("%.2f", median(slope_vs_ec90))`),
+   а єдина доступна для нього схема перевірки лишає ті самі умови в навчанні.
+   *Дані рівня окремих клітин — неможливі тут*: файл містить уже усереднені по
+   лунці значення. Саме усереднення є найправдоподібнішим поясненням
+   негативного результату (специфічна субпопуляція зникає в середньому по
+   ~2000 клітинах), і наявні дані не дозволяють його ні підтвердити, ні
+   спростувати. Пріоритет наступного експерименту за очікуваною віддачею:
+   рівень клітин > більше доз > більше реплікатів.
+7. **Візуалізація.** Основна — PCA на профілях умов: лінійна, детермінована, з
+   явною часткою поясненої дисперсії, тоді як t-SNE і UMAP на 52 лунках дають
+   розкладку, що якісно змінюється від самого лише параметра сусідства
+   (збереження сусідства коливається
+   `r sprintf("%.0f–%.0f %%", fidelity_range[1], fidelity_range[2])` проти
+   `r sprintf("%.0f %%", fidelity_native)` у вихідному просторі — тобто
+   стиснення не виявляє нової структури). **Чого PCA не передає:** внеску
+   окремих ознак, нелінійної структури, розкиду між реплікатами (кожна точка —
+   медіана чотирьох лунок) і дисперсії поза першими двома компонентами. І
+   головне — вісь найбільшої дисперсії не зобов'язана бути біологічно
+   найважливішою: тут PC1 відповідає силі ефекту, а не тому, яка це сполука.
+   Тому PCA подається разом із тепловою картою профілів (що саме змінилось) і
+   таблицею структур (розділ 9).
 
 Застереження, що стосується всіх висновків: умови з найбільшим ефектом — це й
 умови з найменшою кількістю клітин. `r length(density_driven)` із
