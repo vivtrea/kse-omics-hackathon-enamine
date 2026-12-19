@@ -1,0 +1,346 @@
+---
+title: "Чи є серед сполук фенотипово нерозрізнювані?"
+output:
+  html_notebook:
+    toc: true
+  html_document:
+    toc: true
+lang: uk
+---
+
+## 1. Мета
+
+Перевіряємо всі шість пар Piperine, Cmpd 1, Cmpd 2, Cmpd 3.
+Питання: чи відрізняються морфологічні профілі різних сполук більше, ніж
+профілі повторів тієї самої умови? Порівнюємо лише однакові рівні EC20,
+EC50 та EC90. EC — рівень ефекту, а не однакова молярна концентрація.
+
+**Однаковий фенотип ≠ однакова хімічна структура.** Навіть ідеальний збіг
+може виникнути через спільний механізм дії або неспецифічну цитотоксичність.
+Тому шукаємо кандидатів для подальшої перевірки, не доводимо ідентичність.
+Усі чотири лунки умови лежать в одному рядку одного планшета: ефект рядка
+не можна відокремити від ефекту сполуки. Біологічна реплікація відсутня;
+статистичні p-value/CI на рівні окремих лунок не були б незалежним доказом.
+
+## 2. Дані
+
+Запускайте з кореня репозиторію. Потрібні лише стандартні функції R та
+пакети knitr/rmarkdown для рендерингу. Файл CSV можна також покласти поруч
+із ноутбуком. Аналіз не змінює існуючі файли проєкту.
+
+```{r setup}
+set.seed(2026)
+options(width = 120)
+candidates <- c(
+  "data/main-task/CP_4T1summary_by_well_raw_data_main_task.csv",
+  "CP_4T1summary_by_well_raw_data_main_task.csv",
+  "CP_4T1summary_by_well_raw_data_main_task(3).csv"
+)
+path <- candidates[file.exists(candidates)][1]
+if (is.na(path)) stop("Не знайдено CSV. Вкажіть шлях у candidates.")
+raw <- read.csv(path, check.names = FALSE, stringsAsFactors = FALSE)
+compounds <- c("Piperine", "Cmpd 1", "Cmpd 2", "Cmpd 3")
+doses <- c("EC20", "EC50", "EC90")
+mapping <- data.frame(
+  row = c("B", "C", "D", "E", "F", "G", "H", "I", "J", "O", "L", "M", "N"),
+  compound = c("DMSO", rep(compounds, each = 3)),
+  dose = c("control", rep(rev(doses), 4))
+)
+# Cmpd 2 EC20 розташовано в O, а не K (як у main_task.Rmd).
+meta <- mapping[match(raw$Row, mapping$row), ]
+meta$column <- raw$Column
+meta$well <- paste0(raw$Row, raw$Column)
+meta$condition <- paste(meta$compound, meta$dose)
+features <- setdiff(names(raw), c("Row", "Column", "WELL LABEL", "Z", "T", "Plate ID"))
+stopifnot(all(vapply(raw[features], is.numeric, logical(1))))
+X <- as.matrix(raw[features])
+rownames(X) <- meta$well
+controls <- which(meta$compound == "DMSO")
+treated <- which(meta$compound != "DMSO")
+stopifnot(nrow(X) == 52, ncol(X) == 238, !anyNA(meta),
+          all(is.finite(X)), !anyDuplicated(meta$well),
+          all(table(meta$condition) == 4),
+          all(table(meta$condition, meta$column) == 1))
+pairs <- combn(compounds, 2, simplify = FALSE)
+pair_names <- vapply(pairs, function(p) paste(p, collapse = " / "), "")
+knitr::kable(table(meta$compound, meta$dose))
+```
+
+## 3. Нормалізація та відбір ознак
+
+Як у main_task: виключаємо константні та позиційні ознаки, дуже малий CV
+DMSO, зменшуємо надлишковість (|r| > 0.95). Центруємо на медіані DMSO і
+ділимо на MAD DMSO з нижньою межею 10% MAD планшета (SD, якщо MAD=0).
+На відміну від основного аналізу, **не відбираємо ознаки за кореляцією
+реплікатів**, щоб не робити оцінку розкиду реплікатів штучно оптимістичною.
+Кореляційний фільтр реалізований стандартним R (ітеративне видалення ознаки
+з більшою середньою абсолютною кореляцією серед найбільш корельованої пари).
+Три варіанти: full, no_count (без кількості й сусідства), asinh (стискання
+крайніх нормалізованих значень). Для описового аналізу використовуємо всі
+лунки; при класифікації перетворення навчаються тільки на навчальних лунках.
+
+```{r preprocessing}
+prune_cor <- function(A, cutoff = 0.95) {
+  R <- abs(cor(A))
+  diag(R) <- 0
+  repeat {
+    if (ncol(R) < 2 || max(R) <= cutoff) break
+    ij <- which(R == max(R), arr.ind = TRUE)[1, ]
+    means <- rowMeans(R)
+    remove <- if (means[ij[1]] >= means[ij[2]]) ij[1] else ij[2]
+    R <- R[-remove, -remove, drop = FALSE]
+  }
+  colnames(R)
+}
+
+fit_transform <- function(train = seq_len(nrow(X)), variant = "full") {
+  A <- X[train, , drop = FALSE]
+  D <- X[intersect(train, controls), , drop = FALSE]
+  stopifnot(nrow(D) >= 3)
+  cv <- 100 * apply(D, 2, sd) / abs(colMeans(D))
+  keep <- apply(A, 2, var) > 0 & is.finite(cv) & cv >= 0.1 &
+    !grepl("\\bcg [XY]\\b|Major Axis Angle", colnames(A))
+  if (variant == "no_count") {
+    keep <- keep & !grepl("Count|Cells with Org|Org per Cell|Neighbor",
+                           colnames(A), ignore.case = TRUE)
+  }
+  A <- A[, keep, drop = FALSE]
+  stopifnot(ncol(A) >= 2)
+  f <- prune_cor(A)
+  stopifnot(length(f) >= 2)
+  A <- A[, f, drop = FALSE]
+  D <- D[, f, drop = FALSE]
+  sc <- apply(A, 2, mad)
+  zero <- sc <= 0
+  if (any(zero)) sc[zero] <- apply(A[, zero, drop = FALSE], 2, sd)
+  scale <- pmax(apply(D, 2, mad), 0.1 * sc)
+  stopifnot(all(scale > 0))
+  Z <- sweep(sweep(X[, f, drop = FALSE], 2, apply(D, 2, median), "-"), 2, scale, "/")
+  if (variant == "asinh") Z <- asinh(Z)
+  stopifnot(all(is.finite(Z)))
+  Z
+}
+variants <- c("full", "no_count", "asinh")
+Zs <- setNames(lapply(variants, function(v) fit_transform(variant = v)), variants)
+knitr::kable(data.frame(variant = variants,
+                       n_features = vapply(Zs, ncol, integer(1))))
+```
+
+## 4. Порівняння між сполуками та всередині сполук
+
+Для двох лунок вимірюємо RMS-відстань:
+
+$$d(x,y)=\sqrt{\frac{1}{p}\sum_{j=1}^{p}(x_j-y_j)^2}.$$
+
+Для однієї пари сполук A, B при фіксованому EC:
+- within A/B: 6 відстаней між чотирма реплікатами кожної умови;
+- between: усі 16 відстаней A–B;
+- ratio: квадратний корінь від відношення середніх квадратів between та
+  pooled within (12 відстаней). Ratio близьке до 1 означає, що відстані
+  між сполуками співмірні з мінливістю реплікатів. Ratio > 1 означає
+  більшу міжгрупову відстань. Це не тест еквівалентності.
+- Pearson між медіанними профілями показує схожість напряму змін,
+  але не їхньої сили. RMS між медіанами враховує обидва аспекти.
+- signal A/B: RMS медіанного профілю від DMSO, поділений на RMS розкид
+  DMSO-лунок; низькі значення вказують на слабкий сигнал щодо контролю.
+
+Порівняння між неактивними сполуками не є свідченням спільного MoA.
+
+```{r pair-metrics}
+rms <- function(a, b) sqrt(mean((a - b)^2))
+safe_ratio <- function(a, b) if (is.finite(b) && b > 0) a / b else NA_real_
+within <- function(A) as.numeric(dist(A)) / sqrt(ncol(A))
+between <- function(A, B) as.vector(outer(seq_len(nrow(A)), seq_len(nrow(B)),
+  Vectorize(function(i, j) rms(A[i, ], B[j, ]))))
+root_mean_sq <- function(a) sqrt(mean(a^2))
+med_profile <- function(A) apply(A, 2, median)
+pick <- function(cmp, dose) which(meta$compound == cmp & meta$dose == dose)
+compare <- function(Z, p, dose, variant) {
+  A <- Z[pick(p[1], dose), , drop = FALSE]
+  B <- Z[pick(p[2], dose), , drop = FALSE]
+  D <- Z[controls, , drop = FALSE]
+  a <- med_profile(A); b <- med_profile(B); d <- med_profile(D)
+  wA <- within(A); wB <- within(B); bAB <- between(A, B)
+  w <- root_mean_sq(c(wA, wB))
+  bdist <- root_mean_sq(bAB)
+  control_noise <- root_mean_sq(within(D))
+  data.frame(variant, pair = paste(p, collapse = " / "), dose,
+    within_A = root_mean_sq(wA), within_B = root_mean_sq(wB),
+    between = bdist, ratio = safe_ratio(bdist, w),
+    pearson = suppressWarnings(cor(a, b)), median_distance = rms(a, b),
+    signal_A = safe_ratio(rms(a, d), control_noise),
+    signal_B = safe_ratio(rms(b, d), control_noise))
+}
+metrics <- do.call(rbind, lapply(variants, function(v)
+  do.call(rbind, lapply(pairs, function(p)
+    do.call(rbind, lapply(doses, function(d) compare(Zs[[v]], p, d, v)))))))
+metrics$dose <- factor(metrics$dose, levels = doses)
+knitr::kable(subset(metrics, variant == "full"), digits = 2)
+```
+
+```{r ratio-plot, fig.width=10, fig.height=6}
+old <- par(mfrow = c(2, 3), mar = c(4, 4, 3, 1))
+colors <- c(full = "#286090", no_count = "#D95F02", asinh = "#21966e")
+for (p in pair_names) {
+  df <- metrics[metrics$pair == p, ]
+  plot(1:3, rep(1, 3), type = "n", xaxt = "n", xlab = "EC",
+       ylab = "Between / within", ylim = range(c(0, 1.25, df$ratio), finite = TRUE),
+       main = p)
+  axis(1, at = 1:3, labels = doses)
+  abline(h = 1, lty = 2, col = "grey40")
+  abline(h = 1.25, lty = 3, col = "grey50")
+  for (v in variants) {
+    q <- df[df$variant == v, ]
+    lines(as.integer(q$dose), q$ratio, type = "b", col = colors[v], pch = 19)
+  }
+  legend("topleft", legend = variants, col = colors, lty = 1, pch = 19,
+         cex = 0.65, bty = "n")
+}
+par(old)
+```
+
+## 5. PCA: чи перекриваються профілі?
+
+PCA — візуальна перевірка, не статистичний тест. Нормалізовані ознаки
+вже масштабовані, тому додаткове scale=TRUE не застосовується.
+Усі точки проектуються на ті самі осі PCA; лінії ведуть від лунок до
+центру їхньої умови (не є довірчими інтервалами).
+
+```{r pca, fig.width=10, fig.height=5}
+Z <- Zs[["full"]]
+pc <- prcomp(Z, center = TRUE, scale. = FALSE)
+scores <- pc$x[, 1:2, drop = FALSE]
+explained <- 100 * pc$sdev^2 / sum(pc$sdev^2)
+cc <- setNames(c("grey50", "#1b9e77", "#d95f02", "#7570b3", "#e7298a"),
+               c("DMSO", compounds))
+old <- par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+plot(scores, col = cc[meta$compound], pch = 19,
+     xlab = sprintf("PC1 (%.1f%%)", explained[1]),
+     ylab = sprintf("PC2 (%.1f%%)", explained[2]), main = "За сполукою")
+for (ids in split(seq_len(nrow(X)), meta$condition)) {
+  center <- colMeans(scores[ids, , drop = FALSE])
+  segments(scores[ids, 1], scores[ids, 2], center[1], center[2],
+           col = adjustcolor(cc[meta$compound[ids[1]]], alpha.f = .5))
+}
+legend("topright", legend = names(cc), col = cc, pch = 19, cex = .75, bty = "n")
+dc <- setNames(c("grey50", "#4daf4a", "#377eb8", "#e41a1c"), c("control", doses))
+plot(scores, col = dc[meta$dose], pch = 19,
+     xlab = sprintf("PC1 (%.1f%%)", explained[1]),
+     ylab = sprintf("PC2 (%.1f%%)", explained[2]), main = "За рівнем EC")
+legend("topright", legend = names(dc), col = dc, pch = 19, cex = .75, bty = "n")
+par(old)
+```
+
+## 6. Чи можна розрізнити пару в новій лунці?
+
+Попарна класифікація найближчим медіанним профілем за RMS:
+залишаємо одну колонку планшета для тесту (2 лунки на пару при кожному EC).
+Навчання використовує три інші колонки; жодні тестові лунки не беруть
+участі в нормалізації та відборі ознак. Для кожної пари й EC отримуємо
+8 прогнозів; загалом по трьох EC — 24. Випадкова точність за двох однаково
+представлених класів — 50%. Це оцінка розрізнення на тому самому EC,
+а не переносу на нову дозу чи новий планшет. Через спільний рядок навіть
+100% accuracy можуть частково відображати позиційний ефект.
+
+```{r classification}
+predict_fold <- function(v, column) {
+  train <- which(meta$column != column)
+  Z <- fit_transform(train, v)
+  out <- list()
+  for (p in pairs) for (d in doses) {
+    ids <- which(meta$dose == d & meta$compound %in% p)
+    te <- intersect(ids, which(meta$column == column))
+    a <- med_profile(Z[intersect(train, pick(p[1], d)), , drop = FALSE])
+    b <- med_profile(Z[intersect(train, pick(p[2], d)), , drop = FALSE])
+    da <- apply(Z[te, , drop = FALSE], 1, rms, b = a)
+    db <- apply(Z[te, , drop = FALSE], 1, rms, b = b)
+    pred <- ifelse(da < db, p[1], ifelse(db < da, p[2], "tie"))
+    correct <- ifelse(pred == "tie", 0.5, as.numeric(pred == meta$compound[te]))
+    out[[length(out) + 1L]] <- data.frame(variant = v,
+      pair = paste(p, collapse = " / "), dose = d,
+      well = meta$well[te], predicted = pred, actual = meta$compound[te],
+      correct = correct)
+  }
+  do.call(rbind, out)
+}
+predictions <- do.call(rbind, lapply(variants, function(v)
+  do.call(rbind, lapply(sort(unique(meta$column)), function(col) predict_fold(v, col)))))
+accuracy <- aggregate(correct ~ variant + pair + dose, predictions, mean)
+names(accuracy)[4] <- "accuracy"
+acc_total <- aggregate(accuracy ~ variant + pair, accuracy, mean)
+knitr::kable(subset(accuracy, variant == "full"), digits = 3)
+knitr::kable(acc_total, digits = 3)
+```
+
+## 7. Підсумок: найбільш схожі пари
+
+Ранжуємо пари за середнім ratio across EC. Додатково виводимо найгірше
+(максимальне) ratio, кількість рівнів EC з ratio ≤ 1.25, медіану Pearson,
+найменший сигнал відносно контролю, середню accuracy. 1.25 — **умовний
+дослідницький орієнтир**, а не сертифікований поріг еквівалентності.
+Перевіряємо чутливість до 1.10 і 1.50. Не оголошуємо пару ідентичною за
+низькою accuracy або лише за високою кореляцією.
+
+```{r summary}
+summarize_pair <- function(df) {
+  data.frame(variant = df$variant[1], pair = df$pair[1],
+    mean_ratio = mean(df$ratio), max_ratio = max(df$ratio),
+    EC_ratio_le_1.10 = sum(df$ratio <= 1.10),
+    EC_ratio_le_1.25 = sum(df$ratio <= 1.25),
+    EC_ratio_le_1.50 = sum(df$ratio <= 1.50),
+    median_pearson = median(df$pearson, na.rm = TRUE),
+    min_signal = min(c(df$signal_A, df$signal_B)))
+}
+summary_table <- do.call(rbind, lapply(split(metrics,
+  interaction(metrics$variant, metrics$pair)), summarize_pair))
+summary_table <- merge(summary_table, acc_total, by = c("variant", "pair"))
+summary_table <- summary_table[order(match(summary_table$variant, variants),
+                                     summary_table$mean_ratio), ]
+knitr::kable(summary_table, digits = 3)
+main <- subset(summary_table, variant == "full")
+cat("Найменший середній ratio (full):", main$pair[1], "\n")
+cat("Ratio =", round(main$mean_ratio[1], 3),
+    "; max ratio =", round(main$max_ratio[1], 3),
+    "; accuracy =", round(100 * main$accuracy[1], 1), "%\n")
+consistent <- vapply(pair_names, function(p) {
+  a <- subset(summary_table, pair == p)
+  all(is.finite(a$max_ratio) & a$max_ratio <= 1.25)
+}, logical(1))
+if (any(consistent)) {
+  cat("Кандидати: ratio <= 1.25 на всіх EC і в усіх варіантах:",
+      paste(pair_names[consistent], collapse = "; "), "\n")
+  cat("Перевірте силу сигналу і accuracy: критерій лише описовий.\n")
+} else {
+  cat("Жодна пара не відповідає цьому строгому описовому критерію на всіх EC і варіантах.\n")
+}
+```
+
+### Інтерпретація
+
+- Малі ratio на всіх EC, високі Pearson, активний сигнал і близька до
+  випадкової класифікація — найбільш цікава комбінація для гіпотези
+  фенотипової нерозрізнюваності.
+- Схожість лише при EC90 може бути наслідком спільної цитотоксичної відповіді.
+- Високий Pearson при високому ratio: подібний напрям, але різна величина ефекту.
+- Низький ratio при слабкому сигналі: можливо, недостатньо інформації.
+- Високе ratio або відтворювана класифікація свідчать про розрізнення
+  виміряних профілів, але не доводять різну хімічну структуру.
+
+Для підтвердження еквівалентності потрібні незалежні планшети з
+рандомізованим розташуванням умов, наперед задана біологічно обґрунтована
+межа еквівалентності та достатня кількість біологічних реплікатів.
+Для встановлення хімічної ідентичності потрібні структурні дані або
+аналітична хімія (LC-MS, NMR тощо).
+
+## 8. Необов'язковий експорт
+
+```{r export}
+export_results <- FALSE
+if (export_results) {
+  outdir <- "results/compound_similarity"
+  dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
+  write.csv(metrics, file.path(outdir, "pair_metrics.csv"), row.names = FALSE)
+  write.csv(predictions, file.path(outdir, "pair_predictions.csv"), row.names = FALSE)
+  write.csv(summary_table, file.path(outdir, "pair_summary.csv"), row.names = FALSE)
+}
+```

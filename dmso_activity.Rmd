@@ -1,0 +1,445 @@
+---
+title: "Морфологічна активність проти DMSO: ефект, відокремленість і стійкість"
+output:
+  html_notebook:
+    toc: true
+    toc_depth: 2
+  html_document:
+    toc: true
+lang: uk
+---
+
+## Мета й межі інтерпретації
+
+Цей самодостатній ноутбук читає сирі дані; результати попереднього аналізу
+не використовуються для розрахунку нових метрик. Якщо доступна збережена
+таблиця основного аналізу, вона читається лише для порівняння результатів.
+Величина ефекту, відокремленість реплік і статистична
+підтримка подаються окремо. Одиниця аналізу — лунка, не клітина.
+Рядок планшета збігається з умовою: ефект обробки неможливо відділити від
+ефекту рядка. Перестановочні p-значення є умовними на припущенні обмінності
+лунок; вони не усувають цього змішування. Чотири лунки не обов'язково є
+чотирма незалежними біологічними репліками.
+
+Основний, зафіксований до порівняння результатів варіант: без порога
+кореляції реплік, зі змішаним масштабом шуму. Інші варіанти — аналіз
+чутливості. Не обираємо метод за найбільшим ефектом чи порядком EC20 → EC90.
+
+```{r setup}
+options(width = 120)
+stopifnot(requireNamespace("matrixStats", quietly = TRUE))
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = TRUE)
+out_dir <- file.path("results", "dmso_activity")
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+raw <- read.csv("data/main-task/CP_4T1summary_by_well_raw_data_main_task.csv",
+                check.names = FALSE, stringsAsFactors = FALSE)
+mapping <- data.frame(
+  Row = c("B", "C", "D", "E", "F", "G", "H", "I", "J", "O", "L", "M", "N"),
+  condition = c("DMSO", paste(rep(c("Piperine", "Cmpd 1", "Cmpd 2", "Cmpd 3"), each = 3),
+                             rep(c("EC90", "EC50", "EC20"), 4))))
+labels <- mapping$condition[match(raw$Row, mapping$Row)]
+wells <- paste0(raw$Row, raw$Column)
+features <- setdiff(names(raw), c("Row", "Column", "WELL LABEL", "Z", "T", "Plate ID"))
+stopifnot(!anyNA(labels), !anyDuplicated(wells), nrow(raw) == 52,
+          all(table(labels) == 4), all(vapply(raw[features], is.numeric, logical(1))))
+X <- as.matrix(raw[features])
+rownames(X) <- wells
+conditions <- mapping$condition[-1]
+mad_cols <- function(x) setNames(matrixStats::colMads(x, constant = 1.4826), colnames(x))
+med_cols <- function(x) setNames(matrixStats::colMedians(x), colnames(x))
+
+# Технічні фільтри не використовують мітки обробок.
+finite <- apply(X, 2, function(x) all(is.finite(x)))
+variable <- vapply(seq_len(ncol(X)), function(j)
+  finite[j] && diff(range(X[, j])) > 0, logical(1))
+positional <- grepl("\\bcg [XY]\\b|Major Axis Angle", colnames(X))
+qc <- data.frame(feature = colnames(X), finite, variable, positional,
+                 keep = finite & variable & !positional)
+X <- X[, qc$keep, drop = FALSE]
+stopifnot(ncol(X) > 0)
+
+dictionary <- data.frame(feature = colnames(X), stringsAsFactors = FALSE)
+dictionary$channel <- ifelse(grepl("wv[1-5]$", dictionary$feature),
+                            sub(".*(wv[1-5])$", "\\1", dictionary$feature), "other")
+dictionary$type <- vapply(dictionary$feature, function(f) {
+  if (grepl("Count|Cells with Org|Org per Cell|Neighbor", f)) return("кількість")
+  if (grepl("Energy|Entropy|Grey Level|Run Length|Run Emphasis", f)) return("текстура")
+  if (grepl("Skewness|Kurtosis|Intensity CV|Intensity SD|Intensity Spreading", f))
+    return("розподіл інтенсивності")
+  if (grepl("Area|Perimeter|Diameter|Elongation|Compactness|Form Factor|Chord Ratio|Gyration|Displacement|Major Axis|Minor Axis|Spacing", f))
+    return("морфометрія")
+  "інтенсивність"
+}, character(1))
+dictionary$group <- paste(dictionary$channel, dictionary$type, sep = " / ")
+rownames(dictionary) <- dictionary$feature
+print(table(dictionary$channel, dictionary$type))
+```
+
+## Масштаб шуму і спільний набір ознак
+
+Для ознаки j розглядаємо три знаменники:
+
+* `plate_floor`: max(MAD DMSO, 0.1 × MAD усіх лунок), як у попередньому аналізі;
+* `pooled`: MAD залишків після віднімання медіани кожної умови;
+* `shrink`: sqrt(0.25 × MAD DMSO² + 0.75 × pooled²).
+
+Вага 0.25 — прозоре евристичне налаштування, не оцінка оптимального shrinkage.
+Залишки не містять зсувів центрів умов, але можуть містити спричинену
+обробкою гетероскедастичність. Центрування лише чотирьох реплік також
+зменшує оцінку шуму. Це альтернативні описові масштаби, не стандартні похибки.
+Для нульового MAD залишків використовуємо RMS тих самих залишків. Якщо й
+він нульовий, ознаку вилучаємо, а не ділимо на довільне мале число.
+
+Корельовані ознаки скорочуємо всередині груп «канал × тип»: жадібно
+залишаємо представника і прибираємо його сусідів з |r| > 0.95.
+Представника обираємо за стабільністю масштабу залишків при вилученні
+однієї лунки (менше відносне відхилення краще); амплітуду ефекту не
+використовуємо. Це евристика якості масштабу, не незалежне доведення
+відтворюваності. Міжгрупову надлишковість зберігаємо заради покриття.
+Один набір використовується для всіх умов і трьох масштабів.
+
+```{r functions}
+residuals_by_condition <- function(x, lab) {
+  r <- x
+  for (g in unique(lab)) {
+    i <- which(lab == g)
+    r[i, ] <- sweep(x[i, , drop = FALSE], 2, med_cols(x[i, , drop = FALSE]), "-")
+  }
+  r
+}
+residual_scale <- function(r) {
+  s <- mad_cols(r)
+  fallback <- sqrt(colMeans(r^2))
+  s[s <= 0] <- fallback[s <= 0]
+  s
+}
+
+replicate_cor <- function(x, lab, columns) {
+  # Для описового фільтра: зіставлені колонки планшета, як у main_task.
+  vapply(seq_len(ncol(x)), function(j) {
+    grid <- tapply(x[, j], list(lab, columns), mean)
+    cm <- suppressWarnings(cor(grid, use = "pairwise.complete.obs"))
+    z <- cm[upper.tri(cm)]
+    if (!any(is.finite(z))) return(NA_real_)
+    median(z[is.finite(z)])
+  }, numeric(1))
+}
+
+fit_pipeline <- function(x, lab, columns, rep_filter = FALSE) {
+  r <- residuals_by_condition(x, lab)
+  pool <- residual_scale(r)
+  # Перерахунок центрів при кожному вилученні, а не лише вилучення залишку.
+  loo_scales <- vapply(seq_len(nrow(x)), function(i) {
+    remaining <- which(lab == lab[i] & seq_along(lab) != i)
+    rr <- r
+    rr[remaining, ] <- sweep(x[remaining, , drop = FALSE], 2,
+                            med_cols(x[remaining, , drop = FALSE]), "-")
+    residual_scale(rr[-i, , drop = FALSE])
+  }, numeric(ncol(x)))
+  valid <- is.finite(pool) & pool > 0 & apply(x, 2, function(z) diff(range(z)) > 0)
+  quality <- rep(Inf, ncol(x))
+  quality[valid] <- apply(abs(sweep(loo_scales[valid, , drop = FALSE], 1,
+                                    pool[valid], "/") - 1), 1, max)
+  rc <- replicate_cor(x, lab, columns)
+  if (rep_filter) valid <- valid & is.finite(rc) & rc >= 0.6
+  chosen <- character()
+  for (g in unique(dictionary$group)) {
+    candidates <- colnames(x)[valid & dictionary[colnames(x), "group"] == g]
+    if (!length(candidates)) next
+    candidates <- candidates[order(quality[match(candidates, colnames(x))], candidates)]
+    cm <- abs(cor(x[, candidates, drop = FALSE]))
+    while (length(candidates)) {
+      f <- candidates[1]
+      chosen <- c(chosen, f)
+      candidates <- candidates[is.finite(cm[f, candidates]) & cm[f, candidates] <= 0.95]
+    }
+  }
+  stopifnot(length(chosen) > 0)
+  ctrl <- x[lab == "DMSO", chosen, drop = FALSE]
+  d <- mad_cols(ctrl)
+  p <- pool[match(chosen, colnames(x))]
+  plate <- mad_cols(x[, chosen, drop = FALSE])
+  # Захист тільки виродженого нуля plate_floor; показуємо його у діагностиці.
+  legacy <- pmax(d, 0.1 * plate)
+  zeros <- legacy <= 0
+  legacy[zeros] <- p[zeros]
+  scales <- cbind(plate_floor = legacy, pooled = p, shrink = sqrt(0.25*d^2 + 0.75*p^2))
+  rownames(scales) <- chosen
+  list(features = chosen, scales = scales, center = med_cols(ctrl),
+       diagnostics = data.frame(feature = chosen, dmso_mad = d, pooled = p,
+         stability = quality[match(chosen, colnames(x))],
+         replicate_cor = rc[match(chosen, colnames(x))], zero_floor_fallback = zeros))
+}
+
+effect_profile <- function(x, lab, fit, condition, method) {
+  shift <- (med_cols(x[lab == condition, fit$features, drop = FALSE]) - fit$center) /
+    fit$scales[, method]
+  tapply(abs(shift), dictionary[fit$features, "group"], mean)
+}
+
+# Очікуване AP за випадкового порядку всередині точних нічиїх відстаней.
+average_precision <- function(distance, positive) {
+  npos <- sum(positive)
+  stopifnot(npos > 0)
+  a <- 0; b <- 0; total <- 0
+  for (d in sort(unique(distance))) {
+    ix <- which(distance == d); n <- length(ix); m <- sum(positive[ix])
+    if (m > 0) for (k in seq_len(n)) {
+      previous <- if (n == 1) 0 else (k - 1) * (m - 1) / (n - 1)
+      total <- total + (m/n) * (b + 1 + previous)/(a + k)
+    }
+    a <- a + n; b <- b + m
+  }
+  total/npos
+}
+control_map <- function(x, lab, fit, condition, method) {
+  ix <- which(lab %in% c("DMSO", condition))
+  z <- sweep(x[ix, fit$features, drop = FALSE], 2, fit$scales[, method], "/")
+  groups <- dictionary[fit$features, "group"]
+  weights <- 1/as.numeric(table(groups)[groups])/length(unique(groups))
+  # Евклідова відстань із рівною сумарною вагою кожної групи.
+  distances <- as.matrix(dist(sweep(z, 2, sqrt(weights), "*")))
+  query <- which(lab[ix] == condition)
+  mean(vapply(query, function(q) {
+    candidates <- setdiff(seq_along(ix), q)
+    average_precision(distances[q, candidates], lab[ix[candidates]] == condition)
+  }, numeric(1)))
+}
+summarize_fit <- function(x, lab, fit, variant) {
+  do.call(rbind, lapply(colnames(fit$scales), function(method)
+    do.call(rbind, lapply(conditions, function(cond) data.frame(
+      condition = cond, variant, method, n_features = length(fit$features),
+      n_groups = length(unique(dictionary[fit$features, "group"])),
+      effect = mean(effect_profile(x, lab, fit, cond, method)),
+      mAP = control_map(x, lab, fit, cond, method))))))
+}
+```
+
+## Величина ефекту й mAP проти контролю
+
+Ефект — середнє по групах від середнього абсолютного стандартизованого
+зсуву ознак. Знак окремих зсувів зберігаємо в експорті. Профіль за каналами
+показує різні відповіді за схожого загального ефекту. Канали: wv1 — DNA,
+wv2 — ER, wv3 — RNA, wv4 — AGP, wv5 — Mito; канал не є доказом специфічної
+дії на органелу. Кількість ядер залишається окремою групою, тому зниження
+кількості клітин теж може впливати на загальний ефект.
+
+mAP: кожна оброблена лунка шукає інші репліки своєї умови серед них і
+чотирьох DMSO; сама лунка виключається. Це відокремленість/узгодженість,
+не амплітуда. Використано власну реалізацію AP і збалансовану евклідову
+відстань; це не виклик пакета copairs і не його статистичний тест.
+Випадковий рівень AP не дорівнює просто 3/7 через скінченний список.
+
+```{r observed}
+fit <- fit_pipeline(X, labels, raw$Column)
+fit_filtered <- fit_pipeline(X, labels, raw$Column, rep_filter = TRUE)
+metrics <- rbind(summarize_fit(X, labels, fit, "без фільтра"),
+                 summarize_fit(X, labels, fit_filtered, "r >= 0.6"))
+null_ap <- mean(apply(combn(7, 3), 2, function(i) average_precision(1:7, 1:7 %in% i)))
+cat("Випадкове AP для 3 позитивних із 7:", null_ap, "\n")
+print(metrics, row.names = FALSE, digits = 3)
+coverage <- merge(as.data.frame(table(dictionary[fit$features, "group"])),
+                  as.data.frame(table(dictionary[fit_filtered$features, "group"])),
+                  by = "Var1", all = TRUE, suffixes = c("_base", "_filtered"))
+print(coverage)
+```
+
+```{r profiles, fig.width=10, fig.height=6}
+group_profiles <- do.call(rbind, lapply(conditions, function(cond) {
+  p <- effect_profile(X, labels, fit, cond, "shrink")
+  data.frame(condition = cond, group = names(p), effect = as.numeric(p))
+}))
+group_profiles$channel <- sub(" / .*", "", group_profiles$group)
+channel_profiles <- aggregate(effect ~ condition + channel, group_profiles, mean)
+heat <- xtabs(effect ~ condition + channel, channel_profiles)
+heatmap(as.matrix(heat), Rowv = NA, Colv = NA, scale = "none", margins = c(7, 12),
+        main = "Ефект за каналами: середнє по типах ознак")
+signed_profiles <- do.call(rbind, lapply(conditions, function(cond) data.frame(
+  condition = cond, feature = fit$features,
+  signed_shift = (med_cols(X[labels == cond, fit$features, drop = FALSE]) - fit$center) /
+    fit$scales[, "shrink"])))
+```
+
+## Точний перестановочний тест
+
+Для кожної умови перебираємо всі choose(8,4) = 70 призначень контролю.
+Решта 44 лунки залишаються на місці. У кожному призначенні заново
+обчислюємо залишки, оцінку якості, представників корельованих ознак,
+контрольний центр і масштаби. Технічні фільтри й словник не залежать від
+міток. Тестуємо ту саму збалансовану міру ефекту, що показано вище.
+Оригінальне призначення включене: p = count(Tperm >= Tobs)/70, без +1.
+Для симетричної статистики дзеркальні значення можуть збігатися, але це
+не підстава вилучати половину призначень для всіх варіантів.
+
+Holm коригує 12 умов окремо для кожного заздалегідь заданого масштабу;
+додаткова корекція по 36 тестах потрібна, якщо переглядати всі три варіанти
+як сімейство. Мінімальне сире p — 1/70; з 12 тестами Holm не може дати
+відхилення на рівні 0.05 навіть за цього мінімуму. Це обмеження дизайну.
+Для описового варіанта r >= 0.6 і mAP p-значення не обчислюються.
+
+```{r permutation, cache=FALSE}
+assignments <- combn(8, 4, simplify = FALSE)
+stopifnot(length(assignments) == 70)
+permutation_values <- list()
+for (cond in conditions) {
+  pair <- c(which(labels == "DMSO"), which(labels == cond))
+  null <- t(vapply(assignments, function(a) {
+    perm_labels <- labels
+    perm_labels[pair] <- cond
+    perm_labels[pair[a]] <- "DMSO"
+    perm_fit <- fit_pipeline(X, perm_labels, raw$Column)
+    vapply(colnames(fit$scales), function(method)
+      mean(effect_profile(X, perm_labels, perm_fit, cond, method)), numeric(1))
+  }, numeric(3)))
+  colnames(null) <- colnames(fit$scales)
+  permutation_values[[cond]] <- null
+}
+tests <- metrics[metrics$variant == "без фільтра", ]
+tests$p <- vapply(seq_len(nrow(tests)), function(i) {
+  obs <- tests$effect[i]
+  null <- permutation_values[[tests$condition[i]]][, tests$method[i]]
+  stopifnot(abs(null[1] - obs) < 1e-8 * max(1, abs(obs)))
+  mean(null >= obs - 1e-10 * max(1, abs(obs)))
+}, numeric(1))
+tests$p_holm_12 <- ave(tests$p, tests$method, FUN = function(p) p.adjust(p, "holm"))
+tests$p_holm_36 <- p.adjust(tests$p, "holm")
+print(tests, row.names = FALSE, digits = 4)
+```
+
+## Стійкість при вилученні лунки
+
+Повторюємо весь описовий pipeline після вилучення кожної з 52 лунок,
+включно з контролями. Це перевіряє також вплив інших умов на спільний
+відбір і pooled масштаб. Діапазон leave-one-out не є довірчим інтервалом.
+Для mAP після вилучення обробленої або контрольної лунки змінюється
+склад кандидатів, тому його діапазон має також механічну складову.
+Порівнюємо ефекти, ранги, mAP і стабільність набору ознак; втрату покриття
+груп дивимося окремо. Тести для кожного вилучення не повторюємо.
+
+```{r leave-one-out}
+loo <- do.call(rbind, lapply(seq_len(nrow(X)), function(i) {
+  x <- X[-i, , drop = FALSE]; lab <- labels[-i]; columns <- raw$Column[-i]
+  do.call(rbind, lapply(c(FALSE, TRUE), function(filtered) {
+    f <- fit_pipeline(x, lab, columns, filtered)
+    reference <- if (filtered) fit_filtered$features else fit$features
+    result <- summarize_fit(x, lab, f, if (filtered) "r >= 0.6" else "без фільтра")
+    result$removed <- wells[i]
+    result$jaccard <- length(intersect(reference, f$features))/length(union(reference, f$features))
+    result$rank <- ave(-result$effect, result$method, FUN = rank)
+    result
+  }))
+}))
+stability <- do.call(rbind, lapply(seq_len(nrow(metrics)), function(i) {
+  a <- metrics[i, ]
+  z <- loo[loo$condition == a$condition & loo$method == a$method & loo$variant == a$variant, ]
+  data.frame(a, effect_min = min(z$effect), effect_max = max(z$effect),
+    max_relative_change = max(abs(z$effect - a$effect))/max(a$effect, .Machine$double.eps),
+    rank_min = min(z$rank), rank_max = max(z$rank),
+    map_min = min(z$mAP), map_max = max(z$mAP), min_jaccard = min(z$jaccard))
+}))
+print(stability, row.names = FALSE, digits = 3)
+wide_input <- data.frame(condition = metrics$condition,
+                         setting = paste(metrics$variant, metrics$method, sep = " / "),
+                         effect = metrics$effect)
+wide <- reshape(wide_input, idvar = "condition", timevar = "setting", direction = "wide")
+print(cor(wide[-1], method = "spearman"), digits = 2)
+```
+
+```{r stability-plot, fig.width=10, fig.height=6}
+main <- stability[stability$variant == "без фільтра" & stability$method == "shrink", ]
+par(mfrow = c(1, 2), mar = c(5, 9, 3, 1))
+plot(main$effect, seq_len(nrow(main)), xlim = range(c(main$effect_min, main$effect_max)),
+     yaxt = "n", ylab = "", xlab = "Збалансований ефект", pch = 19, main = "Ефект і LOO діапазон")
+axis(2, at = seq_len(nrow(main)), labels = main$condition, las = 2, cex.axis = 0.8)
+segments(main$effect_min, seq_len(nrow(main)), main$effect_max, seq_len(nrow(main)))
+plot(main$effect, main$mAP, xlab = "Збалансований ефект", ylab = "mAP", pch = 19,
+     ylim = c(0, 1), main = "Ефект ≠ відокремленість")
+abline(h = null_ap, lty = 2, col = "grey40")
+text(main$effect, main$mAP, labels = main$condition, pos = 3, cex = 0.55)
+par(mfrow = c(1, 1))
+```
+
+## Порівняння зі збереженим основним аналізом
+
+Порівнюємо ті самі 12 умов за назвою, а не за порядком рядків.
+Абсолютні значення RMS z, PC-відстані та нового ефекту мають різні шкали:
+їхні відношення не є «відсотком покращення». Порівнюємо ранги й найбільш
+нестабільні умови. Узгодженість рангів не доводить правильності жодної міри.
+
+Старі p-значення наведені тільки для аудиту: у поточному основному аналізі
+35 поділів використано для несиметричної статистики, а залежний від міток
+відбір ознак не повторюється в кожній перестановці. Їх не можна трактувати
+як еталон чи порівнювати з новими p як доказ «кращої значущості».
+CSV може походити з попереднього запуску; нижче показано час його зміни.
+
+```{r compare-main}
+main_path <- file.path("results", "main_metrics.csv")
+main_comparison <- data.frame()
+if (file.exists(main_path)) {
+  cat("Збережена таблиця main_task, час зміни:",
+      format(file.info(main_path)$mtime), "\n")
+  previous <- read.csv(main_path, check.names = FALSE, stringsAsFactors = FALSE)
+  required_columns <- c("condition", "rms_z", "mean_abs_z", "pc_distance", "p_permutation")
+  stopifnot(all(required_columns %in% names(previous)))
+  previous <- previous[previous$condition %in% conditions, required_columns]
+  stopifnot(nrow(previous) == length(conditions), !anyDuplicated(previous$condition))
+  names(previous)[-1] <- paste0("previous_", names(previous)[-1])
+  current <- tests[tests$method == "shrink",
+                   c("condition", "effect", "mAP", "p", "p_holm_12")]
+  main_comparison <- merge(previous, current, by = "condition", sort = FALSE)
+  stopifnot(nrow(main_comparison) == length(conditions))
+  main_comparison$rank_rms <- rank(-main_comparison$previous_rms_z)
+  main_comparison$rank_pc <- rank(-main_comparison$previous_pc_distance)
+  main_comparison$rank_new <- rank(-main_comparison$effect)
+  main_comparison <- main_comparison[order(main_comparison$rank_new), ]
+  print(main_comparison, row.names = FALSE, digits = 3)
+  cat("Spearman для описових величин ефекту:\n")
+  print(cor(main_comparison[c("previous_rms_z", "previous_mean_abs_z",
+                              "previous_pc_distance", "effect")],
+            method = "spearman"), digits = 3)
+} else {
+  cat("Таблиці основного аналізу немає; нові метрики розраховані незалежно.\n")
+}
+```
+
+Активність проти DMSO та класифікація речовини — різні завдання. Великий
+ефект і високий mAP проти контролю сумісні зі слабким розрізненням речовин:
+різні сполуки можуть викликати подібну відповідь. Точність 33.3% із
+ноутбука класифікації не є мірою активності проти DMSO і не використовується
+для вибору ознак чи масштабів у цьому ноутбуці.
+
+## Перевірки й результати для повторного використання
+
+Ознаки з найбільшими зсувами — пояснення відповіді, не незалежні тести
+значущості. Відбір `specific30` тут не використовується. Великий ефект із
+нестабільним LOO або слабким mAP потребує іншого трактування, ніж великий
+і відтворюваний ефект. Несуттєве скориговане p не доводить відсутність дії.
+
+```{r checks-export}
+stopifnot(average_precision(1:7, c(rep(TRUE, 3), rep(FALSE, 4))) == 1,
+          abs(average_precision(rep(1, 7), c(rep(TRUE, 3), rep(FALSE, 4))) - null_ap) < 1e-12,
+          all(is.finite(metrics$effect)), all(metrics$effect >= 0),
+          all(metrics$mAP >= 0 & metrics$mAP <= 1),
+          all(tests$p >= 1/70), all(tests$p <= 1),
+          all(tests$p_holm_12 >= tests$p),
+          max(abs(effect_profile(X, labels, fit, "DMSO", "shrink"))) == 0)
+exports <- list(metrics = metrics, permutation_tests = tests, stability = stability,
+                leave_one_out = loo, group_profiles = group_profiles,
+                channel_profiles = channel_profiles, signed_profiles = signed_profiles,
+                feature_qc = qc, feature_dictionary = dictionary,
+                selected_features = fit$diagnostics, coverage = coverage)
+if (nrow(main_comparison)) exports$comparison_main <- main_comparison
+for (name in names(exports)) write.csv(exports[[name]],
+  file.path(out_dir, paste0(name, ".csv")), row.names = FALSE)
+saveRDS(permutation_values, file.path(out_dir, "permutation_distributions.rds"))
+capture.output(sessionInfo(), file = file.path(out_dir, "sessionInfo.txt"))
+print(tests[tests$method == "shrink", c("condition", "effect", "mAP", "p", "p_holm_12")],
+      row.names = FALSE, digits = 3)
+```
+
+## Джерела
+
+* [Caicedo et al., 2017: Data-analysis strategies for image-based cell profiling](https://doi.org/10.1038/nmeth.4397).
+* [copairs: phenotypic activity](https://cytomining.github.io/copairs/examples/phenotypic_activity/) —
+  мотивація рангової міри відокремленості; конкретна відстань і реалізація тут описані вище.
+* [Початковий аналіз](main_task.Rmd) — джерело карти умов та варіанта `plate_floor`.

@@ -1,0 +1,326 @@
+---
+title: "Розрізнення сполук: перевірка переносу між рівнями EC"
+output:
+  html_notebook:
+    toc: true
+    toc_depth: 2
+  html_document:
+    toc: true
+lang: uk
+---
+
+## Мета й межі аналізу
+
+Порівнюємо способи розпізнавання чотирьох сполук на даних основного завдання. У кожному з трьох зовнішніх фолдів усі 16 лунок одного рівня EC залишаються для тестування; навчання використовує 32 лунки інших двох рівнів. Чотири DMSO-лунки — спільна опора нормалізації цього планшета. Це перевірка переносу між рівнями EC **в межах одного планшета**, а не незалежна валідація. EC20/50/90 — номінальні рівні ефекту, не числові концентрації. Рядок планшета збігається з умовою, тому позиційний ефект неможливо повністю відокремити від біологічного.
+
+Усі залежні від даних фільтри, масштаби та відбір специфічних ознак обчислюються всередині фолду без тестових лунок. Параметри нижче фіксовані; їх не оптимізуємо за зовнішньою точністю. Порівняння варіантів є дослідницьким: переможець потребуватиме незалежного підтвердження.
+
+## 1. Пакети та дані
+
+Запускайте ноутбук із кореня репозиторію. Якщо пакетів немає, встановіть їх вручну: `install.packages(c("caret", "glmnet", "ggplot2", "knitr", "rmarkdown"))`. Ноутбук не встановлює пакети автоматично й не змінює результати основного аналізу.
+
+```{r setup, message=FALSE}
+required <- c("caret", "glmnet", "ggplot2", "knitr")
+missing <- required[!vapply(required, requireNamespace, logical(1), quietly = TRUE)]
+if (length(missing)) stop("Встановіть пакети: ", paste(missing, collapse = ", "))
+library(ggplot2)
+set.seed(2026)
+theme_set(theme_minimal(base_size = 11))
+options(width = 120)
+
+raw <- read.csv("data/main-task/CP_4T1summary_by_well_raw_data_main_task.csv",
+                check.names = FALSE, stringsAsFactors = FALSE)
+mapping <- data.frame(
+  Row = c("B", "C", "D", "E", "F", "G", "H", "I", "J", "O", "L", "M", "N"),
+  compound = c("DMSO", rep(c("Piperine", "Cmpd 1", "Cmpd 2", "Cmpd 3"), each = 3)),
+  dose = c("control", rep(c("EC90", "EC50", "EC20"), 4)))
+meta <- mapping[match(raw$Row, mapping$Row), ]
+meta$well <- paste0(raw$Row, raw$Column)
+meta$column <- raw$Column
+meta$condition <- paste(meta$compound, meta$dose)
+rownames(meta) <- NULL
+features <- setdiff(names(raw), c("Row", "Column", "WELL LABEL", "Z", "T", "Plate ID"))
+stopifnot(all(vapply(raw[features], is.numeric, logical(1))))
+X <- as.matrix(raw[features])
+rownames(X) <- meta$well
+controls <- which(meta$compound == "DMSO")
+treated <- which(meta$compound != "DMSO")
+classes <- c("Piperine", "Cmpd 1", "Cmpd 2", "Cmpd 3")
+dose_levels <- c("EC20", "EC50", "EC90")
+stopifnot(nrow(X) == 52L, ncol(X) == 238L, !anyNA(meta),
+          length(controls) == 4L, !anyDuplicated(meta$well),
+          all(table(meta$condition) == 4L))
+
+parameters <- list(mad_floor = 0.1, correlation_cutoff = 0.95,
+                   reproducibility_cutoff = 0.6, top_features = 30L,
+                   ridge_lambda = 0.1, covariance_shrinkage = 0.9)
+parameters
+```
+
+## 2. Навчання перетворень усередині фолду
+
+Зберігаємо логіку основного аналізу: фільтр нульової дисперсії, CV DMSO, вилучення координат і кутів, кореляційний фільтр і відтворюваність ознак. Для останнього зіставляємо колонки планшета між навчальними умовами. Медіана та MAD контролю задають нормалізацію; нижня межа MAD залежить тільки від навчальних лунок і DMSO. Нефінітні ознаки вилучаємо за навчальною частиною; нефінітне тестове значення спричиняє помилку, а не мовчазне вилучення тестової лунки.
+
+```{r preprocessing-functions}
+feature_scale <- function(A) {
+  s <- apply(A, 2, mad)
+  replace <- !is.finite(s) | s <= 0
+  if (any(replace)) s[replace] <- apply(A[, replace, drop = FALSE], 2, sd)
+  s
+}
+
+fit_preprocessor <- function(train) {
+  stopifnot(!any(train %in% controls))
+  reference <- c(controls, train)
+  A <- X[reference, , drop = FALSE]
+  D <- X[controls, , drop = FALSE]
+  cv <- 100 * apply(D, 2, sd) / abs(colMeans(D))
+  keep <- apply(A, 2, function(v) all(is.finite(v)) && var(v) > 0) &
+    is.finite(cv) & cv >= 0.1 &
+    !grepl("\\bcg [XY]\\b|Major Axis Angle", colnames(A))
+  names_kept <- colnames(A)[keep]
+  if (length(names_kept) < 2L) stop("Замало ознак до кореляційного фільтра")
+  cm <- cor(A[, names_kept, drop = FALSE])
+  drop <- caret::findCorrelation(cm, cutoff = parameters$correlation_cutoff, exact = TRUE)
+  if (length(drop)) names_kept <- names_kept[-drop]
+  conditions <- unique(meta$condition[reference])
+  columns <- sort(unique(meta$column[reference]))
+  grid_index <- cbind(match(meta$condition[reference], conditions),
+                      match(meta$column[reference], columns))
+  stopifnot(!anyDuplicated(data.frame(grid_index)))
+  reproducibility <- vapply(names_kept, function(f) {
+    grid <- matrix(NA_real_, length(conditions), length(columns))
+    grid[grid_index] <- X[reference, f]
+    R <- suppressWarnings(cor(grid, use = "pairwise.complete.obs"))
+    values <- R[upper.tri(R)]
+    values <- values[is.finite(values)]
+    if (length(values)) median(values) else -Inf
+  }, numeric(1))
+  names_kept <- names_kept[reproducibility >= parameters$reproducibility_cutoff]
+  if (length(names_kept) < 2L) stop("Замало відтворюваних ознак")
+  center <- apply(D[, names_kept, drop = FALSE], 2, median)
+  spread <- pmax(apply(D[, names_kept, drop = FALSE], 2, mad),
+                 parameters$mad_floor * feature_scale(A[, names_kept, drop = FALSE]))
+  stopifnot(all(is.finite(spread)), all(spread > 0))
+  list(features = names_kept, center = center, spread = spread)
+}
+
+apply_preprocessor <- function(fit, rows) {
+  Z <- sweep(sweep(X[rows, fit$features, drop = FALSE], 2, fit$center, "-"),
+             2, fit$spread, "/")
+  stopifnot(all(is.finite(Z)))
+  Z
+}
+
+# Описовий score: додаткова сума квадратів від compound понад dose,
+# поділена на залишкову дисперсію. Це ранжування, не тест значущості.
+specificity_score <- function(A, train) {
+  d <- data.frame(dose = factor(meta$dose[train]),
+                  compound = factor(meta$compound[train], levels = classes))
+  reduced <- model.matrix(~ dose, d)
+  full <- model.matrix(~ dose + compound, d)
+  q0 <- qr(reduced)
+  q1 <- qr(full)
+  rss0 <- colSums(qr.resid(q0, A)^2)
+  rss1 <- colSums(qr.resid(q1, A)^2)
+  epsilon <- pmax(colSums(scale(A, scale = FALSE)^2) * 1e-12, 1e-12)
+  pmax(0, rss0 - rss1) / (q1$rank - q0$rank) /
+    pmax(rss1 / (nrow(A) - q1$rank), epsilon)
+}
+```
+
+## 3. Наперед задані варіанти й моделі
+
+| Варіант | Зміна відносно базового |
+|----|----|
+| full | Усі ознаки після фільтрів, робастний z |
+| asinh | `asinh(z)` м'яко стискає крайні значення |
+| no_count | Вилучені ознаки кількості й сусідства |
+| specific30 | До 30 ознак із найбільшим додатковим внеском сполуки понад рівень EC |
+
+Варіанти змінюють по одному компоненту. `no_count` не усуває всі ефекти щільності; автоматичне віднімання залежності від кількості клітин може прибрати справжню біологічну відповідь. `specific30` припускає адитивність ефектів сполуки й EC та може пропустити їх взаємодію.
+
+Порівнюємо найближчу лунку за Пірсоном, найближчий медіанний профіль навчальної умови, ridge-мультиноміальну регресію та LDA зі стисканням коваріації до одиничної матриці після навчальної стандартизації. У двох останніх моделей масштаби ознак визначаються лише навчальними обробленими лунками. Це порівняння повних пайплайнів, а не лише алгоритмів. Пірсон уже нечутливий до простого множення профілю на константу; зміна форми профілю між дозами все одно може ускладнювати розпізнавання.
+
+```{r models}
+variants <- c("full", "asinh", "no_count", "specific30")
+models <- c("nearest_well", "condition_median", "ridge_multinomial", "shrinkage_lda")
+
+prepare_variant <- function(A, B, train, variant) {
+  if (variant == "asinh") { A <- asinh(A); B <- asinh(B) }
+  if (variant == "no_count") {
+    keep <- !grepl("Count|Cells with Org|Org per Cell|Neighbor", colnames(A))
+    A <- A[, keep, drop = FALSE]; B <- B[, keep, drop = FALSE]
+  }
+  if (variant == "specific30") {
+    score <- specificity_score(A, train)
+    keep <- head(order(-score, colnames(A)), parameters$top_features)
+    A <- A[, keep, drop = FALSE]; B <- B[, keep, drop = FALSE]
+  }
+  stopifnot(ncol(A) >= 2L)
+  list(train = A, test = B)
+}
+
+correlation_predict <- function(A, B, labels) {
+  similarities <- cor(t(B), t(A))
+  if (any(!is.finite(similarities))) stop("Невизначена кореляція профілів")
+  # Нічиї вирішуються детерміновано за порядком навчальних рядків.
+  labels[max.col(similarities, ties.method = "first")]
+}
+
+predict_model <- function(A, B, train, model) {
+  y <- factor(meta$compound[train], levels = classes)
+  if (model == "nearest_well") return(correlation_predict(A, B, as.character(y)))
+  if (model == "condition_median") {
+    groups <- split(seq_len(nrow(A)), meta$condition[train])
+    profiles <- t(vapply(groups, function(i) apply(A[i, , drop = FALSE], 2, median),
+                          numeric(ncol(A))))
+    profile_labels <- vapply(groups, function(i) as.character(y[i[1]]), character(1))
+    return(correlation_predict(profiles, B, profile_labels))
+  }
+  center <- colMeans(A)
+  spread <- apply(A, 2, sd)
+  valid <- is.finite(spread) & spread > 0
+  A <- sweep(sweep(A[, valid, drop = FALSE], 2, center[valid], "-"), 2, spread[valid], "/")
+  B <- sweep(sweep(B[, valid, drop = FALSE], 2, center[valid], "-"), 2, spread[valid], "/")
+  if (model == "ridge_multinomial") {
+    fit <- glmnet::glmnet(A, y, family = "multinomial", alpha = 0,
+                          lambda = parameters$ridge_lambda, standardize = FALSE)
+    return(as.character(predict(fit, B, s = parameters$ridge_lambda, type = "class")))
+  }
+  means <- t(vapply(classes, function(k) colMeans(A[y == k, , drop = FALSE]),
+                    numeric(ncol(A))))
+  residuals <- A - means[match(y, classes), , drop = FALSE]
+  covariance <- crossprod(residuals) / (nrow(A) - length(classes))
+  shrink <- parameters$covariance_shrinkage
+  covariance <- (1 - shrink) * covariance + shrink * diag(ncol(A))
+  weights <- solve(covariance, t(means))
+  scores <- sweep(B %*% weights, 2, rowSums(means * t(weights)) / 2, "-")
+  # Класи збалансовані; апріорні ймовірності рівні.
+  classes[max.col(scores, ties.method = "first")]
+}
+```
+
+## 4. Зовнішня перевірка leave-one-dose-out
+
+Немає підбору параметрів на тесті. Для майбутнього підбору потрібна вкладена групова перевірка; лише два навчальні рівні EC роблять її нестабільною. Усі моделі передбачають однакові 48 лунок.
+
+```{r evaluation}
+predictions_list <- list()
+feature_audit <- list()
+for (heldout in dose_levels) {
+  train <- treated[meta$dose[treated] != heldout]
+  test <- treated[meta$dose[treated] == heldout]
+  stopifnot(length(intersect(train, test)) == 0L,
+            length(train) == 32L, length(test) == 16L,
+            !any(test %in% controls))
+  fit <- fit_preprocessor(train)
+  A <- apply_preprocessor(fit, train)
+  B <- apply_preprocessor(fit, test)
+  for (variant in variants) {
+    matrices <- prepare_variant(A, B, train, variant)
+    feature_audit[[paste(heldout, variant)]] <- data.frame(
+      heldout_dose = heldout, variant = variant, feature = colnames(matrices$train))
+    for (model in models) {
+      predicted <- predict_model(matrices$train, matrices$test, train, model)
+      stopifnot(length(predicted) == length(test), all(predicted %in% classes))
+      predictions_list[[paste(heldout, variant, model)]] <- data.frame(
+        well = meta$well[test], compound = meta$compound[test],
+        dose = heldout, variant = variant, model = model,
+        predicted = predicted, correct = predicted == meta$compound[test],
+        n_features = ncol(matrices$train))
+    }
+  }
+}
+predictions <- do.call(rbind, predictions_list)
+feature_audit <- do.call(rbind, feature_audit)
+rownames(predictions) <- rownames(feature_audit) <- NULL
+stopifnot(nrow(predictions) == 48L * length(models) * length(variants),
+          all(table(predictions$variant, predictions$model) == 48L),
+          !anyDuplicated(predictions[c("well", "variant", "model")]))
+```
+
+## 5. Точність, рівні EC та помилки
+
+За збалансованих класів випадкове рівномірне вгадування дає очікувані 25%. Значення нижче 25% саме по собі не доводить систематичної плутанини. Лунки однієї умови залежні, тому звичайний біноміальний довірчий інтервал за 48 незалежними спостереженнями тут не наводиться.
+
+```{r summaries}
+accuracy <- aggregate(correct ~ variant + model, predictions, mean)
+names(accuracy)[3] <- "accuracy"
+recall <- aggregate(correct ~ variant + model + compound, predictions, mean)
+names(recall)[4] <- "recall"
+balanced <- aggregate(recall ~ variant + model, recall, mean)
+names(balanced)[3] <- "balanced_accuracy"
+summary_table <- merge(accuracy, balanced, by = c("variant", "model"))
+summary_table$correct_wells <- round(48 * summary_table$accuracy)
+knitr::kable(summary_table, digits = 3)
+
+by_dose <- aggregate(correct ~ variant + model + dose, predictions, mean)
+names(by_dose)[4] <- "accuracy"
+knitr::kable(by_dose, digits = 3)
+knitr::kable(recall, digits = 3)
+```
+
+```{r accuracy-plot, fig.width=10, fig.height=6}
+ggplot(by_dose, aes(factor(dose, levels = dose_levels), accuracy,
+                    color = model, group = model)) +
+  geom_hline(yintercept = 0.25, linetype = 2, color = "grey50") +
+  geom_point(size = 2) + geom_line() + facet_wrap(~ variant) +
+  scale_y_continuous(limits = c(0, 1), labels = function(x) paste0(100 * x, "%")) +
+  labs(x = "Тестовий рівень EC", y = "Точність", color = "Модель")
+```
+
+```{r confusion, fig.width=12, fig.height=10}
+confusion <- as.data.frame(with(predictions, table(
+  variant = factor(variant, levels = variants),
+  model = factor(model, levels = models),
+  truth = factor(compound, levels = classes),
+  predicted = factor(predicted, levels = classes))))
+ggplot(confusion, aes(predicted, truth, fill = Freq)) +
+  geom_tile() + geom_text(aes(label = Freq), size = 3) +
+  facet_grid(variant ~ model) + scale_fill_viridis_c() +
+  labs(x = "Передбачена сполука", y = "Справжня сполука", fill = "Лунок") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+## 6. Стабільність відібраних ознак
+
+Частота вибору в трьох фолдах — описова характеристика. Навчальні набори перетинаються, тому це не три незалежні підтвердження. Високий score не встановлює механізм дії чи причинну роль органели.
+
+```{r feature-stability}
+specific <- subset(feature_audit, variant == "specific30")
+stability <- sort(table(specific$feature), decreasing = TRUE)
+knitr::kable(data.frame(feature = names(stability), folds_selected = as.integer(stability)))
+knitr::kable(aggregate(feature ~ heldout_dose + variant, feature_audit, length),
+             col.names = c("Тестовий EC", "Варіант", "Кількість ознак"))
+```
+
+## 7. Як сформулювати висновок
+
+- Перевірте, чи перевага над базовим `full / nearest_well` повторюється на різних EC і для різних сполук, чи її забезпечує одна умова.
+- Якщо медіанні профілі кращі за окремі лунки, це узгоджується зі зменшенням шуму реплік, але потребує перевірки на іншому планшеті.
+- Перевага `asinh` означатиме користь стискання крайніх значень для цього аналізу; вона не доводить, що великі значення були артефактами.
+- Перевага `specific30` означатиме перспективність відбору ознак із поправкою на EC; це не незалежна оцінка після вибору переможця.
+- Слабкий результат усіх моделей означає, що ці пайплайни не показали надійного переносу між EC. Він не доводить принципової відсутності відмінностей між речовинами.
+
+Для підтвердження потрібні незалежні планшети, більше контрольних лунок і рандомізовані позиції умов. Аналіз наявного планшета цього не замінює.
+
+## 8. Необов'язковий експорт і відтворюваність
+
+Встановіть `export_results <- TRUE`, щоб зберегти окремі таблиці. Основні таблиці попереднього аналізу не перезаписуються.
+
+```{r export}
+export_results <- FALSE
+if (export_results) {
+  destination <- "results/compound_discrimination"
+  dir.create(destination, recursive = TRUE, showWarnings = FALSE)
+  write.csv(predictions, file.path(destination, "predictions.csv"), row.names = FALSE)
+  write.csv(summary_table, file.path(destination, "summary.csv"), row.names = FALSE)
+  write.csv(by_dose, file.path(destination, "by_dose.csv"), row.names = FALSE)
+  write.csv(recall, file.path(destination, "recall.csv"), row.names = FALSE)
+  write.csv(feature_audit, file.path(destination, "selected_features.csv"), row.names = FALSE)
+  saveRDS(parameters, file.path(destination, "parameters.rds"))
+  writeLines(capture.output(sessionInfo()), file.path(destination, "session_info.txt"))
+}
+sessionInfo()
+```
