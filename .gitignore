@@ -223,23 +223,39 @@ __marimo__/
 .streamlit/secrets.toml
 
 # R
+*.Rproj
 .Rproj.user/
-.Rhistory
-.RData
-.Ruserdata
 *.Rproj.user/
+.Rhistory
+.Rapp.history
+.RData
+.RDataTmp
+.Ruserdata
+.Renviron
+.Rprofile
+*.rdb
+*.rdx
+.httr-oauth
+
+# R package / env managers
+renv/library/
+renv/local/
+renv/staging/
+.Rcheck/
+packrat/lib*/
+packrat/src/
+
 # knitr / rmarkdown output
 *_files/
 *_cache/
+figure/
 *.html
 *.knit.md
 *.utf8.md
+*.md.bak
 
 # macOS
 .DS_Store
 
 # Data (not redistributed; provided separately by the organisers)
 data/
-
-# knitr figure cache
-figure/
