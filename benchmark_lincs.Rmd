@@ -487,7 +487,411 @@ data.frame(`Режим` = names(replicate_reliability),
            check.names = FALSE) %>% print(row.names = FALSE)
 ```
 
-## 7. Порівняння з основним завданням
+## 7. Чи винне вирівнювання доз за життєздатністю
+
+У нашому дизайні дози задані **біологічно** — EC20 / EC50 / EC90, тобто кожна
+сполука подана в тій концентрації, яка дає *однакову* частку ефекту. У LINCS
+дози задані **хімічно** — ті самі мікромолі для всіх. Це справжня різниця
+дизайнів, і з неї випливає конкретна підозра: може, розрізнення зникає саме
+тому, що ми вирівняли сполуки за силою відповіді й тим самим прибрали
+єдину вісь, уздовж якої вони відрізнялись.
+
+Цю підозру можна перевірити прямо, бо в LINCS шість доз, і з них можна
+скласти **обидва** дизайни на тих самих даних:
+
+* **за концентрацією** — три найвищі дози, однакові мкМ для всіх (як у LINCS);
+* **за ефектом** — для кожної сполуки окремо береться та доза, яка дає
+  найближчу силу відповіді до спільної цілі (як у нас: однакова частка
+  ефекту, різні концентрації).
+
+Якщо винне вирівнювання за ефектом, другий дизайн має завалитись.
+
+```{r all-compound-pipeline, message=FALSE, warning=FALSE}
+# Пайплайн по всіх сполуках карти з повною дозовою серією: потрібен і тут,
+# і в розділі 8. Відбір ознак не бачить, які саме сполуки нас цікавитимуть,
+# тож для будь-якої їх четвірки він сліпий щодо міток.
+series_map <- platemap %>%
+  filter(broad_sample != "") %>%
+  mutate(broad_id = sub("^(BRD-[A-Za-z0-9]+)-.*$", "\\1", broad_sample)) %>%
+  left_join(annotation[, c("broad_id", "pert_iname", "moa")], by = "broad_id")
+full_series <- series_map %>% count(pert_iname, moa) %>% filter(n == 6L)
+
+wells_all <- bind_rows(
+  all_plates %>% filter(plate %in% replicate_plates, well_position %in% control_wells) %>%
+    transmute(plate, well_position, compound = "DMSO", micromolar = NA_real_),
+  all_plates %>% filter(plate %in% replicate_plates) %>%
+    inner_join(series_map %>% filter(pert_iname %in% full_series$pert_iname) %>%
+                 transmute(well_position, compound = pert_iname,
+                           micromolar = mmoles_per_liter),
+               by = "well_position")
+) %>%
+  mutate(replicate = match(plate, replicate_plates),
+         condition = ifelse(compound == "DMSO", "DMSO",
+                            paste(compound, signif(micromolar, 3))))
+
+matrix_all <- as.matrix(
+  all_plates[match(paste(wells_all$plate, wells_all$well_position),
+                   paste(all_plates$plate, all_plates$well_position)), feature_columns])
+storage.mode(matrix_all) <- "double"
+control_all <- which(wells_all$compound == "DMSO")
+
+selection_all <- select_features(matrix_all, control_all,
+                                 wells_all$condition, wells_all$replicate)
+Z_all <- robust_z(matrix_all[, selection_all$final, drop = FALSE], control_all)
+
+stopifnot(nrow(full_series) >= 4L, ncol(Z_all) > 0L)
+cat(sprintf("Сполук із повною серією: %d, лунок: %d, ознак після відбору: %d\n",
+            nrow(full_series), nrow(wells_all), ncol(Z_all)))
+
+# Профіль умови та точність leave-one-dose-out для довільного набору лунок.
+profile_of <- function(Zmat, rows, key) {
+  t(vapply(split(rows, key), function(i) apply(Zmat[i, , drop = FALSE], 2, median),
+           numeric(ncol(Zmat))))
+}
+
+accuracy_of <- function(Zmat, rows, compound_vector, dose_vector) {
+  profiles <- profile_of(Zmat, rows, paste(compound_vector, dose_vector, sep = "@"))
+  parts <- do.call(rbind, strsplit(rownames(profiles), "@", fixed = TRUE))
+  y <- factor(parts[, 1]); d <- parts[, 2]
+  vapply(classifiers, function(classifier) tryCatch({
+    predictions <- as.character(y)
+    for (test in split(seq_along(d), d))
+      predictions[test] <- as.character(
+        classifier(profiles[-test, , drop = FALSE], droplevels(y[-test]),
+                   profiles[test, , drop = FALSE]))
+    mean(predictions == as.character(y))
+  }, error = function(e) NA_real_), numeric(1))
+}
+
+# Діагностика «та сама сполука / та сама доза» на тих самих профілях.
+diagnostic_of <- function(Zmat, rows, compound_vector, dose_vector) {
+  profiles <- profile_of(Zmat, rows, paste(compound_vector, dose_vector, sep = "@"))
+  parts <- do.call(rbind, strsplit(rownames(profiles), "@", fixed = TRUE))
+  correlation <- cor(t(profiles))
+  index <- which(upper.tri(correlation), arr.ind = TRUE)
+  same_compound <- parts[index[, 1], 1] == parts[index[, 2], 1]
+  same_dose <- parts[index[, 1], 2] == parts[index[, 2], 2]
+  c(within = median(correlation[index][same_compound]),
+    between = median(correlation[index][same_dose]),
+    strength = median(sqrt(rowMeans(profiles^2))))
+}
+```
+
+```{r dose-matching, message=FALSE, warning=FALSE}
+benchmark_rows <- which(wells_all$compound %in% names(benchmark_compounds))
+dose_strength <- tapply(sqrt(rowMeans(Z_all[benchmark_rows, ]^2)),
+                        wells_all$condition[benchmark_rows], median)
+dose_table <- data.frame(
+  compound = sub(" [^ ]+$", "", names(dose_strength)),
+  micromolar = as.numeric(sub("^.* ", "", names(dose_strength))),
+  strength = as.numeric(dose_strength), stringsAsFactors = FALSE)
+
+effect_fractions <- c(слабка = 0.2, середня = 0.5, сильна = 0.9)
+
+# Дизайн А: три найвищі дози, однакові для всіх.
+doses_by_concentration <- sort(unique(dose_table$micromolar), decreasing = TRUE)[1:3]
+design_concentration <- dose_table %>%
+  filter(micromolar %in% doses_by_concentration) %>%
+  mutate(level = factor(micromolar, sort(doses_by_concentration),
+                        labels = names(effect_fractions)))
+
+# Дизайн Б: прямий аналог EC20/50/90 — для кожної сполуки окремо беруться
+# дози, що дають 20 / 50 / 90 % від ВЛАСНОГО діапазону її відповіді. Вибір
+# жадібний і без повторів: у docetaxel відповідь майже плоска, і три цілі
+# інакше впали б в одну дозу.
+design_effect <- bind_rows(lapply(unique(dose_table$compound), function(cmp) {
+  rows <- dose_table[dose_table$compound == cmp, ]
+  targets <- min(rows$strength) + effect_fractions * diff(range(rows$strength))
+  available <- seq_len(nrow(rows)); picked <- integer(0)
+  for (target in targets) {
+    best <- available[which.min(abs(rows$strength[available] - target))]
+    picked <- c(picked, best); available <- setdiff(available, best)
+  }
+  stopifnot(!anyDuplicated(picked))
+  rows[picked, ] %>% mutate(level = factor(names(effect_fractions),
+                                           names(effect_fractions)))
+}))
+
+matched_designs <- list(`за концентрацією` = design_concentration,
+                        `за ефектом` = design_effect)
+
+dose_matching <- bind_rows(lapply(names(matched_designs), function(name) {
+  design <- matched_designs[[name]]
+  rows <- benchmark_rows[paste(wells_all$compound[benchmark_rows],
+                               signif(wells_all$micromolar[benchmark_rows], 3)) %in%
+                           paste(design$compound, signif(design$micromolar, 3))]
+  key <- match(paste(wells_all$compound[rows], signif(wells_all$micromolar[rows], 3)),
+               paste(design$compound, signif(design$micromolar, 3)))
+  accuracy <- accuracy_of(Z_all, rows, wells_all$compound[rows],
+                          as.character(design$level[key]))
+  stopifnot(any(is.finite(accuracy)))
+  diag <- diagnostic_of(Z_all, rows, wells_all$compound[rows],
+                        as.character(design$level[key]))
+  spread <- tapply(design$strength, design$level, function(v) max(v) / min(v))
+  data.frame(design = name, best_model = names(which.max(accuracy)),
+             accuracy = 100 * max(accuracy, na.rm = TRUE),
+             within = diag["within"], between = diag["between"],
+             strength_spread = max(spread))
+}))
+
+dose_matching %>%
+  transmute(`Дизайн` = design, `Найкраща модель` = best_model,
+            `Точність, %` = round(accuracy, 1),
+            `Та сама сполука, r` = round(within, 2),
+            `Та сама доза, r` = round(between, 2),
+            `Розкид сили в межах рівня (макс/мін)` = round(strength_spread, 1)) %>%
+  as.data.frame() %>% print(row.names = FALSE)
+
+matched_designs$`за ефектом` %>%
+  transmute(`Сполука` = compound, `Рівень` = level, `мкМ` = signif(micromolar, 3),
+            `RMS z` = round(strength, 1)) %>%
+  arrange(`Сполука`, `Рівень`) %>% as.data.frame() %>% print(row.names = FALSE)
+```
+
+Підозра **не підтвердилась**, але й вирівняти як слід не вдалося, і це варто
+сказати прямо. Дизайн за ефектом дає
+`r round(dose_matching$accuracy[dose_matching$design == "за ефектом"], 1)` %
+проти `r round(dose_matching$accuracy[dose_matching$design == "за концентрацією"], 1)` %
+за концентрацією — різниця в одну умову з дванадцяти, тобто на рівні шуму, і
+обидва значення далеко вище наших 35,4 %.
+
+Вирівнювання при цьому вийшло лише часткове: **docetaxel насичений на всіх
+шести дозах** (RMS z від 11,2 до 12,7), тож дози, яка дала б у нього слабку
+відповідь, на цій сітці просто немає — його «слабкий» рівень випав на найвищу
+концентрацію. Через це розкид сили всередині рівня не зменшився
+(`r round(dose_matching$strength_spread[dose_matching$design == "за ефектом"], 1)`
+проти `r round(dose_matching$strength_spread[dose_matching$design == "за концентрацією"], 1)`).
+Сітка з шести фіксованих мкМ не відтворює дозування за життєздатністю —
+для цього потрібні власні EC-значення кожної сполуки, яких у LINCS немає.
+
+Висновок, який це дозволяє зробити, слабший за початковий намір, але все ще
+корисний: **перестановка рівнів дози відносно концентрації не руйнує
+класифікацію**. Навіть коли «слабкий» рівень docetaxel — це його найвища доза,
+точність лишається понад 80 %. Отже наш спосіб дозування сам по собі не є
+поясненням нашого негативного результату.
+
+## 8. Калібрування знизу: наскільки близькі сполуки дизайн ще бачить
+
+Розділ 5 показав, що дизайн бачить **дуже** різні механізми. Це верхня межа.
+Нижня межа — інше питання: з якої відстані між сполуками дизайн перестає їх
+розрізняти, і чи потрапляє туди наш результат? На карті `C-7161-01-LM6-011` є
+`r nrow(full_series)` сполук із повною серією, тож четвірок вистачає
+на цілу криву, а не на одну точку.
+
+Беремо випадкові четвірки й для кожної рахуємо три числа: точність
+leave-one-dose-out, медіанну кореляцію між профілями **різних** сполук на одній
+дозі (наскільки сполуки схожі) і кореляцію між дозами **тієї самої** сполуки
+(наскільки сигнал відтворюваний). Четвірки беремо двох сортів — із сполук
+із вираженим фенотипом і з інертних, — щоб покрити обидва кінці.
+
+```{r calibration-curve, message=FALSE, warning=FALSE}
+dose_grid <- sort(unique(signif(wells_all$micromolar[wells_all$compound != "DMSO"], 3)))
+stopifnot(length(dose_grid) == 6L)          # спільна сітка доз для всіх сполук карти
+top_dose_rows <- which(wells_all$compound != "DMSO" &
+                         signif(wells_all$micromolar, 3) %in% dose_grid[4:6])
+compound_strength <- tapply(sqrt(rowMeans(Z_all[top_dose_rows, ]^2)),
+                            wells_all$compound[top_dose_rows], median)
+
+run_quartet <- function(quartet) {
+  rows <- which(wells_all$compound %in% quartet)
+  dose_rank <- as.character(match(signif(wells_all$micromolar[rows], 3), dose_grid))
+  keep <- dose_rank %in% c("4", "5", "6")          # три найвищі дози, як у розділі 5
+  accuracy <- accuracy_of(Z_all, rows[keep], wells_all$compound[rows[keep]],
+                          dose_rank[keep])
+  diag <- diagnostic_of(Z_all, rows[keep], wells_all$compound[rows[keep]],
+                        dose_rank[keep])
+  data.frame(accuracy = 100 * max(accuracy, na.rm = TRUE), within = diag["within"],
+             between = diag["between"], strength = diag["strength"])
+}
+
+strong_compounds <- names(compound_strength)[compound_strength >= 3]
+weak_compounds <- names(compound_strength)[compound_strength < 2]
+stopifnot(length(strong_compounds) >= 4L, length(weak_compounds) >= 4L)
+set.seed(42)
+quartet_sets <- list(
+  `виражений фенотип` = unique(replicate(20, sort(sample(strong_compounds, 4)),
+                                         simplify = FALSE)),
+  `інертні` = unique(replicate(20, sort(sample(weak_compounds, 4)), simplify = FALSE)))
+calibration <- bind_rows(lapply(names(quartet_sets), function(kind)
+  bind_rows(lapply(quartet_sets[[kind]], run_quartet)) %>% mutate(kind = kind))) %>%
+  mutate(gap = within - between)
+
+cat(sprintf("Сполук із вираженим фенотипом (RMS z >= 3): %d, інертних (< 2): %d\n",
+            length(strong_compounds), length(weak_compounds)))
+calibration %>%
+  group_by(`Сорт четвірки` = kind) %>%
+  summarise(`Четвірок` = n(),
+            `Точність, %` = sprintf("%.0f (%.0f-%.0f)", median(accuracy),
+                                    min(accuracy), max(accuracy)),
+            `Та сама сполука, r` = sprintf("%.2f-%.2f", min(within), max(within)),
+            `Та сама доза, r` = sprintf("%.2f-%.2f", min(between), max(between)),
+            `Різниця (within - between)` = sprintf("%.2f-%.2f", min(gap), max(gap)),
+            .groups = "drop") %>%
+  as.data.frame() %>% print(row.names = FALSE)
+
+cat(sprintf("\nSpearman точність ~ схожість сполук (between): %.2f\n",
+            cor(calibration$between, calibration$accuracy, method = "spearman")))
+cat(sprintf("Spearman точність ~ відтворюваність (within):   %.2f\n",
+            cor(calibration$within, calibration$accuracy, method = "spearman")))
+cat(sprintf("Spearman точність ~ різниця (within - between):  %.2f\n",
+            cor(calibration$gap, calibration$accuracy, method = "spearman")))
+```
+
+```{r calibration-plot, fig.width=7, fig.height=4}
+ggplot(calibration, aes(gap, accuracy, colour = kind)) +
+  geom_point(size = 2.4, alpha = 0.85) +
+  geom_hline(yintercept = 25, linetype = "dotted") +
+  annotate("point", x = -0.04, y = 35.4, shape = 4, size = 4, stroke = 1.2) +
+  annotate("text", x = -0.04, y = 35.4, label = "  наш 4T1", hjust = 0, size = 3.4) +
+  scale_x_continuous(limits = c(-0.12, NA)) +
+  labs(title = "Калібрування: що визначає розрізнюваність",
+       subtitle = "кожна точка — четвірка сполук LINCS у нашому дизайні; хрестик — наші дані",
+       x = "within − between (наскільки сигнал свій, а не спільний)",
+       y = "точність leave-one-dose-out, %", colour = NULL)
+```
+
+Крива каже три речі, і третя з'ясується аж у наступному підрозділі.
+
+**Схожість сполук між собою майже нічого не вирішує.** Кореляція точності з
+медіанною кореляцією між різними сполуками —
+`r sprintf("%.2f", cor(calibration$between, calibration$accuracy, method = "spearman"))`,
+слабка й негативна. Є четвірки, де різні сполуки схожі на 0,87, і вони все одно
+класифікуються. Трохи краще працює **різниця** within і between
+(`r sprintf("%.2f", cor(calibration$gap, calibration$accuracy, method = "spearman"))`):
+важить не те, наскільки сполуки схожі, а чи має кожна щось своє понад спільне.
+
+**Знизу межі досягти не вдалося.** Серед `r nrow(calibration)` четвірок
+точність **жодного разу** не впала до нашої: мінімум
+`r sprintf("%.0f", min(calibration$accuracy))` % проти наших 35,4 %, а різниця
+within − between була додатною **завжди** (від
+`r sprintf("%+.2f", min(calibration$gap))`), тоді як у нас вона **від'ємна**:
+0,57 − 0,61 = −0,04.
+
+**І ось що підозріло.** Четвірки **інертних** сполук — тих, що майже не дають
+фенотипу (RMS z від `r sprintf("%.1f", min(compound_strength))`) — класифікуються
+рівно так само добре, як четвірки з вираженим фенотипом: медіана
+`r sprintf("%.0f", median(calibration$accuracy[calibration$kind == "інертні"]))` %
+проти
+`r sprintf("%.0f", median(calibration$accuracy[calibration$kind == "виражений фенотип"]))` %.
+Кореляція точності із силою відповіді практично відсутня. Якби розрізнення
+тримались на фенотипі, цього не могло б бути: там, де фенотипу немає,
+розрізняти нічого. Отже щось інше несе ідентичність сполуки — і наступний
+підрозділ показує, що саме.
+
+### Контроль, який усе змінює: сусідство лунок
+
+У LINCS реплікат — це **та сама лунка на іншому планшеті**, а шість доз однієї
+сполуки лежать у **шести сусідніх лунках одного рядка** (docetaxel — H13…H18,
+etoposide — P19…P24 і так далі). Отже в цій розкладці пари «та сама сполука,
+різні дози» завжди **сусідні лунки**, а пари «різні сполуки» — ні. Якщо сусідні
+лунки схожі самі по собі, діагностика `within > between` вийде й без жодної
+сполуки, а нуль-розподіл розділу 5 цього не впіймає: перемішування міток
+складає кожну фейкову «сполуку» з умов, що лежать у **різних** рядках, тож
+сусідство в нулі руйнується, а в спостереженні лишається.
+
+Перевіряємо прямо, на самих лише **контрольних** лунках, де жодної сполуки
+немає. Той самий дизайн 4 «сполуки» × 3 «дози», той самий пайплайн, ті самі
+шість моделей — у двох варіантах розкладки:
+
+* **сусідні трійки** — кожна фейкова «сполука» це три сусідні контрольні лунки
+  одного рядка, точна копія справжньої розкладки;
+* **випадкові позиції** — дванадцять контрольних лунок навмання.
+
+```{r position-control, message=FALSE, warning=FALSE}
+control_positions <- sort(unique(wells_all$well_position[wells_all$compound == "DMSO"]))
+control_row <- substr(control_positions, 1, 1)
+control_col <- as.integer(substr(control_positions, 2, 3))
+
+adjacent_triples <- unlist(lapply(unique(control_row), function(r) {
+  columns <- sort(control_col[control_row == r])
+  lapply(seq_len(max(0, length(columns) - 2)), function(s) {
+    window <- columns[s:(s + 2)]
+    if (all(diff(window) == 1)) sprintf("%s%02d", r, window) else NULL
+  })
+}), recursive = FALSE)
+adjacent_triples <- Filter(Negate(is.null), adjacent_triples)
+
+fake_run <- function(positions) {
+  rows <- which(wells_all$compound == "DMSO" & wells_all$well_position %in% positions)
+  slot <- match(wells_all$well_position[rows], positions)
+  fake_compound <- as.character(rep(1:4, each = 3)[slot])
+  fake_dose <- as.character(rep(1:3, times = 4)[slot])
+  accuracy <- accuracy_of(Z_all, rows, fake_compound, fake_dose)
+  c(accuracy = 100 * max(accuracy, na.rm = TRUE),
+    diagnostic_of(Z_all, rows, fake_compound, fake_dose)[c("within", "between")])
+}
+
+set.seed(11)
+layout_control <- bind_rows(
+  as.data.frame(t(replicate(40, fake_run(unlist(sample(adjacent_triples, 4)))))) %>%
+    mutate(layout = "сусідні трійки (як у LINCS)"),
+  as.data.frame(t(replicate(40, fake_run(sample(control_positions, 12))))) %>%
+    mutate(layout = "випадкові позиції"))
+
+observed_matched <- classification$observed[classification$mode == "дизайн як наш (4 лунки)"]
+adjacency_null <- layout_control$accuracy[layout_control$layout == "сусідні трійки (як у LINCS)"]
+p_adjacency <- (1 + sum(adjacency_null >= observed_matched)) / (1 + length(adjacency_null))
+
+cat(sprintf("Контрольних лунок: %d, з них трійок сусідніх: %d\n",
+            length(control_positions), length(adjacent_triples)))
+layout_control %>%
+  group_by(`Розкладка фейкових «сполук»` = layout) %>%
+  summarise(`Прогонів` = n(),
+            `Точність: медіана, %` = round(median(accuracy)),
+            `95-й процентиль, %` = round(quantile(accuracy, 0.95)),
+            `Та сама «сполука», r` = round(median(within), 2),
+            `Та сама «доза», r` = round(median(between), 2), .groups = "drop") %>%
+  as.data.frame() %>% print(row.names = FALSE)
+cat(sprintf("\nСпостережено в розділі 5: %.1f %%. Емпіричне p проти нуля,\n", observed_matched))
+cat(sprintf("що зберігає сусідство: %.3f (проти %.3f у нулі розділу 5)\n",
+            p_adjacency, classification$p_value[classification$mode == "дизайн як наш (4 лунки)"]))
+```
+
+Результат руйнує головний результат бенчмарку. Фейкові «сполуки», складені з
+трьох **сусідніх контрольних лунок**, дають
+`r sprintf("%.0f", median(adjacency_null))` % точності — при тому що в цих
+лунках немає нічого, крім DMSO, — і відтворюють саме ту діагностику, яку
+розділ 6 подавав як доказ хімічної ідентичності:
+`r sprintf("%.2f", median(layout_control$within[layout_control$layout == "сусідні трійки (як у LINCS)"]))`
+проти
+`r sprintf("%.2f", median(layout_control$between[layout_control$layout == "сусідні трійки (як у LINCS)"]))`.
+При випадкових позиціях усе зникає:
+`r sprintf("%.0f", median(layout_control$accuracy[layout_control$layout == "випадкові позиції"]))` %
+і нульові кореляції обох сортів.
+
+Отже сусідні лунки схожі між собою незалежно від вмісту, і в розкладці LINCS
+ця схожість **ідеально злита** з ідентичністю сполуки. Проти нуля, який це
+сусідство зберігає, спостережені `r sprintf("%.1f", observed_matched)` %
+дають **p = `r sprintf("%.3f", p_adjacency)`** — не значущо. Нуль розділу 5
+(p = `r sprintf("%.3f", classification$p_value[classification$mode == "дизайн як наш (4 лунки)"])`)
+був анти-консервативним, бо перемішування міток руйнувало сусідство, яке в
+спостереженні лишалось.
+
+Це ж пояснює і загадку розділу вище: **інертні** четвірки класифікуються так
+само добре, як сполуки з вираженим фенотипом. Вони й не повинні були б, якби
+вирішував фенотип. Вирішує розкладка.
+
+**Що з бенчмарку вціліло.** Сполуки LINCS справді діють: у розділі 4 видно
+монотонний ріст RMS z із дозою, а сусідство монотонної дозової залежності
+створити не може. Отже реальний сигнал там є. Не вціліло інше — твердження, що
+**класифікація** тримається на цьому сигналі, а не на геометрії планшета.
+Розділити ці дві причини на цій карті неможливо, бо дозова серія кожної сполуки
+за побудовою лежить в одному рядку.
+
+**Чи стосується це наших даних?** Стосується, але в **протилежний** бік. У нас
+розкладка обернена: реплікати однієї умови — сусідні лунки одного рядка, а різні
+дози тієї самої сполуки — **різні рядки**. Тобто там, де в LINCS сусідство
+**підіймає** «та сама сполука, різні дози», у нас воно підіймає схожість
+**реплікатів**, а пари «та сама сполука, різні дози» лишаються без цієї
+підтримки. Наші 0,57 проти 0,61 і бенчмаркові
+`r sprintf("%.2f", median(diagnostic$r[diagnostic$mode == "дизайн як наш (4 лунки)" & diagnostic$kind == "та сама СПОЛУКА, різні дози"]))`
+проти
+`r sprintf("%.2f", median(diagnostic$r[diagnostic$mode == "дизайн як наш (4 лунки)" & diagnostic$kind == "різні сполуки, та сама ДОЗА"]))`
+**не зіставні напряму**: частина різниці — не хімія, а розкладка. Градієнт по
+стовпцях, знайдений у розділі 3 основного завдання (Friedman p = 0,025), —
+той самий ефект на нашому планшеті.
+
+## 9. Порівняння з основним завданням
 
 ```{r comparison}
 main_metrics <- read.csv(file.path("results", "main_metrics.csv"), check.names = FALSE)
@@ -499,11 +903,12 @@ comparison <- data.frame(
                  "Найкраща точність (leave-one-dose-out), %",
                  "Нуль: 95-й процентиль, %",
                  "p",
+                 "p проти нуля, що зберігає розкладку",
                  "та сама сполука, різні дози (r)",
                  "різні сполуки, та сама доза (r)"),
   `Наш планшет 4T1` = c(
     "4 × 3 × 4", "72", "невідомі (3 з 4 закриті)",
-    "35.4", "52.2", "0.363", "0.57", "0.61"),
+    "35.4", "52.2", "0.363", "—", "0.57", "0.61"),
   `Бенчмарк LINCS A549` = c(
     "4 × 3 × 4",
     as.character(length(pipelines[["дизайн як наш (4 лунки)"]]$features)),
@@ -511,6 +916,7 @@ comparison <- data.frame(
     sprintf("%.1f", classification$observed[classification$mode == "дизайн як наш (4 лунки)"]),
     sprintf("%.1f", classification$null_q95[classification$mode == "дизайн як наш (4 лунки)"]),
     sprintf("%.3f", classification$p_value[classification$mode == "дизайн як наш (4 лунки)"]),
+    sprintf("%.3f", p_adjacency),
     sprintf("%.2f", median(diagnostic$r[diagnostic$mode == "дизайн як наш (4 лунки)" &
                                           diagnostic$kind == "та сама СПОЛУКА, різні дози"])),
     sprintf("%.2f", median(diagnostic$r[diagnostic$mode == "дизайн як наш (4 лунки)" &
@@ -530,7 +936,7 @@ write.csv(comparison, file.path("results", "benchmark_lincs_comparison.csv"),
           row.names = FALSE)
 ```
 
-## 8. Що цей бенчмарк може і чого не може
+## 10. Що цей бенчмарк може і чого не може
 
 **Може.** Сказати, чи здатний дизайн «4 сполуки × 3 дози × 4 реплікати,
 профілі рівня лунки» відокремити сполуки з **свідомо різними** механізмами,
@@ -545,6 +951,12 @@ write.csv(comparison, file.path("results", "benchmark_lincs_comparison.csv"),
 - **Не порівнює вектори ознак.** A549 проти мишачої 4T1, CellProfiler проти
   IN Carta 17.01, `r length(feature_columns)` ознак проти 238. Порівнюється
   лише число «точність», і це єдине зіставне.
+- **Не відокремлює сполуку від розкладки.** Головне обмеження, знайдене в
+  розділі 8: у цій карті дозова серія кожної сполуки лежить у шести сусідніх
+  лунках одного рядка, тож схожість сусідніх лунок неможливо відрізнити від
+  схожості доз однієї сполуки. Фейкові «сполуки» з сусідніх контрольних лунок
+  дають `r sprintf("%.0f", median(adjacency_null))` % точності. Виправити це в
+  межах cpg0004 не можна — потрібна карта з рандомізованою розкладкою.
 - **Не доводить тотожності умов.** Дози LINCS задані в мкМ, наші — за
   життєздатністю (EC20/EC50/EC90). Реплікат там — повторний планшет, у нас —
   сусідня лунка. Обидві відмінності роблять бенчмарк **легшим** за наше
@@ -553,7 +965,7 @@ write.csv(comparison, file.path("results", "benchmark_lincs_comparison.csv"),
   прив'язатися до єдиної відомої сполуки нашого планшета через цей набір не
   вийшло.
 
-## 9. Висновок
+## 11. Висновок
 
 ```{r conclusion, include=FALSE}
 matched <- classification[classification$mode == "дизайн як наш (4 лунки)", ]
@@ -567,48 +979,55 @@ same_dose_r <- diag_matched$r[diag_matched$kind == "різні сполуки, �
 За дизайну, тотожного нашому, чотири сполуки з анотованими різними
 механізмами розрізняються з точністю
 **`r sprintf("%.1f %%", matched$observed)`** проти
-`r sprintf("%.1f %%", matched$null_q95)` у 95-го процентиля нуль-розподілу,
-p = `r sprintf("%.3f", matched$p_value)`. З повним набором контрольних лунок —
-`r sprintf("%.1f %%", full$observed)`, p = `r sprintf("%.3f", full$p_value)`.
-
-Пряма діагностика на бенчмарку: та сама сполука в різних дозах —
+`r sprintf("%.1f %%", matched$null_q95)` у 95-го процентиля нуль-розподілу
+розділу 5. Пряма діагностика: та сама сполука в різних дозах —
 r = `r sprintf("%.2f", same_compound_r)`, різні сполуки в тій самій дозі —
-r = `r sprintf("%.2f", same_dose_r)`.
+r = `r sprintf("%.2f", same_dose_r)`, тобто навпаки до наших 0,57 / 0,61.
 
-**Дизайн — не причина нашого негативного результату.**
+Якби ноутбук закінчувався тут, висновок був би такий: дизайн достатній, наш
+пайплайн на ньому працює, отже наш негативний результат — властивість самих
+сполук Enamine. **Цей висновок не витримав власної перевірки.**
 
-За розкладкою, тотожною нашій, і тим самим пайплайном чотири сполуки з
-анотованими різними механізмами розрізняються майже ідеально, а нуль-розподіл
-лишається далеко внизу. Пряма діагностика ще виразніша: у бенчмарку сполука
-схожа **сама на себе** в інших дозах (r = `r sprintf("%.2f", same_compound_r)`)
-значно більше, ніж на **інші сполуки** в тій самій дозі
-(r = `r sprintf("%.2f", same_dose_r)`). У нас співвідношення **обернене**:
-0,57 проти 0,61.
+**Розкладка планшета пояснює бенчмарк не гірше за хімію.** У карті
+`C-7161-01-LM6-011` шість доз кожної сполуки лежать у шести сусідніх лунках
+одного рядка. Фейкові «сполуки», складені з трьох сусідніх **контрольних**
+лунок — чистий DMSO, жодної дії — дають
+`r sprintf("%.0f %%", median(adjacency_null))` точності й діагностику
+`r sprintf("%.2f", median(layout_control$within[layout_control$layout == "сусідні трійки (як у LINCS)"]))`
+проти
+`r sprintf("%.2f", median(layout_control$between[layout_control$layout == "сусідні трійки (як у LINCS)"]))`,
+тобто відтворюють і результат, і його «доказ». Проти нуля, що зберігає цю
+розкладку, спостережене дає **p = `r sprintf("%.3f", p_adjacency)`**.
+Нуль розділу 5 був анти-консервативним: перемішування міток руйнувало
+сусідство, яке в спостереженні лишалось.
 
-Це не різниця в шумі: медіанна кореляція реплікатів тут
-`r sprintf("%.2f", replicate_reliability[["дизайн як наш (4 лунки)"]])`, у нас
-0,84 — зіставно. І не різниця в кількості ознак: 72 випадкові ознаки (рівно
-стільки, скільки лишилось у нас) дають медіану
-`r sprintf("%.0f %%", 100 * median(subset_accuracy))`, тобто розрізнення
-тримається не на багатстві набору.
+Що з цього випливає:
 
-Отже ланцюжок замикається так:
+1. **Сигнал у сполуках LINCS є** — монотонний ріст RMS z із дозою (розділ 4)
+   сусідством не пояснюється.
+2. **Але не доведено, що класифікація тримається на ньому.** Інертні четвірки
+   розрізняються так само добре, як активні (розділ 8), чого при
+   фенотип-залежному розрізненні бути не могло б.
+3. **Дизайн 4 × 3 × 4 на цих даних не перевірено.** Перевірено суміш дизайну й
+   розкладки, а розділити їх у cpg0004 не можна: дозова серія за побудовою
+   лежить в одному рядку.
+4. **Пряме порівняння 0,57 / 0,61 проти
+   `r sprintf("%.2f", same_compound_r)` / `r sprintf("%.2f", same_dose_r)`
+   некоректне.** Розкладки обернені: у LINCS сусідні лунки — це різні дози
+   однієї сполуки, у нас — реплікати однієї умови. Частина різниці створена
+   геометрією, а не хімією.
 
-1. Дизайн «4 × 3 × 4 + профілі рівня лунки» **достатній**, щоб розділити
-   сполуки з різними механізмами.
-2. Наш пайплайн на такому дизайні **працює** — тут він і дав ці ~90 %.
-3. Надійність вимірювання в нас **не гірша**.
+**Чим бенчмарк лишається корисним.** Він показує, що наш пайплайн переносно
+працює на зовнішніх даних іншої платформи (CellProfiler, A549, 1745 вихідних
+ознак) і відтворює дозові залежності. І він дає методологічний урок, який
+стосується вже не тільки цього ноутбука: **нуль-розподіл має зберігати
+розкладку планшета**, інакше позиційна схожість зараховується як сигнал. Той
+самий урок уже спрацював у основному завданні — градієнт по стовпцях, який
+наївний тест не бачив (p = 0,48), а блокований Friedman бачив (p = 0,025).
 
-Тому найімовірніше пояснення нашого негативного результату — **властивість
-самих чотирьох сполук**: вони дають спільну, неспецифічну відповідь, у якій
-частка, специфічна для сполуки, замала, щоб перебити спільну вісь сили ефекту.
-Це змістовний результат, а не невдача аналізу.
-
-**Чого цей висновок не доводить.** Сполуки бенчмарку підібрані як **свідомо
-максимально різні** (мікротрубочки, топоізомераза, mTOR, CDK) — це верхня
-межа, а не типовий випадок. Якби наші чотири сполуки належали до близьких
-механізмів, спільна відповідь була б очікуваною й без жодної патології даних.
-Бенчмарк показує, що **метод і дизайн здатні** розділяти різні механізми, а не
-що будь-які чотири сполуки мають розділятися. Залишаються й відмінності,
-перелічені в розділі 8, кожна з яких робить бенчмарк **легшим** за наше
-завдання.
+**Чого ми так і не знаємо.** Чи достатній дизайн «4 сполуки × 3 дози ×
+4 реплікати» для розрізнення механізмів. Щоб відповісти, потрібен публічний
+набір із **рандомізованою** розкладкою, де сполука й позиція не злиті. У
+cpg0004 такого немає. Тому наш негативний результат на 4T1 лишається тим, чим
+він був: коректно продемонстрованою нерозрізнюваністю **в наших даних**, без
+зовнішнього підтвердження, що в цьому винні саме сполуки, а не дизайн.
