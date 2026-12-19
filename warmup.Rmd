@@ -1,5 +1,5 @@
 ---
-title: "Warm-up: Крок 1. Кількість клітин"
+title: "Warm-up: кроки 1–6"
 output:
   html_document:
     toc: true
@@ -7,21 +7,32 @@ output:
 lang: uk
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+```{r libraries, message=FALSE}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+options(width = 120)  # щоб підсумкові таблиці не переносилися
 ```
 
 ## Мета та вхідні файли
 
-Оцінюємо кількість клітин у кожній умові за кількістю ядер у лунці.
-Єдина аналізована ознака — `Nuclei Nuclei Count wv1`. Координати
-лунок потрібні лише для визначення умов і перевірки реплікатів.
-Усі 52 лунки залишаються в аналізі, включно з лунками з малою кількістю ядер.
+Готуємо основний набір (планшет 4T1) і визначаємо, які умови дають
+відтворюваний морфологічний сигнал. Блок виконується строго за інструкцією,
+щоб подальший аналіз спирався на однакову базу.
+
+Правила, яких дотримуємось у всьому документі:
+
+* **лунки не вилучаються** — мала кількість клітин є біологічним результатом;
+* **ознаки вилучаються лише за правилом кроку 2**, однаково для всіх лунок;
+* низька відтворюваність за низьких концентрацій позначається в таблиці,
+  але умова не видаляється.
 
 ## 1. Завантаження даних
 
 `check.names = FALSE` зберігає оригінальні назви колонок із пробілами.
-Вихідна таблиця залишається незмінною; для кроку 1 створюємо окрему таблицю.
+Метаданими вважаються шість колонок (`Row`, `Column`, `WELL LABEL`, `Z`, `T`,
+`Plate ID`); решта 238 колонок — числові ознаки, усереднені по клітинах лунки.
 
 ```{r load-data}
 raw_data <- read.csv(
@@ -30,13 +41,16 @@ raw_data <- read.csv(
   stringsAsFactors = FALSE
 )
 
+meta_columns <- c("Row", "Column", "WELL LABEL", "Z", "T", "Plate ID")
 count_column <- "Nuclei Nuclei Count wv1"
-stopifnot(all(c("Row", "Column", count_column) %in% names(raw_data)))
+feature_columns <- setdiff(names(raw_data), meta_columns)
 
-counts <- data.frame(
-  plate_row = raw_data[["Row"]],
-  plate_column = raw_data[["Column"]],
-  nuclei_count = raw_data[[count_column]]
+stopifnot(
+  nrow(raw_data) == 52L,
+  all(c(meta_columns, count_column) %in% names(raw_data)),
+  length(feature_columns) == 238L,
+  all(vapply(raw_data[feature_columns], is.numeric, logical(1))),
+  !anyNA(raw_data[feature_columns])
 )
 ```
 
@@ -47,91 +61,407 @@ counts <- data.frame(
 Відповідність нижче перенесена з опису завдання та звірена з картою планшета.
 
 ```{r condition-map}
-condition_map <- data.frame(
-  plate_row = c("B", "C", "D", "E", "F", "G", "H",
-                "I", "J", "O", "L", "M", "N"),
-  condition = c("DMSO 0.1%", "Piperine EC90", "Piperine EC50", "Piperine EC20",
-                "Cmpd 1 EC90", "Cmpd 1 EC50", "Cmpd 1 EC20",
-                "Cmpd 2 EC90", "Cmpd 2 EC50", "Cmpd 2 EC20",
-                "Cmpd 3 EC90", "Cmpd 3 EC50", "Cmpd 3 EC20")
-)
+condition_map <- tibble::tribble(
+  ~plate_row, ~compound,   ~dose,
+  "B",        "DMSO",      "0.1%",
+  "C",        "Piperine",  "EC90",
+  "D",        "Piperine",  "EC50",
+  "E",        "Piperine",  "EC20",
+  "F",        "Cmpd 1",    "EC90",
+  "G",        "Cmpd 1",    "EC50",
+  "H",        "Cmpd 1",    "EC20",
+  "I",        "Cmpd 2",    "EC90",
+  "J",        "Cmpd 2",    "EC50",
+  "O",        "Cmpd 2",    "EC20",
+  "L",        "Cmpd 3",    "EC90",
+  "M",        "Cmpd 3",    "EC50",
+  "N",        "Cmpd 3",    "EC20"
+) %>%
+  mutate(condition = ifelse(compound == "DMSO", "DMSO 0.1%", paste(compound, dose)))
 
-counts$condition <- condition_map$condition[
-  match(counts$plate_row, condition_map$plate_row)
-]
+compound_levels <- c("DMSO", "Piperine", "Cmpd 1", "Cmpd 2", "Cmpd 3")
+
+wells <- raw_data %>%
+  select(plate_row = Row, plate_column = Column) %>%
+  mutate(well = paste0(plate_row, plate_column)) %>%
+  inner_join(condition_map, by = "plate_row") %>%
+  mutate(
+    compound = factor(compound, levels = compound_levels),
+    dose = factor(dose, levels = c("0.1%", "EC20", "EC50", "EC90")),
+    condition = factor(condition, levels = condition_map$condition)
+  )
+
+is_control <- wells$compound == "DMSO"
 
 # Перевірки зупиняють виконання при помилці, а не видаляють лунки.
 stopifnot(
-  nrow(counts) == 52L,
-  !anyNA(counts),
-  is.numeric(counts$nuclei_count),
-  all(is.finite(counts$nuclei_count)),
-  all(counts$nuclei_count >= 0),
-  all(counts$nuclei_count == floor(counts$nuclei_count)),
-  all(counts$plate_column %in% 2:5),
-  anyDuplicated(counts[c("plate_row", "plate_column")]) == 0L,
-  length(unique(counts$condition)) == 13L,
-  all(table(counts$condition) == 4L)
+  nrow(wells) == 52L,
+  !anyNA(wells),
+  all(wells$plate_column %in% 2:5),
+  anyDuplicated(wells$well) == 0L,
+  all(table(wells$condition) == 4L),
+  sum(is_control) == 4L
 )
 
-knitr::kable(condition_map, col.names = c("Рядок планшета", "Умова"))
+condition_map %>%
+  select(`Рядок планшета` = plate_row, `Умова` = condition) %>%
+  as.data.frame() %>%
+  print(row.names = FALSE)
 ```
 
-## 3. Три показники для кожної умови
+## Крок 1. Кількість клітин
+
+Описовий крок: використовується лише `Nuclei Nuclei Count wv1`, нічого не
+вилучається. Для кожної умови (чотири лунки-реплікати) рахуємо середнє,
+коефіцієнт варіації та відсоток від DMSO.
 
 Для чотирьох реплікатів із кількостями ядер $x_1,\ldots,x_4$:
 
 1. **Середня кількість клітин:** $\bar{x} = (x_1+x_2+x_3+x_4)/4$.
 2. **Коефіцієнт варіації у відсотках:** $CV = 100\,s/\bar{x}$,
-   де $s=\sqrt{\sum_{i=1}^{4}(x_i-\bar{x})^2/(4-1)}$ — вибіркове
-   стандартне відхилення (`sd()` у R). CV характеризує розкид між
-   чотирма технічними реплікатами однієї умови.
+   де $s$ — вибіркове стандартне відхилення (`sd()` у R). CV характеризує
+   розкид між чотирма технічними реплікатами однієї умови.
 3. **Відсоток від DMSO:** $100\,\bar{x}/\bar{x}_{DMSO}$,
    де $\bar{x}_{DMSO}$ — середнє для чотирьох контрольних лунок B2–B5.
 
-Якщо середнє умови дорівнює нулю, CV не визначений і записується як `NA`.
-Для цих даних усі середні додатні. Округлення застосовується лише при
-відображенні результатів.
+Цей CV не слід плутати з CV ознак по контрольних лунках із кроку 2: тут він
+рахується по чотирьох лунках однієї умови для кількості клітин.
 
-```{r calculate-summary}
-dmso_mean <- mean(counts$nuclei_count[counts$condition == "DMSO 0.1%"])
+```{r step1-counts}
+counts <- wells %>%
+  mutate(nuclei_count = raw_data[[count_column]])
+
+stopifnot(
+  all(is.finite(counts$nuclei_count)),
+  all(counts$nuclei_count >= 0),
+  all(counts$nuclei_count == floor(counts$nuclei_count))
+)
+
+dmso_mean <- mean(counts$nuclei_count[is_control])
 stopifnot(dmso_mean > 0)
 
-step1_summary <- do.call(rbind, lapply(condition_map$condition, function(label) {
-  x <- counts$nuclei_count[counts$condition == label]
-  mean_count <- mean(x)
-  data.frame(
-    condition = label,
-    mean_nuclei_count = mean_count,
-    cv_percent = if (mean_count == 0) NA_real_ else 100 * sd(x) / mean_count,
-    percent_of_dmso = 100 * mean_count / dmso_mean
-  )
-}))
+step1_summary <- counts %>%
+  group_by(condition, compound, dose) %>%
+  summarise(
+    mean_nuclei_count = mean(nuclei_count),
+    cv_percent = 100 * sd(nuclei_count) / mean(nuclei_count),
+    .groups = "drop"
+  ) %>%
+  mutate(percent_of_dmso = 100 * mean_nuclei_count / dmso_mean) %>%
+  arrange(condition)
 
-knitr::kable(
-  step1_summary,
-  digits = 2,
-  row.names = FALSE,
-  col.names = c("Умова", "Середня кількість клітин", "CV, %", "% від DMSO"),
-  caption = "Крок 1: усі 13 умов, по чотири технічні реплікати"
-)
+step1_summary %>%
+  select(
+    `Умова` = condition,
+    `Середня кількість клітин` = mean_nuclei_count,
+    `CV, %` = cv_percent,
+    `% від DMSO` = percent_of_dmso
+  ) %>%
+  as.data.frame() %>%
+  print(digits = 4, row.names = FALSE)
 ```
 
-## 4. Короткий опис результату
+### Візуалізація кроку 1
+
+```{r plot-setup}
+theme_set(theme_minimal(base_size = 11))
+compound_colors <- c("DMSO" = "grey40", "Piperine" = "#1b9e77",
+                     "Cmpd 1" = "#d95f02", "Cmpd 2" = "#7570b3", "Cmpd 3" = "#e7298a")
+```
+
+Стовпчик — середнє по чотирьох реплікатах, точки — окремі лунки: так видно
+не лише рівень, а й розкид, який за самим середнім непомітний.
+
+```{r plot-counts, fig.width=7, fig.height=4.5}
+ggplot(step1_summary, aes(condition, mean_nuclei_count, fill = compound)) +
+  geom_col(width = 0.7, alpha = 0.85) +
+  geom_point(data = counts, aes(condition, nuclei_count),
+             shape = 21, fill = "white", size = 1.8, stroke = 0.5,
+             position = position_jitter(width = 0.12, height = 0, seed = 1)) +
+  geom_hline(yintercept = dmso_mean, linetype = "dashed", colour = "grey30") +
+  scale_fill_manual(values = compound_colors, guide = "none") +
+  labs(title = "Кількість ядер у лунці за умовами",
+       subtitle = "Пунктир — рівень DMSO",
+       x = NULL, y = "Кількість ядер") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r plot-dose, fig.width=6, fig.height=4}
+step1_summary %>%
+  filter(compound != "DMSO") %>%
+  ggplot(aes(dose, percent_of_dmso, colour = compound, group = compound)) +
+  geom_hline(yintercept = 100, linetype = "dashed", colour = "grey30") +
+  geom_line(linewidth = 0.7) +
+  geom_point(size = 2.5) +
+  scale_x_discrete(limits = c("EC20", "EC50", "EC90")) +
+  scale_colour_manual(values = compound_colors, name = NULL) +
+  labs(title = "Кількість клітин відносно контролю",
+       subtitle = "Пунктир — рівень DMSO (100%)",
+       x = "Концентрація", y = "% від DMSO")
+```
+
+```{r plot-cv, fig.width=6, fig.height=4.5}
+ggplot(step1_summary, aes(cv_percent, reorder(condition, cv_percent), fill = compound)) +
+  geom_col(width = 0.7, alpha = 0.85) +
+  scale_fill_manual(values = compound_colors, guide = "none") +
+  labs(title = "Розкид між технічними реплікатами",
+       subtitle = "CV кількості ядер по 4 лунках умови",
+       x = "CV, %", y = NULL)
+```
+
+## Крок 2. Відбір ознак
+
+Фільтри обчислюються по стовпцях матриці 52 × 238 і дають **один** перелік
+ознак, який застосовується до всієї таблиці. Три фільтри послідовно:
+
+* **(а) нульова дисперсія** по всіх 52 лунках — однакове значення в усіх
+  лунках не несе інформації;
+* **(б) CV по контрольних лунках DMSO** дорівнює нулю або менший за 0,1 % —
+  на кроці 3 нормалізація ділить на розкид у контролі, тож такі ознаки дали б
+  ділення на нуль або непропорційно великі z-оцінки. CV береться за модулем
+  середнього: одна ознака в наборі має від'ємне середнє;
+* **(в) кореляція понад 0,95 за модулем** — з кожної пари близьких дублікатів
+  лишається одна ознака. Використано жадібний прохід зліва направо: ознака
+  вилучається, якщо вона корелює понад поріг із уже залишеною. Результат
+  залежить від порядку стовпців, тому точна кількість може різнитися між
+  реалізаціями; порядок тут — вихідний порядок колонок файлу.
+
+```{r step2-selection}
+feature_matrix <- as.matrix(raw_data[feature_columns])
+rownames(feature_matrix) <- wells$well
+
+# (а) нульова дисперсія по всіх 52 лунках
+variances <- apply(feature_matrix, 2, var)
+keep_a <- variances > 0
+
+# (б) CV по контрольних лунках
+control_mean <- colMeans(feature_matrix[is_control, , drop = FALSE])
+control_sd <- apply(feature_matrix[is_control, , drop = FALSE], 2, sd)
+control_cv <- 100 * control_sd / abs(control_mean)
+keep_b <- keep_a & is.finite(control_cv) & control_cv >= 0.1
+
+# (в) попарна кореляція по всіх 52 лунках
+correlated_matrix <- abs(cor(feature_matrix[, keep_b, drop = FALSE]))
+diag(correlated_matrix) <- 0
+candidates <- colnames(correlated_matrix)
+dropped_c <- character(0)
+for (feature in candidates) {
+  if (feature %in% dropped_c) next
+  duplicates <- candidates[correlated_matrix[feature, ] > 0.95]
+  dropped_c <- union(dropped_c, setdiff(duplicates, feature))
+}
+
+selected_features <- setdiff(candidates, dropped_c)
+stopifnot(length(selected_features) > 0, !anyDuplicated(selected_features))
+
+data.frame(
+  `Фільтр` = c("вихідні ознаки", "(а) нульова дисперсія",
+               "(б) CV у контролі < 0,1 %", "(в) |r| > 0,95", "залишилось"),
+  `Вилучено` = c(NA, sum(!keep_a), sum(keep_a) - sum(keep_b), length(dropped_c), NA),
+  `Залишилось` = c(length(feature_columns), sum(keep_a), sum(keep_b),
+                   length(selected_features), length(selected_features)),
+  check.names = FALSE
+) %>%
+  print(row.names = FALSE)
+```
+
+Після відбору в аналізі залишається **`r length(selected_features)`** ознак
+із 238. Розподіл за об'єктами показує, що жоден блок ознак не зник повністю:
+
+```{r step2-composition}
+tibble::tibble(feature = selected_features) %>%
+  mutate(
+    object = sub(" .*", "", feature),
+    channel = sub(".*(wv[1-5])$", "\\1", feature)
+  ) %>%
+  count(object, channel) %>%
+  pivot_wider(names_from = channel, values_from = n, values_fill = 0) %>%
+  as.data.frame() %>%
+  print(row.names = FALSE)
+```
+
+## Крок 3. Нормалізація
+
+Для кожної відібраної ознаки — z-score відносно контролю:
+$z = (x - \bar{x}_{DMSO}) / s_{DMSO}$, де середнє та стандартне відхилення
+рахуються по чотирьох контрольних лунках DMSO і застосовуються до всіх 52 лунок,
+включно з самим контролем. Фільтр (б) гарантує, що $s_{DMSO} > 0$.
+
+```{r step3-zscore}
+selected_matrix <- feature_matrix[, selected_features, drop = FALSE]
+z_center <- colMeans(selected_matrix[is_control, , drop = FALSE])
+z_scale <- apply(selected_matrix[is_control, , drop = FALSE], 2, sd)
+stopifnot(all(z_scale > 0))
+
+z_matrix <- scale(selected_matrix, center = z_center, scale = z_scale)
+stopifnot(all(is.finite(z_matrix)), dim(z_matrix) == c(52L, length(selected_features)))
+```
+
+## Крок 4. Профіль умови
+
+Профіль умови — медіана z-оцінок по чотирьох реплікатах для кожної ознаки.
+Медіана, а не середнє: вона стійкіша до однієї відхиленої лунки.
+
+```{r step4-profiles}
+condition_wells <- split(seq_len(nrow(z_matrix)), wells$condition)
+
+profiles <- t(vapply(
+  condition_wells,
+  function(idx) apply(z_matrix[idx, , drop = FALSE], 2, median),
+  numeric(length(selected_features))
+))
+stopifnot(nrow(profiles) == 13L, ncol(profiles) == length(selected_features))
+```
+
+## Крок 5. Сила ефекту
+
+Корінь із середнього квадрата z-оцінок профілю по всіх ознаках:
+$\mathrm{RMS} = \sqrt{\frac{1}{p}\sum_{j=1}^{p} z_j^2}$. Величина показує
+середнє відхилення умови від контролю в одиницях розкиду контролю.
+
+```{r step5-effect}
+effect_size <- sqrt(rowMeans(profiles^2))
+```
+
+## Крок 6. Відтворюваність
+
+Медіана попарних кореляцій Пірсона між z-профілями чотирьох реплікатів однієї
+умови (шість пар). Умова дає відтворюваний сигнал за значення **не менше 0,8**.
+
+```{r step6-reproducibility}
+reproducibility <- vapply(condition_wells, function(idx) {
+  replicate_correlations <- cor(t(z_matrix[idx, , drop = FALSE]))
+  median(replicate_correlations[upper.tri(replicate_correlations)])
+}, numeric(1))
+
+stopifnot(length(reproducibility) == 13L, all(is.finite(reproducibility)))
+```
+
+## Підсумкова таблиця
+
+```{r summary-table}
+warmup_summary <- step1_summary %>%
+  mutate(
+    effect_size = effect_size[as.character(condition)],
+    reproducibility = reproducibility[as.character(condition)],
+    signal = ifelse(reproducibility >= 0.8, "так", "ні")
+  ) %>%
+  select(condition, compound, dose, mean_nuclei_count, cv_percent,
+         percent_of_dmso, effect_size, reproducibility, signal)
+
+warmup_summary %>%
+  select(
+    `Умова` = condition,
+    `Середня кількість клітин` = mean_nuclei_count,
+    `% від DMSO` = percent_of_dmso,
+    `Сила ефекту` = effect_size,
+    `Відтворюваність` = reproducibility,
+    `Сигнал` = signal
+  ) %>%
+  as.data.frame() %>%
+  print(digits = 3, row.names = FALSE)
+
+dir.create("results", showWarnings = FALSE)
+write.csv(warmup_summary, file.path("results", "warmup_summary.csv"), row.names = FALSE)
+write.csv(data.frame(condition = rownames(profiles), profiles, check.names = FALSE),
+          file.path("results", "warmup_condition_profiles.csv"), row.names = FALSE)
+writeLines(selected_features, file.path("results", "warmup_selected_features.txt"))
+```
+
+Кількість ознак після відбору: **`r length(selected_features)`** (крок 2).
+Файли результатів — у теці `results/`.
+
+## Візуалізації кроків 2–6
+
+Сила ефекту проти відтворюваності. Горизонтальна лінія — поріг 0,8; DMSO
+слугує перевіркою: його профіль має лежати біля нуля за силою ефекту.
+
+```{r plot-effect-repro, fig.width=6.5, fig.height=4.5}
+ggplot(warmup_summary, aes(effect_size, reproducibility, colour = compound)) +
+  geom_hline(yintercept = 0.8, linetype = "dashed", colour = "grey30") +
+  geom_point(size = 3) +
+  geom_text(aes(label = dose), vjust = -0.9, size = 3, show.legend = FALSE) +
+  scale_colour_manual(values = compound_colors, name = NULL) +
+  expand_limits(y = c(min(warmup_summary$reproducibility) - 0.1, 1.05)) +
+  labs(title = "Сила ефекту та відтворюваність",
+       subtitle = "Пунктир — поріг відтворюваності 0,8",
+       x = "Сила ефекту (RMS z)", y = "Медіана попарних кореляцій реплікатів")
+```
+
+Залежність сили ефекту від концентрації. Для всіх чотирьох сполук
+очікуємо зростання з дозою.
+
+```{r plot-effect-dose, fig.width=6, fig.height=4}
+warmup_summary %>%
+  filter(compound != "DMSO") %>%
+  ggplot(aes(dose, effect_size, colour = compound, group = compound)) +
+  geom_hline(yintercept = effect_size[["DMSO 0.1%"]], linetype = "dashed",
+             colour = "grey30") +
+  geom_line(linewidth = 0.7) +
+  geom_point(size = 2.5) +
+  scale_x_discrete(limits = c("EC20", "EC50", "EC90")) +
+  scale_colour_manual(values = compound_colors, name = NULL) +
+  labs(title = "Сила ефекту за концентраціями",
+       subtitle = "Пунктир — рівень DMSO",
+       x = "Концентрація", y = "Сила ефекту (RMS z)")
+```
+
+Теплова карта профілів: рядки — умови, стовпці — ознаки, впорядковані
+ієрархічною кластеризацією. Значення обмежені діапазоном ±5 лише для
+кольорової шкали, щоб окремі великі z не з'їдали контраст.
+
+```{r plot-heatmap, fig.width=8, fig.height=4.5}
+feature_order <- selected_features[hclust(dist(t(profiles)))$order]
+condition_order <- rownames(profiles)[hclust(dist(profiles))$order]
+
+as.data.frame(profiles) %>%
+  tibble::rownames_to_column("condition") %>%
+  pivot_longer(-condition, names_to = "feature", values_to = "z") %>%
+  mutate(
+    condition = factor(condition, levels = condition_order),
+    feature = factor(feature, levels = feature_order),
+    z_clipped = pmax(pmin(z, 5), -5)
+  ) %>%
+  ggplot(aes(feature, condition, fill = z_clipped)) +
+  geom_tile() +
+  scale_fill_gradient2(low = "#2166ac", mid = "white", high = "#b2182b",
+                       midpoint = 0, name = "z (обмежено ±5)") +
+  labs(title = "Профілі умов за відібраними ознаками",
+       subtitle = "Ознаки та умови впорядковані кластеризацією",
+       x = paste0("Ознаки (", length(selected_features), ")"), y = NULL) +
+  theme(axis.text.x = element_blank(), panel.grid = element_blank())
+```
+
+## Короткий опис результату
 
 ```{r interpretation-values, include=FALSE}
-lowest <- step1_summary[which.min(step1_summary$mean_nuclei_count), ]
-highest_cv <- step1_summary[which.max(step1_summary$cv_percent), ]
+lowest <- warmup_summary[which.min(warmup_summary$mean_nuclei_count), ]
+highest_cv <- warmup_summary[which.max(warmup_summary$cv_percent), ]
+strongest <- warmup_summary %>% filter(compound != "DMSO") %>% slice_max(effect_size, n = 1)
+reproducible <- warmup_summary %>% filter(signal == "так", compound != "DMSO")
+not_reproducible <- warmup_summary %>% filter(signal == "ні", compound != "DMSO")
 ```
 
-У контролі DMSO середня кількість ядер становить **`r round(dmso_mean, 2)`**
+У контролі DMSO середня кількість ядер становить **`r round(dmso_mean, 1)`**
 на лунку (100%). Найменша середня кількість — для **`r lowest$condition`**:
-**`r round(lowest$mean_nuclei_count, 2)`**, або
-**`r round(lowest$percent_of_dmso, 2)`%** від DMSO.
-Найбільший розкид відносно середнього спостерігається для
-**`r highest_cv$condition`** (CV = **`r round(highest_cv$cv_percent, 2)`%**).
+**`r round(lowest$mean_nuclei_count, 1)`**, або
+**`r round(lowest$percent_of_dmso, 1)`%** від DMSO. Найбільший розкид кількості
+клітин — у **`r highest_cv$condition`** (CV = `r round(highest_cv$cv_percent, 1)`%).
 
-Це опис кількості ядер, а не пряме вимірювання частки живих клітин чи
-статистичний доказ механізму дії. Значення понад 100% означають більше
-ядер, ніж у середньому в контролі. Усі лунки збережено.
-Наступні кроки warm-up у цьому документі поки не виконуються.
+Після відбору залишилось **`r length(selected_features)`** ознак із 238.
+Найсильніший морфологічний ефект — **`r strongest$condition`**
+(RMS z = `r round(strongest$effect_size, 2)`). Відтворюваний сигнал
+(≥ 0,8) дають `r nrow(reproducible)` умов із 12:
+`r paste(as.character(reproducible$condition), collapse = ", ")`.
+Решта (`r paste(as.character(not_reproducible$condition), collapse = ", ")`)
+позначені як невідтворювані, але залишені в таблиці та в даних.
+
+Сила ефекту для DMSO (`r round(effect_size[["DMSO 0.1%"]], 2)`) є контрольною
+величиною: вона показує, який рівень RMS z дає сам лише розкид контролю,
+і з ним слід порівнювати решту умов.
+
+Низька відтворюваність за низьких концентрацій очікувана: там зміна профілю
+порівнянна з шумом між лунками, тому кореляція між реплікатами падає. Окремо
+варто пам'ятати, що умови з найбільшим ефектом — це й умови з найменшою
+кількістю клітин, тому профіль там описує і дію сполуки, і селекцію клітин,
+що вижили. Жодна лунка та жодна умова з аналізу не вилучені.

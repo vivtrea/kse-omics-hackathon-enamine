@@ -240,3 +240,6 @@ __marimo__/
 
 # Data (not redistributed; provided separately by the organisers)
 data/
+
+# knitr figure cache
+figure/

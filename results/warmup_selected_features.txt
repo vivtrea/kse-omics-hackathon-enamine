@@ -1,0 +1,108 @@
+Nuclei Nuclei Count wv1
+Nuclei Area wv1
+Nuclei Form Factor wv1
+Nuclei Elongation wv1
+Nuclei Gyration Radius wv1
+Nuclei Displacement wv1
+Nuclei Intensity wv1
+Nuclei Total Intensity wv1
+Nuclei Intensity CV wv1
+Nuclei Light Flux wv1
+Nuclei Global Bckg Intensity wv1
+Nuclei Total Intensity-Bckg wv1
+Nuclei Intensity/Global Bckg wv1
+Nuclei Max Intensity wv1
+Nuclei cg X wv1
+Nuclei cg Y wv1
+Nuclei Major Axis Angle wv1
+Nuclei Skewness wv1
+Nuclei Kurtosis wv1
+Nuclei Energy wv1
+Nuclei Grey Level Non uniformity wv1
+Nuclei Low Grey Level Run Emphasis wv1
+Nuclei Run Length Non uniformity wv1
+Nuclei Intensity wv2
+Nuclei Total Intensity wv2
+Nuclei Intensity CV wv2
+Nuclei Light Flux wv2
+Nuclei Skewness wv2
+Nuclei Kurtosis wv2
+Nuclei Energy wv2
+Nuclei Entropy wv2
+Nuclei Low Grey Level Run Emphasis wv2
+Nuclei Total Intensity wv3
+Nuclei Intensity CV wv3
+Nuclei Light Flux wv3
+Nuclei Max Intensity wv3
+Nuclei Skewness wv3
+Nuclei Kurtosis wv3
+Nuclei Energy wv3
+Nuclei Low Grey Level Run Emphasis wv3
+Nuclei Max Intensity wv5
+Nuclei Skewness wv5
+Nuclei Kurtosis wv5
+Nuclei Energy wv5
+Nuclei Entropy wv5
+Nuclei Run Length Non uniformity wv5
+Cells Area wv3
+Cells Form Factor wv3
+Cells Elongation wv3
+Cells Compactness wv3
+Cells Chord Ratio wv3
+Cells Nuc/Cell Area wv3
+Cells Diameter wv3
+Cells Intensity (Cell) wv3
+Cells Total Intensity (Cell) wv3
+Cells Intensity Spreading wv3
+Cells Bckg Intensity wv3
+Cells Global Bckg Intensity wv3
+Cells Cell/Bckg Intensity wv3
+Cells Cyto Intensity/Global Bckg wv3
+Cells Max Intensity wv3
+Cells Major Axis Angle wv3
+Cells Skewness wv3
+Cells Kurtosis wv3
+Cells Energy wv3
+Cells Low Grey Level Run Emphasis wv3
+Cells Run Length Non uniformity wv3
+Cells Intensity (Cell) wv2
+Cells Intensity (Cyto) wv2
+Cells Total Intensity (Cell) wv2
+Cells Bckg Intensity wv2
+Cells Nuc/Cyto Intensity wv2
+Cells Intensity-Bckg(Cyto) wv2
+Cells Skewness wv2
+Cells Kurtosis wv2
+Cells Entropy wv2
+Cells Low Grey Level Run Emphasis wv2
+Cells Run Length Non uniformity wv2
+Cells Intensity (Cell) wv4
+Cells Intensity CV (Cell) wv4
+Cells Light Flux wv4
+Cells Global Bckg Intensity wv4
+Cells Cell/Bckg Intensity wv4
+Cells Cyto Intensity/Global Bckg wv4
+Cells Max Intensity wv4
+Cells Skewness wv4
+Cells Kurtosis wv4
+Cells Energy wv4
+Cells Entropy wv4
+Cells Grey Level Non uniformity wv4
+Cells Low Grey Level Run Emphasis wv4
+Cells Intensity (Cyto) wv5
+Cells Total Intensity-Bckg (Cyto) wv5
+Cells Max Intensity wv5
+Cells Skewness wv5
+Cells Entropy wv5
+Cells Low Grey Level Run Emphasis wv5
+Organelles Org per Cell wv4
+Organelles Area wv4
+Organelles Total Area wv4
+Organelles Form Factor wv4
+Organelles Elongation wv4
+Organelles Compactness wv4
+Organelles Chord Ratio wv4
+Organelles Total Intensity wv4
+Organelles Intensity CV wv4
+Organelles Organelle/Cyto Intensity wv4
+Organelles Spacing wv4
