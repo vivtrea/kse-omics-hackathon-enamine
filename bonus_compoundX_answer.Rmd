@@ -1,0 +1,478 @@
+---
+title: "Бонус Enamine: сполука X у MDA-MB-231"
+subtitle: "Профілі трьох концентрацій, кількість клітин і клас механізму дії"
+date: "`r format(Sys.Date(), '%d.%m.%Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    number_sections: true
+    code_folding: hide
+---
+
+```{r setup, include = FALSE}
+suppressPackageStartupMessages({ library(tidyverse); library(patchwork); library(knitr) })
+set.seed(42)
+
+# Кирилиця в графіках: cairo-пристрій + перший доступний шрифт із кирилицею
+FONT <- c("DejaVu Sans", "Segoe UI", "Arial", "Liberation Sans", "Helvetica") %>%
+  keep(~ .x %in% systemfonts::system_fonts()$family) %>% first()
+if (is.na(FONT)) FONT <- ""
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, fig.align = "center", dpi = 150,
+                      dev = "png", dev.args = list(type = if (capabilities("cairo")) "cairo" else "Xlib"))
+
+INK <- "#191919"; INK2 <- "#666666"; GRID <- "#e7e7e7"; AXIS <- "#c2c2c2"
+COL <- c(DMSO = "#9c9c9c", EC20 = "#84b9f3", EC50 = "#257de0", EC80 = "#0f4a96")
+theme_set(theme_minimal(base_size = 11, base_family = FONT) + theme(
+  panel.grid.minor = element_blank(), panel.grid.major = element_line(colour = GRID, linewidth = .3),
+  axis.text = element_text(colour = INK2), axis.title = element_text(colour = INK2),
+  plot.title = element_text(colour = INK, face = "bold", size = 12), plot.subtitle = element_text(colour = INK2, size = 9.5),
+  plot.caption = element_text(colour = INK2, size = 8, hjust = 0), strip.text = element_text(colour = INK, face = "bold", hjust = 0),
+  legend.position = "top", legend.title = element_text(colour = INK2, size = 9), legend.text = element_text(colour = INK2, size = 9)))
+fmt <- function(x, d = 1) sprintf(paste0("%+.", d, "f"), x) %>% str_replace("^-", "−")
+num <- function(x, d = 1) sprintf(paste0("%.", d, "f"), x) %>% str_replace("^-", "−")
+```
+
+```{r data}
+# Ноутбук збирається з кореня репозиторію (як warmup.Rmd і main_task.Rmd).
+CSV_NAME <- "CP_MDA_MB_231_summary_by_well_bonus_task.csv"
+csv <- c(file.path("data", "bonus-task", CSV_NAME), CSV_NAME) %>% keep(file.exists) %>% first()
+stopifnot(!is.na(csv))
+DOSES <- c("EC20", "EC50", "EC80")
+w <- read_csv(csv, show_col_types = FALSE) %>%
+  filter(Row %in% LETTERS[8:12], Column %in% 14:17) %>%
+  mutate(well = paste0(Row, Column),
+         dose = if_else(Row %in% c("I", "J", "K") & Column > 14, DOSES[match(Column, c(17, 16, 15))], "DMSO"),
+         dose = factor(dose, c("DMSO", DOSES))) %>%
+  arrange(dose, well)
+stopifnot(nrow(w) == 20, !anyDuplicated(w$well), sum(w$dose == "DMSO") == 11, all(table(w$dose)[DOSES] == 3))
+
+DENS  <- "Nuclei Nuclei Count wv1"
+DUPES <- c("Cells Cell Count wv5", "Organelles 2 Cells with Org wv3")
+raw <- setdiff(names(w)[map_lgl(w, is.numeric)], c("Column", "Z", "T"))
+stopifnot(length(raw) == 19, all(c(DENS, DUPES) %in% raw), all(abs(cor(w[[DENS]], as.matrix(w[DUPES]))) > 0.999))
+
+w <- w %>% mutate(
+  DNA_area_x_meanInt_proxy  = `Nuclei Area wv1` * `Nuclei Intensity wv1`,
+  Cell_area_x_meanInt_proxy = `Cells Area wv5` * `Cells Intensity (Cell) wv5`,
+  Total_cell_area_proxy     = .data[[DENS]] * `Cells Area wv5`,
+  wv4_objects_per_cell_area = `Organelles Org per Cell wv4` / `Cells Area wv5`,
+  wv3_objects_per_cell_area = `Organelles 1 Org per Cell wv3` / `Cells Area wv5`)
+DERIVED <- c("DNA_area_x_meanInt_proxy", "Cell_area_x_meanInt_proxy", "Total_cell_area_proxy",
+             "wv4_objects_per_cell_area", "wv3_objects_per_cell_area")
+feats <- c(raw, DERIVED)
+stopifnot(all(is.finite(as.matrix(w[feats]))))
+X <- as.matrix(w[feats]); ctrl <- w$dose == "DMSO"
+COUNTISH <- c(DENS, DUPES, "Organelles Cells with Org wv4", "Organelles 1 Cells with Org wv3", "Total_cell_area_proxy")
+
+fm <- tribble(
+  ~feature,                                ~label,
+  "Nuclei Nuclei Count wv1",               "Кількість ядер",
+  "Nuclei Area wv1",                       "Площа ядра",
+  "Nuclei Intensity wv1",                  "ДНК: середня інтенсивність",
+  "Nuclei Max Intensity wv1",              "ДНК: max інтенсивність",
+  "Cells Cell Count wv5",                  "Кількість клітин (дубль)",
+  "Cells Area wv5",                        "Площа клітини",
+  "Cells Intensity (Cell) wv5",            "wv5: середня інтенсивність",
+  "Cells Max Intensity wv5",               "wv5: max інтенсивність",
+  "Organelles Cells with Org wv4",         "wv4: клітин з об'єктами",
+  "Organelles Org per Cell wv4",           "wv4: об'єктів на клітину",
+  "Organelles Area wv4",                   "wv4: площа об'єкта",
+  "Organelles Intensity wv4",              "wv4: інтенсивність об'єкта",
+  "Organelles 1 Cells with Org wv3",       "wv3-1: клітин з об'єктами",
+  "Organelles 1 Org per Cell wv3",         "wv3-1: об'єктів на клітину",
+  "Organelles 1 Area wv3",                 "wv3-1: площа об'єкта",
+  "Organelles 1 Intensity wv3",            "wv3-1: інтенсивність",
+  "Organelles 2 Cells with Org wv3",       "wv3-2: клітин з волокнами (дубль)",
+  "Organelles 2 Average Fiber Length wv3", "wv3-2: довжина волокна",
+  "Organelles 2 Intensity wv3",            "wv3-2: інтенсивність",
+  "DNA_area_x_meanInt_proxy",              "proxy: площа ядра × інт. ДНК",
+  "Cell_area_x_meanInt_proxy",             "proxy: площа клітини × інт. wv5",
+  "Total_cell_area_proxy",                 "proxy: кількість × площа клітини",
+  "wv4_objects_per_cell_area",             "wv4: об'єктів на площу клітини",
+  "wv3_objects_per_cell_area",             "wv3-1: об'єктів на площу клітини") %>%
+  mutate(channel = case_when(feature %in% DERIVED ~ "Похідні (exploratory)",
+                             str_detect(feature, "wv1") ~ "ДНК (wv1)", str_detect(feature, "wv5") ~ "Mito (wv5)",
+                             str_detect(feature, "wv4") ~ "AGP (wv4)", str_detect(feature, "wv3") ~ "RNA (wv3)"),
+         channel = factor(channel, c("ДНК (wv1)", "Mito (wv5)", "AGP (wv4)", "RNA (wv3)", "Похідні (exploratory)")),
+         family = case_when(feature %in% DUPES ~ "redundant", feature %in% DERIVED ~ "derived", TRUE ~ "primary"),
+         is_max = str_detect(feature, "Max Intensity"),
+         cv_dmso = 100 * apply(X[ctrl, feature], 2, sd) / colMeans(X[ctrl, feature]),
+         use_for_evidence = family != "redundant" & !is_max & cv_dmso <= 10)
+stopifnot(setequal(fm$feature, feats))
+```
+
+```{r stats}
+zref <- function(a, b) (mean(a) - mean(b)) / sd(b)
+perm_p <- function(a, b) {
+  v <- c(a, b); idx <- combn(length(v), length(a)); obs <- abs(mean(a) - mean(b))
+  mean(apply(idx, 2, function(i) abs(mean(v[i]) - mean(v[-i]))) >= obs - 1e-9)
+}
+unstable <- function(z, lo, hi) abs(z) >= 2 & (sign(lo) != sign(hi) | (hi - lo) / abs(z) > 0.75)
+bh <- function(p, keep) { q <- rep(NA_real_, length(p)); q[keep] <- p.adjust(p[keep], "BH"); q }
+lg <- log(w[[DENS]])
+dens_z <- function(f, trt) {
+  fit <- lm(X[ctrl, f] ~ lg[ctrl]); r <- X[, f] - cbind(1, lg) %*% coef(fit)
+  (mean(r[trt]) - mean(r[ctrl])) / sd(r[ctrl])
+}
+stat1 <- function(dose, feature) {
+  d <- dose; f <- feature; trt <- w$dose == d; a <- X[trt, f]; b <- X[ctrl, f]
+  tt <- t.test(a, b); t90 <- t.test(a, b, conf.level = 0.90)
+  lt <- map_dbl(seq_along(a), ~ zref(a[-.x], b))
+  ld <- map_dbl(seq_along(b), ~ zref(a, b[-.x]))
+  tibble(dose = d, feature = f, mean_dmso = mean(b), mean_trt = mean(a), pct = 100 * (mean(a) / mean(b) - 1),
+         pct_lo = 100 * tt$conf.int[1] / mean(b), pct_hi = 100 * tt$conf.int[2] / mean(b),
+         pct90_lo = 100 * t90$conf.int[1] / mean(b), pct90_hi = 100 * t90$conf.int[2] / mean(b),
+         z = zref(a, b), z_lo = tt$conf.int[1] / sd(b), z_hi = tt$conf.int[2] / sd(b),
+         z_robust = (median(a) - median(b)) / mad(b),
+         z_c14 = zref(a, X[ctrl & w$Column == 14, f]), z_hl = zref(a, X[ctrl & w$Column > 14, f]),
+         z_dens = if (f %in% COUNTISH) NA_real_ else dens_z(f, trt),
+         loo_trt_lo = min(lt), loo_trt_hi = max(lt), loo_dmso_lo = min(ld), loo_dmso_hi = max(ld),
+         p_welch = tt$p.value, p_perm = perm_p(a, b))
+}
+res <- crossing(dose = DOSES, feature = feats) %>% pmap_dfr(stat1) %>%
+  left_join(fm, by = "feature") %>%
+  mutate(prim = family == "primary",
+         q_welch = bh(p_welch, prim), q_perm = bh(p_perm, prim),
+         fragile = unstable(z, loo_trt_lo, loo_trt_hi) | unstable(z, loo_dmso_lo, loo_dmso_hi),
+         ref_consistent = abs(z) >= 2 & abs(z_c14) >= 2 & abs(z_hl) >= 2 & sign(z) == sign(z_c14) & sign(z) == sign(z_hl),
+         equiv5 = pct90_lo > -5 & pct90_hi < 5)
+stopifnot(sum(res$prim) == 51)
+
+g <- function(f, d = "EC80", col = "pct") res[[col]][res$feature == f & res$dose == d]
+cnt <- w %>% transmute(well, Row, dose, n = .data[[DENS]])
+dmso_rng <- range(cnt$n[cnt$dose == "DMSO"])
+low_wells <- cnt %>% filter(dose == "EC80", n < dmso_rng[1])
+low_any <- cnt %>% filter(dose != "DMSO", n < dmso_rng[1])
+min_row <- cnt %>% filter(dose != "DMSO") %>% group_by(dose) %>% slice_min(n, n = 1) %>% ungroup()
+row_k <- n_distinct(min_row$Row) == 1
+```
+
+# Коротка відповідь {-}
+
+> **Фенотип.** Сполука X дає концентраційно-залежний фенотип, виражений переважно при EC80: клітини розпластуються (площа клітини `r fmt(g("Cells Area wv5"))` %), ядро збільшується (`r fmt(g("Nuclei Area wv1"))` %), а середня інтенсивність ДНК падає (`r fmt(g("Nuclei Intensity wv1"))` %) так, що добуток «площа ядра × середня інтенсивність» майже не змінюється (`r fmt(g("DNA_area_x_meanInt_proxy"))` %, 90 % ДІ в межах ±5 %). Кількість об'єктів wv3 і wv4 на клітину зростає (`r fmt(g("Organelles 1 Org per Cell wv3"))` % і `r fmt(g("Organelles Org per Cell wv4"))` %), але після ділення на площу клітини лишається лише `r fmt(g("wv3_objects_per_cell_area"))` % і `r fmt(g("wv4_objects_per_cell_area"))` %. EC50 показує ті самі напрямки слабше, EC20 практично не відрізняється від DMSO.
+>
+> **Кількість клітин.** `r fmt(g(DENS, "EC20"))` / `r fmt(g(DENS, "EC50"))` / `r fmt(g(DENS, "EC80"))` % від DMSO для EC20/EC50/EC80: зміна немонотонна, і падіння при EC80 **не встановлене** — 95 % ДІ z перетинає нуль (Welch q = `r num(g(DENS, "EC80", "q_welch"), 3)`), ефект тримається на одній лунці (`r paste(low_wells$well, low_wells$n, sep = " = ", collapse = ", ")` — нижче мінімуму DMSO `r dmso_rng[1]`), а в усіх трьох дозах найменша лунка лежить в одному ряду K. Сумарна сегментована площа близька до DMSO (`r fmt(g("Total_cell_area_proxy"))` %), але при n = 3 її ДІ становить ±14 %, тож доказом компенсації вона не є. Масової загибелі немає напевно; «цитостаз із розпластуванням» — сумісна інтерпретація, не виміряний факт.
+>
+> **Клас.** Відповідь — **B (інгібітори HDAC) або C (ДНК-пошкодження / топоізомерази); за цими даними вони не розділяються.** B не суперечить жодній із ключових ознак, у C єдина розбіжність — стабільний ДНК-proxy, а proxy є добутком середніх по лунці й вмісту ДНК не вимірює, тож відкидати C ним не можна. Невелику перевагу B дає лише те, що її очікування не суперечать нічому, а не позитивний доказ. **D (Aurora/PLK)** не виключено для частини підкласу; **A (мікротрубочки) і E (типовий mTORi)** найменш сумісні — вони передбачають зменшення площі клітини, а спостерігається зростання на `r fmt(g("Cells Area wv5"))` %.
+>
+> **Обмеження.** Зіставлення з референсними профілями (LINCS/JUMP/SPACe) не виконано; очікування для класів — гіпотези з літератури, а не виміряні профілі. Три технічні реплікати, один час, одна лінія; доза повністю збігається з колонкою планшета.
+
+# Дані та дизайн
+
+Аналізуються лише 20 лунок H14–L17: 11 DMSO, по 3 лунки EC20/EC50/EC80. Лунки колонки 18 і решта планшета в аналіз не входять. Усі 19 ознак IN Carta лишаються в таблицях; два лічильники, що збігаються з кількістю ядер (r > 0.999), позначені як дублі й не входять у сімейство множинних порівнянь.
+
+```{r fig-design, fig.width = 4.2, fig.height = 3.6}
+ggplot(w, aes(factor(Column), fct_rev(Row), fill = dose)) +
+  geom_tile(colour = "white", linewidth = 1.5) +
+  geom_text(family = FONT, aes(label = dose, colour = dose %in% c("EC50", "EC80")), size = 3.2) +
+  scale_fill_manual(values = c(COL[-1], DMSO = "#ececec")) +
+  scale_colour_manual(values = c(`FALSE` = INK, `TRUE` = "white"), guide = "none") +
+  coord_equal() + labs(x = "колонка", y = "ряд", title = "Розкладка H14–L17",
+                       subtitle = "Кожна доза займає одну колонку:\nдоза та позиція не розділяються") +
+  theme(legend.position = "none", panel.grid = element_blank())
+```
+
+# Якість даних
+
+```{r qc}
+pos <- map_dfr(setdiff(feats, DUPES), function(f) {
+  y <- X[ctrl, f]
+  tibble(feature = f, p_col = summary(lm(y ~ w$Column[ctrl]))$coefficients[2, 4],
+         p_row = anova(lm(y ~ factor(w$Row[ctrl])))$`Pr(>F)`[1])
+}) %>% mutate(q_col = p.adjust(p_col, "BH"), q_row = p.adjust(p_row, "BH"))
+excl <- fm %>% filter(!use_for_evidence) %>%
+  mutate(why = case_when(family == "redundant" ~ "дубль лічильника", is_max ~ "max-інтенсивність (викиди/насичення)",
+                         TRUE ~ paste0("CV DMSO = ", num(cv_dmso), " % > 10 %")))
+```
+
+* **Дублі.** `Cells Cell Count wv5` і `Organelles 2 Cells with Org wv3` збігаються з `Nuclei Nuclei Count wv1`; як незалежне підтвердження вони не рахуються.
+* **Виключені з доказів:** `r paste0(excl$label, " (", excl$why, ")", collapse = "; ")`. Вони лишаються в повній таблиці.
+* **Позиційні тренди в DMSO.** Жоден лінійний тренд за колонкою не проходить BH-поріг (мінімальне q = `r num(min(pos$q_col), 2)`). Для ефекту ряду мінімальне q = `r num(min(pos$q_row), 2)` (`r fm$label[match(pos$feature[which.min(pos$q_row)], fm$feature)]`) — на межі; ця ознака й так виключена з доказів за CV. Сильних позиційних артефактів у контролі не видно, але при n = 11 потужність мала: відсутність значущості не доводить відсутність ефекту, а ряд K виявляє себе нижче (розділ 4).
+
+```{r fig-platemaps, fig.width = 9, fig.height = 3.6}
+pk <- c("Nuclei Nuclei Count wv1", "Cells Area wv5", "Nuclei Area wv1", "Nuclei Intensity wv1")
+Z <- sweep(sweep(X, 2, colMeans(X[ctrl, ]), "-"), 2, apply(X[ctrl, ], 2, sd), "/")
+bind_cols(select(w, Row, Column, dose), as_tibble(Z[, pk])) %>%
+  pivot_longer(all_of(pk), names_to = "feature", values_to = "z") %>%
+  left_join(fm, by = "feature") %>% mutate(label = factor(label, fm$label[match(pk, fm$feature)])) %>%
+  ggplot(aes(factor(Column), fct_rev(Row), fill = pmax(pmin(z, 8), -8))) +
+  geom_tile(colour = "white", linewidth = 1) +
+  geom_text(family = FONT, aes(label = if_else(dose == "DMSO", "", str_remove(as.character(dose), "EC"))), size = 2.6, colour = INK) +
+  scale_fill_gradient2(low = "#0f4a96", mid = "#efefef", high = "#b3261e", limits = c(-8, 8), name = "z відносно DMSO") +
+  facet_wrap(~label, nrow = 1, labeller = label_wrap_gen(16)) + coord_equal() +
+  labs(x = "колонка", y = "ряд", title = "Планшетні карти ключових ознак",
+       subtitle = "Цифри в клітинках — доза (EC, %); DMSO без підпису. Шкала обрізана на ±8") +
+  theme(panel.grid = element_blank(), legend.key.width = unit(1.4, "cm"))
+```
+
+# Профілі трьох концентрацій
+
+Ефект виражено як z = (середнє обробки − середнє DMSO) / SD DMSO, тобто в одиницях розкиду контролю. Це міра величини, а не p-value.
+
+```{r fig-heatmap, fig.width = 8, fig.height = 8.2}
+res %>%
+  mutate(label = fct_rev(factor(label, fm$label)), zc = pmax(pmin(z, 10), -10),
+         txt = if_else(abs(z) >= 2, num(z), ""), dim = !use_for_evidence) %>%
+  ggplot(aes(dose, label, fill = zc)) +
+  geom_tile(colour = "white", linewidth = 1) +
+  geom_text(family = FONT, aes(label = txt, colour = abs(zc) > 6), size = 3) +
+  scale_colour_manual(values = c(`FALSE` = INK, `TRUE` = "white"), guide = "none") +
+  scale_fill_gradient2(low = "#0f4a96", mid = "#efefef", high = "#b3261e", limits = c(-10, 10), name = "z (SD DMSO)") +
+  facet_grid(channel ~ ., scales = "free_y", space = "free_y") +
+  labs(x = NULL, y = NULL, title = "Профіль X: усі 19 ознак + 5 похідних",
+       subtitle = "Числа показано лише для |z| ≥ 2. Шкала обрізана на ±10") +
+  theme(panel.grid = element_blank(), strip.text.y = element_text(angle = 0, hjust = 0), legend.key.width = unit(1.4, "cm"))
+```
+
+```{r fig-wells, fig.width = 9, fig.height = 6.2}
+key <- c("Nuclei Nuclei Count wv1", "Cells Area wv5", "Nuclei Area wv1",
+         "Nuclei Intensity wv1", "Organelles 1 Org per Cell wv3", "Organelles Org per Cell wv4")
+lab_key <- fm$label[match(key, fm$feature)]
+pw <- w %>% select(well, dose, all_of(key)) %>% pivot_longer(all_of(key), names_to = "feature") %>%
+  group_by(feature) %>% mutate(pct = 100 * (value / mean(value[dose == "DMSO"]) - 1)) %>%
+  group_by(feature, dose) %>%
+  mutate(x = as.numeric(dose) + if (n() > 3) seq(-.22, .22, length.out = n())[rank(pct, ties.method = "first")] else c(-.09, 0, .09)[rank(pct, ties.method = "first")]) %>%
+  ungroup() %>% mutate(label = factor(fm$label[match(feature, fm$feature)], lab_key))
+band <- pw %>% filter(dose == "DMSO") %>% group_by(label) %>% summarise(lo = min(pct), hi = max(pct))
+summ <- res %>% filter(feature %in% key) %>% mutate(label = factor(label, lab_key), x = as.numeric(factor(dose, levels(w$dose))))
+ggplot(pw) +
+  geom_rect(data = band, aes(xmin = -Inf, xmax = Inf, ymin = lo, ymax = hi), fill = "#f3f3f3") +
+  geom_hline(yintercept = 0, colour = AXIS, linewidth = .4) +
+  geom_linerange(data = summ, aes(x = x + .3, ymin = pct_lo, ymax = pct_hi), colour = INK2, linewidth = .5) +
+  geom_point(data = summ, aes(x = x + .3, y = pct), colour = INK, size = 1.8, shape = 18) +
+  geom_point(aes(x, pct, fill = dose), shape = 21, size = 2.6, colour = "white", stroke = .6) +
+  ggrepel::geom_text_repel(data = filter(pw, dose == "EC80"), aes(x, pct, label = well), family = FONT,
+                           size = 2.4, colour = INK2, direction = "y", nudge_x = -.3, hjust = 1,
+                           min.segment.length = Inf, box.padding = .12, seed = 1) +
+  scale_fill_manual(values = COL, name = NULL) +
+  scale_x_continuous(breaks = 1:4, labels = levels(w$dose), expand = expansion(add = .5)) +
+  facet_wrap(~label, scales = "free_y", ncol = 3) +
+  labs(x = NULL, y = "% від середнього DMSO", title = "Ключові ознаки по лунках",
+       subtitle = "Кружки — окремі лунки; сіра смуга — розмах 11 лунок DMSO; ромб і лінія праворуч — середнє і 95 % ДІ (Welch, n = 3)") +
+  theme(legend.position = "none")
+```
+
+```{r tab-profile}
+kr <- res %>% filter(feature %in% key) %>% mutate(label = factor(label, lab_key))
+kr %>% transmute(label, dose, cell = paste0(fmt(pct), " % (z ", num(z), ")")) %>%
+  pivot_wider(names_from = dose, values_from = cell) %>%
+  left_join(kr %>% filter(dose == "EC80") %>%
+              transmute(label, `EC80: 95 % ДІ z` = paste0("[", num(z_lo), "; ", num(z_hi), "]"),
+                        `EC80: q перм.` = num(q_perm, 3), `EC80: q Welch` = num(q_welch, 3)), by = "label") %>%
+  arrange(label) %>% rename(`Ознака` = label) %>%
+  kable(caption = "Зміна від DMSO, % (z). q — BH-поправка на 51 тест первинного сімейства (17 ознак × 3 дози)")
+```
+
+* **EC20:** жодна ключова ознака не досягає |z| ≥ 2. Єдиний помітний сигнал — `ДНК: max інтенсивність` (z = `r num(g("Nuclei Max Intensity wv1", "EC20", "z"))`), який тримається на одній лунці й виключений з доказів.
+* **EC50:** площа клітини (`r fmt(g("Cells Area wv5", "EC50"))` %) і ядра (`r fmt(g("Nuclei Area wv1", "EC50"))` %) зростають, середня інтенсивність ДНК ще не змінюється (`r fmt(g("Nuclei Intensity wv1", "EC50"))` %).
+* **EC80:** повний фенотип. Площа клітини і ядра, падіння середньої інтенсивності ДНК, приріст об'єктів wv3/wv4 на клітину мають BH-q = `r num(g("Cells Area wv5", "EC80", "q_perm"), 3)` за точним перестановочним тестом — це найменше можливе значення для 3 проти 11 лунок (мінімальне p = 1/364) після поправки на 51 тест.
+
+# Кількість клітин
+
+```{r fig-count, fig.width = 9, fig.height = 4.2}
+iso <- function(xv, yv, xr, k = c(.95, 1, 1.05)) {
+  k0 <- mean(xv[ctrl] * yv[ctrl])
+  crossing(f = k, x = seq(xr[1], xr[2], length.out = 200)) %>% mutate(y = k0 * f / x, main = f == 1)
+}
+sc <- function(xf, yf, xlab, ylab, title, sub) {
+  d <- tibble(well = w$well, dose = w$dose, x = w[[xf]], y = w[[yf]])
+  xr <- range(d$x) + c(-1, 1) * diff(range(d$x)) * .06
+  ggplot(d, aes(x, y)) +
+    geom_line(data = iso(d$x, d$y, xr), aes(group = f, linewidth = main), colour = AXIS) +
+    scale_linewidth_manual(values = c(`TRUE` = .7, `FALSE` = .3), guide = "none") +
+    geom_point(aes(fill = dose), shape = 21, size = 3, colour = "white", stroke = .7) +
+    ggrepel::geom_text_repel(data = filter(d, dose == "EC80"), aes(label = well), family = FONT,
+                             size = 2.6, colour = INK2, min.segment.length = Inf, box.padding = .35, seed = 1) +
+    scale_fill_manual(values = COL, name = NULL) +
+    coord_cartesian(xlim = xr, ylim = range(d$y) + c(-1, 1) * diff(range(d$y)) * .08) +
+    labs(x = xlab, y = ylab, title = title, subtitle = sub)
+}
+p1 <- sc(DENS, "Cells Area wv5", "кількість ядер у лунці", "середня площа клітини",
+         "Менше клітин, але кожна більша", "Сірі криві: кількість × площа\n= DMSO (±5 %)")
+p2 <- sc("Nuclei Area wv1", "Nuclei Intensity wv1", "середня площа ядра", "середня інтенсивність ДНК",
+         "Ядро більше, сигнал ДНК слабший", "Сірі криві: площа × інтенсивність\n= DMSO (±5 %)")
+p1 + p2 + plot_layout(guides = "collect") & theme(legend.position = "top")
+```
+
+* **Немонотонність.** EC20 `r fmt(g(DENS, "EC20"))` %, EC50 `r fmt(g(DENS, "EC50"))` %, EC80 `r fmt(g(DENS, "EC80"))` % (z = `r num(g(DENS, "EC80", "z"))`, 95 % ДІ z [`r num(g(DENS, "EC80", "z_lo"))`; `r num(g(DENS, "EC80", "z_hi"))`]). Позначки EC20/50/80 походять із попереднього тесту життєздатності й не означають 20/50/80 % загиблих клітин у цьому експерименті.
+* **Ефект не встановлено.** За власним критерієм цього ноутбука (|z| ≥ 2 **і** 95 % ДІ не перетинає нуль) падіння кількості клітин зміною не вважається: ДІ z перетинає нуль, Welch q = `r num(g(DENS, "EC80", "q_welch"), 3)`. Далі показано, чому саме.
+* **Залежність від однієї лунки.** Перестановочне p = `r num(g(DENS, "EC80", "p_perm"), 4)` (без поправки), BH-q = `r num(g(DENS, "EC80", "q_perm"), 3)`; Welch q = `r num(g(DENS, "EC80", "q_welch"), 3)`. Якщо прибрати одну лунку EC80, z змінюється в межах [`r num(g(DENS, "EC80", "loo_trt_lo"))`; `r num(g(DENS, "EC80", "loo_trt_hi"))`], тому ефект позначено як нестійкий. Нижче розмаху DMSO (`r dmso_rng[1]`–`r dmso_rng[2]`) лежать лише `r paste0(low_any$well, " (", low_any$dose, ", ", low_any$n, ")", collapse = " і ")`.
+* **Позиція ряду K.** `r if (row_k) paste0("У кожній із трьох доз найменша кількість клітин — у ряду ", min_row$Row[1], " (", paste(min_row$well, collapse = ", "), "). Ряд K виділено **після** перегляду даних, тому рахувати треба ймовірність збігу в будь-якому з трьох рядів: 3 × (1/3)³ = 1/9 ≈ 0.11. Значення (1/3)³ ≈ 0.04 було б правильним лише для наперед названого ряду. Отже, частина падіння при EC80 може бути позиційною, а не дозовою; без рандомізованої розкладки це не розділити.") else "Найменша кількість у різних дозах припадає на різні ряди."`
+* **Сумарна площа: висновку немає.** Кількість × середня площа клітини: `r fmt(g("Total_cell_area_proxy", "EC20"))` / `r fmt(g("Total_cell_area_proxy", "EC50"))` / `r fmt(g("Total_cell_area_proxy", "EC80"))` %. Точкова оцінка при EC80 близька до нуля, але 90 % ДІ становить [`r fmt(g("Total_cell_area_proxy", "EC80", "pct90_lo"))`; `r fmt(g("Total_cell_area_proxy", "EC80", "pct90_hi"))`] %, тож тест на еквівалентність ±5 % **не проходить** (на відміну від ДНК-proxy, який його проходить). При n = 3 ці дані не відрізняють «без змін» від «−15 %». Точки EC80 на лівому графіку справді лежать уздовж кривої DMSO, але як доказ компенсації втрати кількості розпластуванням це не рахується.
+* **Чи пояснює щільність морфологію?** Ні. Після регресії на log(кількість) у DMSO ефекти EC80 лишаються: площа клітини z = `r num(g("Cells Area wv5", "EC80", "z_dens"))`, площа ядра z = `r num(g("Nuclei Area wv1", "EC80", "z_dens"))`. Це sensitivity-аналіз на 11 точках з частковою екстраполяцією, а не причинне усунення впливу щільності.
+
+**Висновок щодо кількості:** падіння кількості клітин при EC80 **не доведене**: точкова оцінка `r fmt(g(DENS, "EC80"))` %, але ДІ перетинає нуль, ефект зникає при вилученні однієї лунки, а найнижча лунка в усіх трьох дозах лежить в одному ряду. Масової втрати клітин точно немає. Сумарна площа нічого не додає (ДІ ±14 %), тож «цитостаз із розпластуванням» лишається сумісною інтерпретацією, а не виміряним фактом. Відрізнити повільний поділ, відкріплення й загибель за усередненими по лунці даними неможливо.
+
+Саме це й є **найінформативніше спостереження для вибору класу**: виражена зміна морфології (площа клітини z = `r num(g("Cells Area wv5", "EC80", "z"))`, площа ядра z = `r num(g("Nuclei Area wv1", "EC80", "z"))`) **без доведеного падіння кількості клітин**. Класи, механізм яких при EC80 передбачає мітотичну зупинку або загибель значної частки популяції (A, D і значною мірою C), мали б дати виразне падіння; воно не спостерігається. Застереження: EC80 походить із попереднього тесту життєздатності, нижча потужність при n = 3 не доводить відсутність ефекту, а відкріплені клітини просто не потрапляють у зображення.
+
+# Опис фенотипу
+
+* **Ядро.** Площа ядра `r fmt(g("Nuclei Area wv1"))` %, середня інтенсивність ДНК `r fmt(g("Nuclei Intensity wv1"))` %, добуток `r fmt(g("DNA_area_x_meanInt_proxy"))` % (90 % ДІ [`r fmt(g("DNA_area_x_meanInt_proxy", col = "pct90_lo"))`; `r fmt(g("DNA_area_x_meanInt_proxy", col = "pct90_hi"))`] %). На правому графіку вище точки EC80 зсуваються вздовж кривої постійного добутку: схоже, що той самий сигнал ДНК розподілений на більшій площі. Це добуток середніх по лунці, а не справжня integrated intensity: коваріація площі й інтенсивності всередині лунки невідома, тому плоїдність ним не вимірюється, а поліплоїдна субпопуляція не виключається.
+* **Клітина.** Площа клітини `r fmt(g("Cells Area wv5"))` %, співвідношення площ ядро/клітина зменшується: клітина росте швидше за ядро. Середня інтенсивність wv5 `r fmt(g("Cells Intensity (Cell) wv5"))` %, тоді як добуток площа × інтенсивність wv5 `r fmt(g("Cell_area_x_meanInt_proxy"))` % — сигнал розподілений на більшій площі; це не мітохондріальна маса і не потенціал.
+* **Внутрішньоклітинні об'єкти.** wv3-1 `r fmt(g("Organelles 1 Org per Cell wv3"))` % і wv4 `r fmt(g("Organelles Org per Cell wv4"))` % на клітину, але на одиницю площі клітини лише `r fmt(g("wv3_objects_per_cell_area"))` % і `r fmt(g("wv4_objects_per_cell_area"))` %. Площа та інтенсивність окремих об'єктів майже не змінюються. Більшу частину приросту кількості об'єктів пояснює збільшення клітини, а не масова фрагментація органел. Сегментовані об'єкти wv3 не ідентифіковано як ядерця, волокна wv3 — не тубулін, wv4 — комбінований сигнал AGP, не специфічна мітка Гольджі.
+
+# Наскільки стійкий ефект EC80
+
+```{r fig-robust, fig.width = 9, fig.height = 5.4}
+meth <- c(z = "усі 11 DMSO (mean/SD)", z_robust = "медіана/MAD", z_c14 = "DMSO колонки 14 (n = 5)",
+          z_hl = "DMSO рядів H/L, кол. 15–17 (n = 6)", z_dens = "поправка на щільність")
+rob <- res %>% filter(dose == "EC80", feature %in% key) %>% mutate(label = factor(label, lab_key))
+rl <- rob %>% select(label, all_of(names(meth))) %>% pivot_longer(-label, names_to = "m", values_to = "zz") %>%
+  filter(!is.na(zz)) %>% mutate(m = factor(meth[m], rev(meth)))
+loo <- rob %>% transmute(label, m = factor(meth["z"], rev(meth)), lo = pmin(loo_trt_lo, loo_dmso_lo), hi = pmax(loo_trt_hi, loo_dmso_hi))
+ggplot(rl, aes(zz, m)) +
+  geom_vline(xintercept = 0, colour = AXIS, linewidth = .4) +
+  geom_vline(xintercept = c(-2, 2), colour = GRID, linewidth = .6) +
+  geom_linerange(data = loo, aes(xmin = lo, xmax = hi, y = m), inherit.aes = FALSE, colour = "#b6d5f8", linewidth = 3) +
+  geom_point(colour = COL["EC80"], size = 2.4) +
+  facet_wrap(~label, scales = "free_x", ncol = 3) +
+  labs(x = "z при EC80", y = NULL, title = "Чутливість EC80 до вибору контролю та методу",
+       subtitle = "Блакитна смуга — розмах z при вилученні однієї лунки (обробки або DMSO).\nСірі вертикальні лінії — |z| = 2")
+```
+
+Площа клітини, площа ядра, середня інтенсивність ДНК і кількість об'єктів wv3/wv4 на клітину зберігають напрямок і |z| ≥ 2 за будь-якого з двох локальних наборів DMSO, за робастної оцінки та після поправки на щільність. Кількість клітин — ні: вона залежить від вилучення однієї лунки й від вибору контролю. Повна дозова колонкова конфаундованість лишається: перестановочний тест припускає обмінність лунок, якої в цій розкладці немає.
+
+# Вибір класу через виключення
+
+Очікувані напрямки для кожного класу — це **гіпотези про типовий домінуючий фенотип прототипних сполук**, сформульовані з літератури (handoff §3–7), а не профілі з LINCS/JUMP/SPACe. Їх можна замінити файлом `reference_directions.csv` (стовпці `class, key, expected, basis`, де `expected` ∈ {−1, 0, 1}).
+
+```{r evidence}
+keys <- c(cell_area = "Cells Area wv5", nuclear_area = "Nuclei Area wv1",
+          dna_mean = "Nuclei Intensity wv1", dna_proxy = "DNA_area_x_meanInt_proxy",
+          wv3_objects = "Organelles 1 Org per Cell wv3")
+key_lab <- c(cell_area = "Площа клітини", nuclear_area = "Площа ядра", dna_mean = "ДНК: середня інт.",
+             dna_proxy = "ДНК-proxy\n(площа × інт.)", wv3_objects = "wv3: об'єктів\nна клітину")
+cls <- c(A = "A · мікротрубочки", B = "B · HDAC", C = "C · топоізомерази / ДНК", D = "D · Aurora / PLK", E = "E · трансляція / mTOR")
+expect <- if (file.exists("reference_directions.csv")) read_csv("reference_directions.csv", show_col_types = FALSE) else tribble(
+  ~class, ~key,           ~expected, ~basis,
+  "A",    "cell_area",    -1,        "округлення клітин у мітотичній затримці",
+  "A",    "dna_mean",      1,        "конденсований мітотичний хроматин",
+  "A",    "dna_proxy",     1,        "4N при мітотичній затримці",
+  "B",    "cell_area",     1,        "розпластування MDA-MB-231 після SAHA (Strobl 2010)",
+  "B",    "nuclear_area",  1,        "деконденсація хроматину",
+  "B",    "dna_mean",     -1,        "той самий ДНК-сигнал на більшій площі",
+  "B",    "dna_proxy",     0,        "вміст ДНК не змінюється (низька впевненість)",
+  "C",    "cell_area",     1,        "сенесцентне розпластування",
+  "C",    "nuclear_area",  1,        "S/G2-затримка, сенесценція",
+  "C",    "dna_proxy",     1,        "накопичення в S/G2 (p53-мутантна лінія)",
+  "D",    "nuclear_area",  1,        "поліплоїдія",
+  "D",    "dna_mean",      1,        "прометафазна затримка з конденсованим хроматином",
+  "D",    "dna_proxy",     1,        "4N / поліплоїдія",
+  "E",    "cell_area",    -1,        "гальмування клітинного росту",
+  "E",    "dna_proxy",     0,        "G1-затримка, 2N")
+obs <- res %>% filter(dose == "EC80", feature %in% keys) %>%
+  transmute(key = names(keys)[match(feature, keys)], z, z_lo, z_hi, pct, pct90_lo, pct90_hi, equiv5,
+            observed = case_when(z >= 2 & z_lo > 0 ~ 1, z <= -2 & z_hi < 0 ~ -1, TRUE ~ 0))
+VERD <- c("підтримує", "підтримує (еквів. ±5 %)", "неінформативно", "слабко суперечить (еквів. ±5 %)", "суперечить", "немає гіпотези")
+evidence <- expect %>% left_join(obs, by = "key") %>% mutate(verdict = case_when(
+  expected != 0 & observed == expected  ~ VERD[1],
+  expected != 0 & observed == -expected ~ VERD[5],
+  expected != 0 & equiv5                ~ VERD[4],
+  expected == 0 & equiv5                ~ VERD[2],
+  expected == 0 & observed != 0         ~ VERD[5],
+  TRUE                                  ~ VERD[3]), verdict = factor(verdict, VERD))
+arrow <- function(x) c("↓", "0", "↑")[x + 2]
+```
+
+```{r fig-evidence, fig.width = 9, fig.height = 4.4}
+crossing(class = names(cls), key = names(keys)) %>%
+  left_join(evidence, by = c("class", "key")) %>%
+  left_join(transmute(obs, key, obs2 = observed), by = "key") %>%
+  mutate(verdict = factor(replace_na(as.character(verdict), VERD[6]), VERD),
+         txt = if_else(is.na(expected), paste0("немає гіпотези\nспост. ", arrow(obs2)),
+                       paste0("очік. ", arrow(expected), " · спост. ", arrow(observed), "\n", str_remove(verdict, " \\(.*"))),
+         class = factor(cls[class], rev(cls)), key = factor(key_lab[key], key_lab)) %>%
+  ggplot(aes(key, class, fill = verdict)) +
+  geom_tile(colour = "white", linewidth = 2) +
+  geom_text(family = FONT, aes(label = txt, colour = verdict %in% VERD[c(1, 5)]), size = 2.9, lineheight = .95) +
+  scale_fill_manual(values = setNames(c("#257de0", "#b6d5f8", "#e7e7e7", "#f2a600", "#ec4647", "#fafafa"), VERD),
+                    drop = FALSE, name = NULL) +
+  scale_colour_manual(values = c(`FALSE` = INK, `TRUE` = "white"), guide = "none") +
+  scale_x_discrete(position = "top") +
+  labs(x = NULL, y = NULL, title = "Спостережене при EC80 проти гіпотетичних очікувань класів",
+       subtitle = "Спостережено ↑/↓: |z| ≥ 2 і 95 % ДІ не перетинає 0.\n«Слабко суперечить»: очікувався ефект, а 90 % ДІ лежить у межах ±5 %",
+       caption = "Опис, не класифікатор і не ймовірність. Очікування — гіпотези з літератури, не референсні профілі.") +
+  guides(fill = guide_legend(nrow = 2)) +
+  theme(panel.grid = element_blank(), axis.ticks = element_blank(),
+        axis.text.y = element_text(colour = INK, face = "bold", hjust = 0), axis.text.x = element_text(colour = INK))
+```
+
+```{r tab-lit}
+tribble(
+  ~`Ознака X`,                  ~A,  ~B,   ~C,   ~D,                                ~E,
+  "Збільшення площі клітин",    "+", "++", "++", "++",                              "−",
+  "Збільшення ядер",            "+", "++", "++", "++",                              "?",
+  "Зниження середньої інт. ДНК", "?", "+",  "?",  "− для типової PLK1-прометафази", "?",
+  "Зниження кількості",         "+", "+",  "+",  "+",                               "+",
+  "Перебудова wv4",             "++", "++", "++", "++",                             "?",
+  "Перебудова wv3",             "+", "+",  "+",  "+",                               "+",
+  "Зміни wv5",                  "+", "+",  "+",  "+",                               "+") %>%
+  kable(caption = "Якісна сумісність з літературою (попередній огляд, handoff §8): ++ відносно сильна, + непряма, ? недостатньо, − суперечить типовому фенотипу підкласу. Не score і не ймовірність.")
+```
+
+Зміни wv4 і wv5 сумісні з усіма п'ятьма класами, тому класи вони не розрізняють. Розрізняють площа клітини та ядерні ознаки. Кількість клітин розрізняла б найсильніше, але її зміна не встановлена (розділ 4), і це саме по собі свідчить проти механізмів із масовою мітотичною зупинкою чи загибеллю при EC80.
+
+Окремо варто назвати прогалину: `wv3: об'єктів на клітину` — третій за силою ефект у даних (z = `r num(g("Organelles 1 Org per Cell wv3", "EC80", "z"))`, BH-q = `r num(g("Organelles 1 Org per Cell wv3", "EC80", "q_perm"), 3)`, стійкий до вилучення лунки), і для жодного класу очікування по ньому не сформульовано. Канал wv3 (ядерця та РНК) — єдине місце, де в C є специфічне передбачення з літератури (нуклеолярна сегрегація при інгібуванні TOP1), тож заповнення цього рядка — найкорисніший наступний крок. Воно залишене порожнім свідомо: напрямок не звірено за джерелами, а вгадана гіпотеза зіпсувала б саме той аргумент, заради якого таблиця існує. Нагадаємо також, що приріст об'єктів wv3 на клітину значною мірою пояснюється збільшенням самої клітини (розділ 5).
+
+* **A — мікротрубочки: найменш сумісний.** Домінуюча мітотична затримка означала б округлі клітини з конденсованим хроматином; у X навпаки — клітина більша на `r fmt(g("Cells Area wv5"))` %, середній сигнал ДНК нижчий. Суперечність стосується саме сценарію домінуючої мітотичної популяції: аномальний вихід із мітозу після паклітакселу теж може давати великі клітини, тож клас повністю не виключено.
+* **B — HDAC: немає суперечностей.** Більше ядро з тим самим сумарним сигналом ДНК, розподіленим на більшій площі, — очікувана картина деконденсації хроматину; розпластування MDA-MB-231 після SAHA описане прямо (Strobl 2010), тому площа клітини внесена в очікування B як підтверджена ознака, а не як прогалина. Проти: ацетилювання, активність HDAC і текстура хроматину не виміряні, а сам фенотип конвергентний. Важливо, що «немає суперечностей» — не те саме, що «найкраще підтверджено»: клас, для якого гіпотез сформульовано менше, суперечностей набирає менше автоматично.
+* **C — ДНК-пошкодження: рівноцінний кандидат, не відкинуто.** Розпластування й збільшення ядра при сенесценції після етопозиду/доксорубіцину в MDA-MB-231 описані прямо, і обидві ознаки підтверджені. Єдина «слабка суперечність» — стабільний ДНК-proxy при очікуваній G2-затримці; але proxy є добутком середніх по лунці й вмісту ДНК не вимірює, тому відкидати C на цій підставі не можна. **Отже, уся різниця між B і C зводиться до однієї невалідної ознаки, і вибір між ними за цими даними зробити неможливо.** Непрямий аргумент проти C — відсутність доведеного падіння кількості клітин, бо сенесценція після топоізомеразних інгібіторів при EC80 зазвичай супроводжується виразним гальмуванням популяції; на n = 3 це слабкий аргумент.
+* **D — Aurora/PLK: не виключено.** Збільшення ядра сумісне з поліплоїдією, але нижча середня інтенсивність ДНК суперечить типовій прометафазній затримці (як у BI-2536), а стабільний proxy — домінуючій поліплоїдії. Підклас Aurora B із аномальним виходом із мітозу цими ознаками не відкидається.
+* **E — трансляція/mTOR: малосумісний для типових mTORi.** Інгібування mTORC1 зазвичай обмежує ріст клітин, а X збільшує площу на `r fmt(g("Cells Area wv5"))` %. Прямі інгібітори рибосом (циклогексимід, пуроміцин) цим не виключаються.
+
+# Відповідь
+
+**Сполука X належить до класу B (інгібітори HDAC) або C (ДНК-пошкодження / топоізомерази); розділити їх за цими даними неможливо.** Висновок побудований на виключенні, і виключити вдалося три класи з п'яти:
+
+* **A (мікротрубочки)** — домінуюча мітотична затримка означала б округлення клітин і конденсований хроматин; спостерігається протилежне (площа клітини `r fmt(g("Cells Area wv5"))` %, середня інтенсивність ДНК `r fmt(g("Nuclei Intensity wv1"))` %).
+* **E (типовий mTORi)** — інгібування mTORC1 обмежує ріст клітини, а клітина збільшилась.
+* **D (Aurora/PLK)** — типова прометафазна затримка дала б вищу середню інтенсивність ДНК, а вона нижча.
+
+**B і C не розділяються.** Обидві пояснюють розпластування й збільшене ядро, обидві описані для MDA-MB-231. Формально B має нуль суперечностей, а C — одну, але ця єдина суперечність спирається на ДНК-proxy, який вмісту ДНК не вимірює; отже, це не підстава для вибору. Додатково проти обох сильних сценаріїв (мітотична зупинка, масова загибель) свідчить відсутність доведеного падіння кількості клітин при виразній зміні морфології.
+
+Фенотип конвергентний: розпластування, збільшене ядро й гальмування проліферації можуть бути спільним наслідком різних первинних механізмів, зокрема через сенесценцію. Саме тому обґрунтована відповідь тут — пара класів, а не один.
+
+Що розрізнило б B, C і D:
+
+* **B:** ацетил-H3/H4 і ацетил-α-тубулін (Western/імунофлуоресценція), активність HDAC.
+* **C:** γH2AX/53BP1, comet assay, комплекси розщеплення TOP1/TOP2.
+* **D:** одноклітинна цитометрія вмісту ДНК, багатоядерність, p-H3 Ser10.
+* **Загалом:** зіставлення з референсними профілями тієї самої лінії (SPACe, MDA-MB-231) за напрямками зіставних ознак; рандомізована розкладка; незалежні біологічні реплікати; кілька часових точок; оригінальні одноклітинні зображення.
+
+**Чого цей аналіз не робить:** не зіставляє X з референсними Cell Painting профілями (LINCS/JUMP/SPACe не завантажено); не відокремлює ефект дози від ефекту колонки, а для кількості клітин — і від ефекту ряду; не використовує одноклітинні дані; не знає точних визначень сегментації IN Carta для «Organelles 1/2».
+
+# Джерела для очікувань класів {-}
+
+Посилання перенесено з попереднього огляду (handoff §3–7). Перед поданням кожне варто відкрити й звірити лінію, дозу, час і конкретний результат.
+
+* A: Zasadil et al. 2014, паклітаксел і мультиполярні веретена без тривалої затримки — <https://pmc.ncbi.nlm.nih.gov/articles/PMC4176609/>; конденсація хроматину після паклітакселу — <https://pmc.ncbi.nlm.nih.gov/articles/PMC4872649/>
+* B: Strobl et al. 2010, SAHA і цитоархітектура MDA-MB-231 — <https://pubmed.ncbi.nlm.nih.gov/20579727/>; Fejes Tóth et al. 2004, деконденсація хроматину після TSA — <https://doi.org/10.1242/jcs.01293>
+* C: сенесценція/поліплоїдія MDA-MB-231 після доксорубіцину — <https://pmc.ncbi.nlm.nih.gov/articles/PMC7504443/>; етопозид-індукована сенесценція MDA-MB-231 — <https://www.nature.com/articles/s41514-025-00322-0>
+* D: високовмісний скринінг 41 модулятора клітинного циклу (BI-2536, 4C у прометафазі) — <https://pubmed.ncbi.nlm.nih.gov/21216932/>; інгібування PLK1 у TNBC — <https://doi.org/10.1038/s41374-019-0247-4>
+* E: Fingar et al. 2002, рапаміцин пригнічує збільшення розміру клітин — <https://pmc.ncbi.nlm.nih.gov/articles/PMC186342/>
+* Сумісність літератури (таблиця вище): handoff §8.
+
+# Додаток: повна таблиця {-}
+
+```{r tab-full}
+res %>% arrange(factor(feature, fm$feature), dose) %>%
+  transmute(`Ознака` = feature, `Доза` = dose, `Сімейство` = family, `У доказах` = if_else(use_for_evidence, "так", "ні"),
+            `DMSO` = signif(mean_dmso, 4), `Обробка` = signif(mean_trt, 4), `%` = fmt(pct), z = num(z),
+            `p перм.` = num(p_perm, 4), `q перм.` = num(q_perm, 3), `q Welch` = num(q_welch, 3),
+            `Нестійкий (LOO)` = if_else(fragile, "так", ""), `Локальні DMSO узгоджені` = if_else(ref_consistent, "так", "")) %>%
+  mutate(across(c(`q перм.`, `q Welch`), ~ replace(.x, .x == "NA", "—"))) %>%
+  kable()
+```
+
+```{r save}
+dir.create("results", showWarnings = FALSE)
+write_csv(select(res, -prim), "results/compoundX_profile_full.csv")
+write_csv(evidence, "results/class_evidence_matrix.csv")
+write_csv(fm, "results/feature_qc.csv")
+```
+
+```{r session}
+sessionInfo()
+```
