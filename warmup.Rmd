@@ -1,0 +1,137 @@
+---
+title: "Warm-up: Крок 1. Кількість клітин"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+lang: uk
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Мета та вхідні файли
+
+Оцінюємо кількість клітин у кожній умові за кількістю ядер у лунці.
+Єдина аналізована ознака — `Nuclei Nuclei Count wv1`. Координати
+лунок потрібні лише для визначення умов і перевірки реплікатів.
+Усі 52 лунки залишаються в аналізі, включно з лунками з малою кількістю ядер.
+
+## 1. Завантаження даних
+
+`check.names = FALSE` зберігає оригінальні назви колонок із пробілами.
+Вихідна таблиця залишається незмінною; для кроку 1 створюємо окрему таблицю.
+
+```{r load-data}
+raw_data <- read.csv(
+  "CP_4T1summary_by_well_raw_data_main_task.csv",
+  check.names = FALSE,
+  stringsAsFactors = FALSE
+)
+
+count_column <- "Nuclei Nuclei Count wv1"
+stopifnot(all(c("Row", "Column", count_column) %in% names(raw_data)))
+
+counts <- data.frame(
+  plate_row = raw_data[["Row"]],
+  plate_column = raw_data[["Column"]],
+  nuclei_count = raw_data[[count_column]]
+)
+```
+
+## 2. Відповідність лунок умовам
+
+Усі реплікати розташовані в колонках 2–5. **Cmpd 2 EC20 — рядок O**.
+Рядок K не входить у наданий набір даних; тут жодні рядки не вилучаються.
+Відповідність нижче перенесена з опису завдання та звірена з картою планшета.
+
+```{r condition-map}
+condition_map <- data.frame(
+  plate_row = c("B", "C", "D", "E", "F", "G", "H",
+                "I", "J", "O", "L", "M", "N"),
+  condition = c("DMSO 0.1%", "Piperine EC90", "Piperine EC50", "Piperine EC20",
+                "Cmpd 1 EC90", "Cmpd 1 EC50", "Cmpd 1 EC20",
+                "Cmpd 2 EC90", "Cmpd 2 EC50", "Cmpd 2 EC20",
+                "Cmpd 3 EC90", "Cmpd 3 EC50", "Cmpd 3 EC20")
+)
+
+counts$condition <- condition_map$condition[
+  match(counts$plate_row, condition_map$plate_row)
+]
+
+# Перевірки зупиняють виконання при помилці, а не видаляють лунки.
+stopifnot(
+  nrow(counts) == 52L,
+  !anyNA(counts),
+  is.numeric(counts$nuclei_count),
+  all(is.finite(counts$nuclei_count)),
+  all(counts$nuclei_count >= 0),
+  all(counts$nuclei_count == floor(counts$nuclei_count)),
+  all(counts$plate_column %in% 2:5),
+  anyDuplicated(counts[c("plate_row", "plate_column")]) == 0L,
+  length(unique(counts$condition)) == 13L,
+  all(table(counts$condition) == 4L)
+)
+
+knitr::kable(condition_map, col.names = c("Рядок планшета", "Умова"))
+```
+
+## 3. Три показники для кожної умови
+
+Для чотирьох реплікатів із кількостями ядер $x_1,\ldots,x_4$:
+
+1. **Середня кількість клітин:** $\bar{x} = (x_1+x_2+x_3+x_4)/4$.
+2. **Коефіцієнт варіації у відсотках:** $CV = 100\,s/\bar{x}$,
+   де $s=\sqrt{\sum_{i=1}^{4}(x_i-\bar{x})^2/(4-1)}$ — вибіркове
+   стандартне відхилення (`sd()` у R). CV характеризує розкид між
+   чотирма технічними реплікатами однієї умови.
+3. **Відсоток від DMSO:** $100\,\bar{x}/\bar{x}_{DMSO}$,
+   де $\bar{x}_{DMSO}$ — середнє для чотирьох контрольних лунок B2–B5.
+
+Якщо середнє умови дорівнює нулю, CV не визначений і записується як `NA`.
+Для цих даних усі середні додатні. Округлення застосовується лише при
+відображенні результатів.
+
+```{r calculate-summary}
+dmso_mean <- mean(counts$nuclei_count[counts$condition == "DMSO 0.1%"])
+stopifnot(dmso_mean > 0)
+
+step1_summary <- do.call(rbind, lapply(condition_map$condition, function(label) {
+  x <- counts$nuclei_count[counts$condition == label]
+  mean_count <- mean(x)
+  data.frame(
+    condition = label,
+    mean_nuclei_count = mean_count,
+    cv_percent = if (mean_count == 0) NA_real_ else 100 * sd(x) / mean_count,
+    percent_of_dmso = 100 * mean_count / dmso_mean
+  )
+}))
+
+knitr::kable(
+  step1_summary,
+  digits = 2,
+  row.names = FALSE,
+  col.names = c("Умова", "Середня кількість клітин", "CV, %", "% від DMSO"),
+  caption = "Крок 1: усі 13 умов, по чотири технічні реплікати"
+)
+```
+
+## 4. Короткий опис результату
+
+```{r interpretation-values, include=FALSE}
+lowest <- step1_summary[which.min(step1_summary$mean_nuclei_count), ]
+highest_cv <- step1_summary[which.max(step1_summary$cv_percent), ]
+```
+
+У контролі DMSO середня кількість ядер становить **`r round(dmso_mean, 2)`**
+на лунку (100%). Найменша середня кількість — для **`r lowest$condition`**:
+**`r round(lowest$mean_nuclei_count, 2)`**, або
+**`r round(lowest$percent_of_dmso, 2)`%** від DMSO.
+Найбільший розкид відносно середнього спостерігається для
+**`r highest_cv$condition`** (CV = **`r round(highest_cv$cv_percent, 2)`%**).
+
+Це опис кількості ядер, а не пряме вимірювання частки живих клітин чи
+статистичний доказ механізму дії. Значення понад 100% означають більше
+ядер, ніж у середньому в контролі. Усі лунки збережено.
+Наступні кроки warm-up у цьому документі поки не виконуються.
