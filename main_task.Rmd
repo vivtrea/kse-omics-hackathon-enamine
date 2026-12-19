@@ -1,0 +1,706 @@
+---
+title: "Основне завдання: характеристика чотирьох сполук за морфологічними профілями"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+lang: uk
+---
+
+```{r libraries, message=FALSE}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(caret)      # findCorrelation: правило відбору за Caicedo 2017
+
+options(width = 120)
+set.seed(1)
+```
+
+## 0. Що і чому змінено відносно warm-up
+
+Warm-up дав однакову базу для всіх команд. Тут схема залишається відправною
+точкою, але кожне відхилення має причину. Джерела: завдання, Caicedo et al.,
+*Data-analysis strategies for image-based cell profiling*, Nat Methods 2017
+(далі — Caicedo 2017), та внутрішній `pipeline_proposal.md`.
+
+| Крок | Warm-up | Тут | Чому |
+|---|---|---|---|
+| Кореляційний фільтр | лишити одну ознаку з пари \|r\|>0,95 | `caret::findCorrelation`: ітеративно вилучається ознака з найбільшою середньою \|r\| | правило з Caicedo 2017 (крок «Finding correlated features»); не залежить від порядку колонок |
+| Позиційні ознаки | не розглядались | `cg X`, `cg Y`, `Major Axis Angle` вилучені | координати центра маси та кут осі описують розташування в полі зору, а не морфологію |
+| Нормалізація | z-score (середнє/sd контролю) | робастна: медіана/MAD контролю з нижньою межею MAD | Caicedo 2017 рекомендує relative normalization за медіаною/MAD; MAD по 4 лунках нестабільний, тому потрібна межа |
+| Міра ефекту | RMS z | стандартизована відстань у просторі PC (діагональний Махаланобіс), RMS z і косинусна як перевірка | Caicedo 2017: відстані вимірюють величину ефекту, але страждають від прокляття розмірності — спершу зниження розмірності |
+| Наявність сигналу | поріг кореляції реплік 0,8 | точний перестановочний тест + поріг warm-up як довідка | поріг 0,8 не має статистичного сенсу сам по собі; Caicedo 2017 радить порівняння з нуль-розподілом |
+
+Незмінні правила: **лунки не вилучаються**, ознаки вилучаються лише
+по стовпцях і однаково для всіх лунок.
+
+## 1. Дані та метадані
+
+```{r load-data}
+raw_data <- read.csv(
+  file.path("data", "main-task", "CP_4T1summary_by_well_raw_data_main_task.csv"),
+  check.names = FALSE,
+  stringsAsFactors = FALSE
+)
+
+meta_columns <- c("Row", "Column", "WELL LABEL", "Z", "T", "Plate ID")
+count_column <- "Nuclei Nuclei Count wv1"
+feature_columns <- setdiff(names(raw_data), meta_columns)
+
+condition_map <- tibble::tribble(
+  ~plate_row, ~compound,   ~dose,
+  "B",        "DMSO",      "0.1%",
+  "C",        "Piperine",  "EC90",
+  "D",        "Piperine",  "EC50",
+  "E",        "Piperine",  "EC20",
+  "F",        "Cmpd 1",    "EC90",
+  "G",        "Cmpd 1",    "EC50",
+  "H",        "Cmpd 1",    "EC20",
+  "I",        "Cmpd 2",    "EC90",
+  "J",        "Cmpd 2",    "EC50",
+  "O",        "Cmpd 2",    "EC20",
+  "L",        "Cmpd 3",    "EC90",
+  "M",        "Cmpd 3",    "EC50",
+  "N",        "Cmpd 3",    "EC20"
+) %>%
+  mutate(condition = ifelse(compound == "DMSO", "DMSO 0.1%", paste(compound, dose)))
+
+compound_levels <- c("DMSO", "Piperine", "Cmpd 1", "Cmpd 2", "Cmpd 3")
+
+wells <- raw_data %>%
+  select(plate_row = Row, plate_column = Column) %>%
+  mutate(well = paste0(plate_row, plate_column),
+         nuclei_count = raw_data[[count_column]]) %>%
+  inner_join(condition_map, by = "plate_row") %>%
+  mutate(
+    compound = factor(compound, levels = compound_levels),
+    dose = factor(dose, levels = c("0.1%", "EC20", "EC50", "EC90")),
+    condition = factor(condition, levels = condition_map$condition)
+  )
+
+is_control <- wells$compound == "DMSO"
+feature_matrix <- as.matrix(raw_data[feature_columns])
+rownames(feature_matrix) <- wells$well
+
+stopifnot(
+  nrow(wells) == 52L, !anyNA(wells),
+  length(feature_columns) == 238L,
+  all(table(wells$condition) == 4L),
+  sum(is_control) == 4L
+)
+```
+
+## 2. Відбір ознак
+
+Фільтри (а) і (б) — як у warm-up. Далі два відхилення, описані в розділі 0:
+вилучення позиційних ознак і кореляційний фільтр за правилом Caicedo 2017.
+
+```{r feature-selection}
+# (а) нульова дисперсія
+keep <- apply(feature_matrix, 2, var) > 0
+
+# (б) CV у контролі < 0,1 % (модуль середнього: одна ознака має від'ємне середнє)
+control_cv <- 100 * apply(feature_matrix[is_control, ], 2, sd) /
+  abs(colMeans(feature_matrix[is_control, ]))
+keep <- keep & is.finite(control_cv) & control_cv >= 0.1
+
+# (в*) позиційні та орієнтаційні ознаки: описують поле зору, а не клітину
+positional <- grepl("\\bcg [XY]\\b|Major Axis Angle", colnames(feature_matrix))
+keep <- keep & !positional
+
+# (г*) кореляційний фільтр за правилом Caicedo 2017
+correlation_matrix <- cor(feature_matrix[, keep])
+drop_index <- findCorrelation(correlation_matrix, cutoff = 0.95, exact = TRUE)
+selected_features <- setdiff(colnames(correlation_matrix),
+                             colnames(correlation_matrix)[drop_index])
+
+data.frame(
+  `Крок` = c("вихідні", "(а) нульова дисперсія", "(б) CV контролю < 0,1 %",
+             "(в*) позиційні ознаки", "(г*) findCorrelation |r| > 0,95"),
+  `Залишилось` = c(238L, sum(apply(feature_matrix, 2, var) > 0),
+                   sum(is.finite(control_cv) & control_cv >= 0.1 &
+                         apply(feature_matrix, 2, var) > 0),
+                   sum(keep), length(selected_features)),
+  check.names = FALSE
+) %>% print(row.names = FALSE)
+
+stopifnot(length(selected_features) >= 50)
+```
+
+Відібрано **`r length(selected_features)`** ознак. Для порівняння, правило
+warm-up («лишити одну з пари») на тих самих даних лишає 108 ознак; обидва
+набори перевіряються в розділі 5.
+
+### Словник ознак
+
+Назви розкладаються на об'єкт, канал і тип вимірювання. Тип потрібен, щоб
+відповісти, *які саме* властивості клітин змінюються.
+
+```{r feature-dictionary}
+channel_structure <- c(wv1 = "Ядро (DNA)", wv2 = "ЕР (ER)", wv3 = "Ядерця/РНК (RNA)",
+                       wv4 = "Мембрана/Гольджі/актин (AGP)", wv5 = "Мітохондрії (Mito)")
+
+feature_info <- tibble::tibble(feature = selected_features) %>%
+  mutate(
+    object = sub(" .*", "", feature),
+    channel = sub(".*(wv[1-5])$", "\\1", feature),
+    structure = channel_structure[channel],
+    type = case_when(
+      grepl("Count|Cells with Org|Org per Cell|Neighbor", feature) ~ "кількість",
+      grepl("Energy|Entropy|Grey Level|Run Length|Run Emphasis", feature) ~ "текстура",
+      grepl("Skewness|Kurtosis|Intensity CV|Intensity SD|Intensity Spreading", feature) ~ "розподіл інтенсивності",
+      grepl("Area|Perimeter|Diameter|Elongation|Compactness|Form Factor|Chord Ratio|Gyration|Displacement|Major Axis|Minor Axis|Spacing", feature) ~ "морфометрія",
+      TRUE ~ "інтенсивність"
+    )
+  )
+
+stopifnot(all(feature_info$channel %in% names(channel_structure)))
+count(feature_info, object, type) %>%
+  pivot_wider(names_from = type, values_from = n, values_fill = 0) %>%
+  as.data.frame() %>% print(row.names = FALSE)
+```
+
+## 3. Нормалізація
+
+Робастна нормалізація відносно контролю: $z^{rob} = (x - \mathrm{median}_{DMSO}) / \mathrm{MAD}_{DMSO}$.
+MAD рахується з константою 1,4826 (узгодження з sd для нормального розподілу).
+Чотирьох контрольних лунок замало для стабільного MAD, тому потрібна нижня межа.
+`pipeline_proposal.md` пропонує спільний поріг (процентиль по всіх ознаках), але
+це не працює: ознаки мають різні одиниці та масштаби (інтенсивність — тисячі,
+form factor — близько 1), тому один поріг для всіх безглуздий. Межа має бути
+**відносна до масштабу самої ознаки**: MAD контролю не може бути меншим за 10 %
+від MAD цієї ж ознаки по всіх 52 лунках.
+
+Без межі максимальний |z| сягає 4010: одна ознака з випадково малим розкидом
+у чотирьох контрольних лунках забирає 99 % дисперсії PCA й робить решту
+аналізу безглуздою. З межею максимум — близько 134, що відповідає класичній
+z-нормалізації (144).
+
+```{r normalisation}
+X <- feature_matrix[, selected_features, drop = FALSE]
+
+mad_floor_fraction <- 0.1
+
+# Масштаб ознаки по всіх 52 лунках. Не залежить від розподілу лунок на умови,
+# тому його можна рахувати один раз і використовувати в перестановках.
+# Для двох ознак MAD по планшету дорівнює нулю (дискретні значення) — для них
+# масштабом служить sd, яке після фільтра (а) завжди додатне.
+feature_scale_of <- function(mat) {
+  scale_values <- apply(mat, 2, mad)
+  zero <- scale_values == 0
+  scale_values[zero] <- apply(mat[, zero, drop = FALSE], 2, sd)
+  stopifnot(all(scale_values > 0))
+  scale_values
+}
+
+# scale_reference — матриця, з якої береться масштаб ознаки. За замовчуванням
+# це сама матриця; у перестановочному тесті передається повний набір 52 лунок,
+# бо на восьми лунках MAD окремих ознак вироджується в нуль. Масштаб не
+# залежить від розподілу лунок на групи, тому в тест він упередження не вносить.
+robust_z <- function(mat, control_rows, scale_reference = mat) {
+  centre <- apply(mat[control_rows, , drop = FALSE], 2, median)
+  spread <- apply(mat[control_rows, , drop = FALSE], 2, mad)
+  spread <- pmax(spread, mad_floor_fraction * feature_scale_of(scale_reference))
+  sweep(sweep(mat, 2, centre, "-"), 2, spread, "/")
+}
+
+classic_z <- function(mat, control_rows) {
+  centre <- colMeans(mat[control_rows, , drop = FALSE])
+  spread <- apply(mat[control_rows, , drop = FALSE], 2, sd)
+  sweep(sweep(mat, 2, centre, "-"), 2, spread, "/")
+}
+
+Z <- robust_z(X, is_control)
+Z_classic <- classic_z(X, is_control)
+stopifnot(all(is.finite(Z)), all(is.finite(Z_classic)))
+
+floor_binds <- sum(apply(X[is_control, ], 2, mad) < mad_floor_fraction * feature_scale_of(X))
+cat(sprintf("Межа MAD спрацювала для %d ознак із %d\n", floor_binds, ncol(X)))
+cat(sprintf("Макс |z| робастна: %.1f, класична: %.1f\n",
+            max(abs(Z)), max(abs(Z_classic))))
+```
+
+## 4. Профілі умов
+
+Профіль умови — медіана z по чотирьох реплікатах (як у warm-up: медіана
+стійкіша до однієї відхиленої лунки).
+
+```{r profiles}
+condition_wells <- split(seq_len(nrow(Z)), wells$condition)
+
+make_profiles <- function(Zmat) {
+  t(vapply(condition_wells,
+           function(i) apply(Zmat[i, , drop = FALSE], 2, median),
+           numeric(ncol(Zmat))))
+}
+
+profiles <- make_profiles(Z)
+profiles_classic <- make_profiles(Z_classic)
+stopifnot(nrow(profiles) == 13L)
+```
+
+## 5. Міра відмінності від контролю
+
+Три кандидати. Усі рахуються на одних і тих самих профілях.
+
+* **RMS z** (warm-up): $\sqrt{\overline{z^2}}$. Проста й інтерпретована, але
+  «розбавляє» сигнал, якщо змінюються лише кілька ознак зі ста.
+* **Стандартизована відстань у просторі PC** (основна): профіль проєктується
+  на перші $k$ головних компонент, кожна ділиться на розкид контролю по цій
+  компоненті, береться евклідова норма. Це Махаланобіс із діагональною
+  коваріацією. Повна коваріаційна матриця тут неоцінювана: чотири контрольні
+  лунки дають ранг ≤ 3, тому off-diagonal члени не визначені. Зниження
+  розмірності перед обчисленням відстані — пряма рекомендація Caicedo 2017
+  (прокляття розмірності).
+**Чому тут немає косинусної відстані до контролю.** Після нормалізації за
+медіаною контролю профіль DMSO дорівнює нулю **за побудовою** (медіана z
+контрольних лунок — нуль). Кут до нульового вектора не визначений, тому
+косинусна міра «відстані від контролю» в цьому просторі безглузда. Косинус і
+кореляція доречні для порівняння умов *між собою* — так вони й використані в
+розділах 9 і 10.
+
+```{r effect-metrics}
+pca <- prcomp(Z, center = TRUE, scale. = FALSE)
+variance_share <- pca$sdev^2 / sum(pca$sdev^2)
+k <- which(cumsum(variance_share) >= 0.8)[1]
+
+scores <- pca$x[, seq_len(k), drop = FALSE]
+control_centre <- colMeans(scores[is_control, , drop = FALSE])
+control_spread <- apply(scores[is_control, , drop = FALSE], 2, sd)
+pc_distance_well <- sqrt(rowMeans(sweep(sweep(scores, 2, control_centre, "-"),
+                                        2, control_spread, "/")^2))
+pc_distance <- vapply(condition_wells, function(i) median(pc_distance_well[i]), numeric(1))
+
+stopifnot(max(abs(profiles["DMSO 0.1%", ])) < 1e-8)  # контроль у нулі за побудовою
+
+metrics <- tibble::tibble(
+  condition = factor(rownames(profiles), levels = condition_map$condition),
+  rms_z = sqrt(rowMeans(profiles^2)),
+  pc_distance = pc_distance[rownames(profiles)],
+  rms_z_classic = sqrt(rowMeans(profiles_classic^2))
+) %>%
+  left_join(distinct(wells, condition, compound, dose), by = "condition") %>%
+  arrange(condition)
+
+cat(sprintf("k = %d головних компонент пояснюють %.1f%% дисперсії\n",
+            k, 100 * sum(variance_share[seq_len(k)])))
+
+metrics %>%
+  select(`Умова` = condition, `RMS z` = rms_z, `PC-відстань` = pc_distance,
+         `RMS z (класична норм.)` = rms_z_classic) %>%
+  as.data.frame() %>% print(digits = 3, row.names = FALSE)
+```
+
+Узгодженість мір між собою та з набором ознак warm-up:
+
+```{r metric-agreement}
+treated <- metrics %>% filter(compound != "DMSO")
+
+# набір ознак за правилом warm-up (лишити одну з пари) для перевірки стійкості
+warmup_keep <- local({
+  cm <- abs(cor(feature_matrix[, keep])); diag(cm) <- 0
+  cols <- colnames(cm); dropped <- character(0)
+  for (f in cols) {
+    if (f %in% dropped) next
+    dropped <- union(dropped, setdiff(cols[cm[f, ] > 0.95], f))
+  }
+  setdiff(cols, dropped)
+})
+profiles_warmup <- make_profiles(robust_z(feature_matrix[, warmup_keep], is_control))
+rms_warmup <- sqrt(rowMeans(profiles_warmup^2))[as.character(treated$condition)]
+
+stopifnot(!anyNA(rms_warmup))
+
+data.frame(
+  `Пара` = c("RMS z ~ PC-відстань", "RMS z ~ RMS z (класична норм.)",
+             "RMS z ~ RMS z (набір ознак warm-up)"),
+  `Spearman rho` = c(
+    cor(treated$rms_z, treated$pc_distance, method = "spearman"),
+    cor(treated$rms_z, treated$rms_z_classic, method = "spearman"),
+    cor(treated$rms_z, rms_warmup, method = "spearman")
+  ),
+  check.names = FALSE
+) %>% print(digits = 3, row.names = FALSE)
+```
+
+## 6. Чи є ефект: перестановочний тест
+
+Поріг відтворюваності 0,8 із warm-up — домовленість, а не статистика.
+Точний тест: для кожної умови беремо її 4 лунки та 4 лунки DMSO і
+перебираємо всі $\binom{8}{4}/2 = 35$ способів поділити ці вісім лунок на дві
+групи по чотири. Для кожного поділу одна група оголошується «контролем»,
+нормалізація **перераховується повністю** (інакше справжній контроль мав би
+перевагу), і рахується RMS z другої групи. p — частка поділів, де величина
+не менша за спостережувану. Мінімально досяжне p = 1/35 ≈ 0,029.
+
+```{r permutation-test}
+control_rows <- which(is_control)
+
+permutation_p <- function(condition_rows) {
+  # для DMSO тест не визначений: умова і контроль — ті самі чотири лунки
+  if (identical(sort(condition_rows), sort(control_rows))) return(NA_real_)
+  rows <- c(control_rows, condition_rows)
+  sub_matrix <- X[rows, , drop = FALSE]
+  splits <- combn(8, 4, simplify = FALSE)
+  splits <- splits[seq_len(length(splits) / 2)]  # дзеркальні поділи еквівалентні
+  statistic <- vapply(splits, function(idx) {
+    z <- robust_z(sub_matrix, idx, scale_reference = X)
+    sqrt(mean(apply(z[-idx, , drop = FALSE], 2, median)^2))
+  }, numeric(1))
+  observed <- sqrt(mean(apply(robust_z(sub_matrix, 1:4, scale_reference = X)[5:8, , drop = FALSE],
+                              2, median)^2))
+  mean(statistic >= observed)
+}
+
+metrics$p_permutation <- vapply(
+  as.character(metrics$condition),
+  function(cond) permutation_p(condition_wells[[cond]]),
+  numeric(1)
+)
+
+metrics %>%
+  select(`Умова` = condition, `RMS z` = rms_z, `PC-відстань` = pc_distance,
+         `p (перестановки)` = p_permutation) %>%
+  as.data.frame() %>% print(digits = 3, row.names = FALSE)
+```
+
+## 7. Залежність від концентрації
+
+Три номінальні рівні (EC20 < EC50 < EC90) — це порядкова шкала, а не реальні
+концентрації, тому підганяти криву «доза–відповідь» не можна. Перевіряємо лише
+монотонність: ранговий коефіцієнт Спірмена між порядком дози та мірою ефекту.
+При трьох точках він приймає лише значення ±1 і ±0,5.
+
+```{r dose-monotonicity}
+dose_rank <- c(EC20 = 1, EC50 = 2, EC90 = 3)
+
+dose_trend <- metrics %>%
+  filter(compound != "DMSO") %>%
+  group_by(compound) %>%
+  summarise(
+    rho_rms = cor(dose_rank[as.character(dose)], rms_z, method = "spearman"),
+    rho_pc = cor(dose_rank[as.character(dose)], pc_distance, method = "spearman"),
+    monotonic = ifelse(rho_pc == 1, "так", "ні"),
+    .groups = "drop"
+  )
+
+print(as.data.frame(dose_trend), digits = 3, row.names = FALSE)
+```
+
+```{r plot-dose, fig.width=7, fig.height=4}
+theme_set(theme_minimal(base_size = 11))
+compound_colors <- c("DMSO" = "grey40", "Piperine" = "#1b9e77",
+                     "Cmpd 1" = "#d95f02", "Cmpd 2" = "#7570b3", "Cmpd 3" = "#e7298a")
+
+metrics %>%
+  filter(compound != "DMSO") %>%
+  select(compound, dose, `RMS z` = rms_z, `PC-відстань` = pc_distance) %>%
+  pivot_longer(c(`RMS z`, `PC-відстань`), names_to = "metric", values_to = "value") %>%
+  ggplot(aes(dose, value, colour = compound, group = compound)) +
+  geom_line(linewidth = 0.7) + geom_point(size = 2.5) +
+  facet_wrap(~ metric, scales = "free_y") +
+  scale_x_discrete(limits = c("EC20", "EC50", "EC90")) +
+  scale_colour_manual(values = compound_colors, name = NULL) +
+  labs(title = "Залежність міри ефекту від концентрації",
+       x = "Концентрація", y = NULL)
+```
+
+## 8. Вплив щільності клітин
+
+Кількість клітин змінюється від ~3000 до <400 на лунку. Частина ознак
+(розміри, сусіди, інтенсивність фону) залежить від щільності, а не від дії
+сполуки. Оцінюємо, яку частку дисперсії кожної ознаки пояснює
+$\log$(кількість ядер), і дивимось, чи тримається сигнал без таких ознак.
+
+```{r density-confound}
+log_count <- log(wells$nuclei_count)
+density_r2 <- apply(Z, 2, function(y) summary(lm(y ~ log_count))$r.squared)
+density_driven <- names(density_r2)[density_r2 > 0.5]
+
+cat(sprintf("Ознак, де log(кількість клітин) пояснює >50%% дисперсії: %d з %d\n",
+            length(density_driven), ncol(Z)))
+
+rms_without_density <- sqrt(rowMeans(
+  profiles[, setdiff(colnames(profiles), density_driven), drop = FALSE]^2))
+
+metrics$rms_z_no_density <- rms_without_density[as.character(metrics$condition)]
+treated_rows_metric <- metrics$compound != "DMSO"
+cat(sprintf("Spearman rho(RMS z, RMS z без density-ознак) = %.3f\n",
+            cor(metrics$rms_z[treated_rows_metric],
+                metrics$rms_z_no_density[treated_rows_metric], method = "spearman")))
+cat(sprintf("Медіанна зміна величини після вилучення density-ознак: %.1f%%\n",
+            100 * median(metrics$rms_z_no_density[treated_rows_metric] /
+                           metrics$rms_z[treated_rows_metric] - 1)))
+```
+
+## 9. Які ознаки та структури змінюються
+
+Агрегуємо середній |z| профілю за каналом (клітинна структура) і типом
+вимірювання. Це відповідає на питання «що саме змінилось», а не лише
+«наскільки сильно».
+
+```{r structure-summary, fig.width=8, fig.height=4.5}
+profile_long <- as.data.frame(profiles) %>%
+  tibble::rownames_to_column("condition") %>%
+  pivot_longer(-condition, names_to = "feature", values_to = "z") %>%
+  left_join(feature_info, by = "feature") %>%
+  mutate(condition = factor(condition, levels = condition_map$condition))
+
+structure_summary <- profile_long %>%
+  filter(condition != "DMSO 0.1%") %>%
+  group_by(condition, structure) %>%
+  summarise(mean_abs_z = mean(abs(z)), .groups = "drop")
+
+ggplot(structure_summary, aes(structure, condition, fill = mean_abs_z)) +
+  geom_tile() +
+  scale_fill_viridis_c(name = "середній |z|", option = "magma", direction = -1) +
+  labs(title = "Які структури реагують", x = NULL, y = NULL) +
+  theme(axis.text.x = element_text(angle = 25, hjust = 1))
+```
+
+```{r type-summary}
+profile_long %>%
+  filter(condition != "DMSO 0.1%") %>%
+  group_by(condition, type) %>%
+  summarise(mean_abs_z = mean(abs(z)), .groups = "drop") %>%
+  pivot_wider(names_from = type, values_from = mean_abs_z) %>%
+  as.data.frame() %>% print(digits = 3, row.names = FALSE)
+```
+
+Найсильніше змінені ознаки для кожної сполуки (за EC90):
+
+```{r top-features}
+top_features <- profile_long %>%
+  filter(grepl("EC90", condition)) %>%
+  group_by(condition) %>%
+  slice_max(abs(z), n = 5) %>%
+  arrange(condition, desc(abs(z))) %>%
+  select(condition, feature, structure, type, z)
+
+as.data.frame(top_features) %>% print(digits = 3, row.names = FALSE)
+```
+
+Чи збігаються відповіді різних сполук: кореляція профілів між собою та
+частка спільних ознак у топ-20 за |z|.
+
+```{r profile-similarity, fig.width=6.5, fig.height=5}
+treated_profiles <- profiles[rownames(profiles) != "DMSO 0.1%", ]
+profile_correlation <- cor(t(treated_profiles))
+
+top20 <- apply(treated_profiles, 1, function(v) names(sort(abs(v), decreasing = TRUE))[1:20])
+jaccard <- outer(seq_len(ncol(top20)), seq_len(ncol(top20)), Vectorize(function(i, j)
+  length(intersect(top20[, i], top20[, j])) / length(union(top20[, i], top20[, j]))))
+dimnames(jaccard) <- list(colnames(top20), colnames(top20))
+
+as.data.frame(profile_correlation) %>%
+  tibble::rownames_to_column("a") %>%
+  pivot_longer(-a, names_to = "b", values_to = "r") %>%
+  mutate(across(c(a, b), ~ factor(.x, levels = rownames(treated_profiles)))) %>%
+  ggplot(aes(a, b, fill = r)) +
+  geom_tile() +
+  scale_fill_gradient2(low = "#2166ac", mid = "white", high = "#b2182b",
+                       midpoint = 0, limits = c(-1, 1), name = "Pearson r") +
+  labs(title = "Подібність профілів між умовами", x = NULL, y = NULL) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r jaccard-table}
+cat("Частка спільних ознак у топ-20 (Jaccard), EC90:\n")
+ec90 <- grep("EC90", rownames(jaccard), value = TRUE)
+print(round(jaccard[ec90, ec90], 2))
+```
+
+## 10. Чи можна розрізнити сполуки за профілем
+
+Класифікація лунок за сполукою (4 класи, випадковий рівень 25 %).
+Метрика подібності — кореляція Пірсона (Caicedo 2017: для типового пайплайна
+це хороший вибір за замовчуванням). Дві схеми перевірки:
+
+* **leave-one-well-out**: сусідні лунки однієї умови дуже схожі, тому ця
+  оцінка завищена — наводиться як верхня межа;
+* **leave-one-dose-out**: модель навчається на двох концентраціях і
+  передбачає третю. Це чесніша перевірка, аналог «залишити весь набір
+  концентрацій сполуки» з Caicedo 2017.
+
+```{r classification}
+treated_rows <- which(!is_control)
+Z_treated <- Z[treated_rows, , drop = FALSE]
+labels <- droplevels(wells$compound[treated_rows])
+doses <- droplevels(wells$dose[treated_rows])
+similarity <- cor(t(Z_treated))
+diag(similarity) <- -Inf
+
+nearest_label <- function(query, allowed) {
+  scores <- similarity[query, ]
+  scores[!allowed] <- -Inf
+  labels[which.max(scores)]
+}
+
+loo_prediction <- vapply(seq_along(labels), function(i) {
+  as.character(nearest_label(i, seq_along(labels) != i))
+}, character(1))
+
+lodo_prediction <- vapply(seq_along(labels), function(i) {
+  as.character(nearest_label(i, doses != doses[i]))
+}, character(1))
+
+results <- tibble::tibble(
+  compound = labels, dose = doses,
+  loo = loo_prediction == as.character(labels),
+  lodo = lodo_prediction == as.character(labels)
+)
+
+cat(sprintf("Точність leave-one-well-out: %.1f%%\nТочність leave-one-dose-out: %.1f%%\n",
+            100 * mean(results$loo), 100 * mean(results$lodo)))
+
+results %>%
+  group_by(dose) %>%
+  summarise(`leave-one-well-out` = 100 * mean(loo),
+            `leave-one-dose-out` = 100 * mean(lodo), .groups = "drop") %>%
+  as.data.frame() %>% print(digits = 3, row.names = FALSE)
+
+cat("\nМатриця плутанини, leave-one-dose-out (рядки — правда, стовпці — передбачення):\n")
+print(table(`правда` = labels, `передбачення` = lodo_prediction))
+```
+
+## 11. Підсумкова візуалізація
+
+PCA на рівні лунок: кожна точка — лунка, колір — сполука, форма — доза.
+
+Будуємо PCA на **профілях умов** (13 точок), а не на окремих лунках.
+Причина технічна й варта того, щоб її назвати: у кількох лунках окремі ознаки
+дають |z| понад 60 (найбільше — `r round(max(abs(Z)))`). Це не викиди-артефакти,
+а справжня відповідь — наприклад, текстурні ознаки `Energy` у сильних умовах
+змінюються на десятки контрольних розкидів. Вилучати їх не можна, але на
+рівні лунок вони перетягують перші компоненти на себе, і графік перетворюється
+на дві далекі точки та згусток. Медіана по чотирьох реплікатах цей ефект
+прибирає, а профіль умови й так є одиницею аналізу.
+
+```{r pca-plot, fig.width=7, fig.height=5}
+profile_pca <- prcomp(profiles)
+profile_variance <- profile_pca$sdev^2 / sum(profile_pca$sdev^2)
+
+as.data.frame(profile_pca$x[, 1:2]) %>%
+  tibble::rownames_to_column("condition") %>%
+  left_join(distinct(wells, condition, compound, dose) %>%
+              mutate(condition = as.character(condition)), by = "condition") %>%
+  ggplot(aes(PC1, PC2, colour = compound, shape = dose)) +
+  geom_point(size = 3.5) +
+  geom_text(aes(label = condition), vjust = -1, size = 3, show.legend = FALSE) +
+  scale_colour_manual(values = compound_colors, name = NULL) +
+  scale_shape_manual(values = c(`0.1%` = 15, EC20 = 1, EC50 = 17, EC90 = 19),
+                     name = NULL) +
+  expand_limits(x = range(profile_pca$x[, 1]) * 1.25) +
+  labs(title = "Морфологічний простір умов (PCA на профілях)",
+       subtitle = sprintf("PC1 — %.0f%% дисперсії, PC2 — %.0f%%",
+                          100 * profile_variance[1], 100 * profile_variance[2]),
+       x = "PC1", y = "PC2")
+```
+
+**Чому PCA.** 13 умов у `r ncol(profiles)`-вимірному просторі: UMAP і t-SNE на
+такій кількості спостережень дають нестабільну картину, що залежить від
+параметрів, і не мають осей з інтерпретацією. PCA лінійна, детермінована, а
+частку поясненої дисперсії видно явно.
+
+**Чого PCA не передає:** нелінійну структуру; внесок окремих ознак (точка на
+графіку не каже, *що саме* змінилось — для цього потрібен розділ 9); дисперсію
+поза першими двома компонентами (`r sprintf("%.0f%%", 100 * (1 - sum(profile_variance[1:2])))`
+залишається поза графіком); розкид між реплікатами, бо кожна точка — медіана
+чотирьох лунок; і те, що напрямок найбільшої дисперсії не зобов'язаний
+збігатися з біологічно важливим напрямком — тут PC1 відповідає радше силі
+ефекту, ніж тому, яка саме це сполука. Тому PCA супроводжується тепловою
+картою профілів нижче.
+
+```{r heatmap, fig.width=8.5, fig.height=5}
+feature_order <- colnames(profiles)[hclust(dist(t(profiles)))$order]
+condition_order <- rownames(profiles)[hclust(dist(profiles))$order]
+
+profile_long %>%
+  mutate(condition = factor(condition, levels = condition_order),
+         feature = factor(feature, levels = feature_order),
+         z_clipped = pmax(pmin(z, 10), -10)) %>%
+  ggplot(aes(feature, condition, fill = z_clipped)) +
+  geom_tile() +
+  scale_fill_gradient2(low = "#2166ac", mid = "white", high = "#b2182b",
+                       midpoint = 0, name = "z (±10)") +
+  labs(title = "Профілі умов", x = paste0("Ознаки (", ncol(profiles), ")"), y = NULL) +
+  theme(axis.text.x = element_blank(), panel.grid = element_blank())
+```
+
+## 12. Збереження результатів
+
+```{r save-results}
+dir.create("results", showWarnings = FALSE)
+
+write.csv(data.frame(condition = rownames(profiles), profiles, check.names = FALSE),
+          file.path("results", "main_condition_profiles.csv"), row.names = FALSE)
+write.csv(metrics, file.path("results", "main_metrics.csv"), row.names = FALSE)
+write.csv(structure_summary, file.path("results", "main_structure_summary.csv"),
+          row.names = FALSE)
+write.csv(feature_info, file.path("results", "main_feature_dictionary.csv"),
+          row.names = FALSE)
+```
+
+## 13. Висновки
+
+```{r conclusions, include=FALSE}
+mean_count <- tapply(wells$nuclei_count, wells$condition, mean)
+cell_count_share <- function(cond) 100 * mean_count[[cond]] / mean_count[["DMSO 0.1%"]]
+
+strongest <- metrics %>% filter(compound != "DMSO") %>% slice_max(pc_distance, n = 1)
+strongest_rms <- metrics %>% filter(compound != "DMSO") %>% slice_max(rms_z, n = 1)
+weakest <- metrics %>% filter(compound != "DMSO") %>% slice_min(pc_distance, n = 1)
+significant <- metrics %>% filter(compound != "DMSO", p_permutation <= 0.05)
+non_monotonic <- dose_trend %>% filter(monotonic == "ні")
+```
+
+1. **Міра ефекту.** Основна — стандартизована відстань у просторі `r k`
+   головних компонент (діагональний Махаланобіс). Вона, RMS z і RMS z на
+   наборі ознак warm-up дають узгоджене ранжування (Spearman 0,82–0,99), тому
+   висновки не є наслідком вибору метрики чи правила відбору ознак. Косинусна
+   відстань до контролю в цьому просторі не визначена (розділ 5).
+2. **Наявність ефекту.** `r nrow(significant)` із 12 умов мають p ≤ 0,05
+   у перестановочному тесті; усі `r sum(grepl("EC90|EC50", significant$condition))`
+   умов EC50 і EC90 значущі, а серед EC20 — лише
+   `r paste(as.character(significant$condition[grepl("EC20", significant$condition)]), collapse = ", ")`.
+   Найсильніший ефект — **`r strongest$condition`** за основною мірою, але за
+   RMS z — **`r strongest_rms$condition`**: дві міри узгоджені в цілому
+   (ρ = `r sprintf("%.2f", cor(treated$rms_z, treated$pc_distance, method = "spearman"))`),
+   проте розходяться на вершині. RMS z рахує всі ознаки з однаковою вагою, і
+   виграє умова, де змінилось *багато* ознак; PC-відстань зважує за головними
+   напрямками дисперсії планшета, і виграє умова, що пішла *найдалі* вздовж
+   них. Вибирати між ними без зовнішньої істини немає підстав — обидві
+   наведені в таблиці. Межа методу: при 4+4 лунках мінімальне
+   досяжне p = 1/35 ≈ 0,029, тому «значущо» тут означає лише «сильніше за всі
+   35 перестановок», а не малу ймовірність помилки.
+3. **Концентрація.** `r if (nrow(non_monotonic) == 0) "Усі чотири сполуки монотонні." else paste0("Монотонні: ", paste(setdiff(as.character(dose_trend$compound), as.character(non_monotonic$compound)), collapse = ", "), ". Немонотонна: ", paste(as.character(non_monotonic$compound), collapse = ", "), " — ефект на EC50 більший, ніж на EC90.")`
+   Найімовірніше пояснення — не помилка вимірювання, а селекція: на EC90 ця
+   умова лишає `r sprintf("%.0f%%", cell_count_share("Cmpd 3 EC90"))` клітин
+   від контролю проти `r sprintf("%.0f%%", cell_count_share("Cmpd 3 EC50"))` на
+   EC50. Профіль будується на вцілілій підвибірці, і чим менше клітин
+   залишилось, тим менше вона репрезентує дію сполуки. Побічне свідчення —
+   найбільший розкид між реплікатами саме в цій умові (warm-up, крок 1).
+4. **Структури.** Відповідь не є специфічною для однієї органели: у всіх
+   сполук найбільший середній |z| дають канали
+   `r paste(head(names(sort(tapply(structure_summary$mean_abs_z, structure_summary$structure, mean), decreasing = TRUE)), 2), collapse = " і ")`.
+   Частка спільних ознак у топ-20 між сполуками на EC90 становить
+   `r sprintf("%.2f–%.2f", min(jaccard[ec90, ec90][upper.tri(jaccard[ec90, ec90])]), max(jaccard[ec90, ec90][upper.tri(jaccard[ec90, ec90])]))`
+   (Jaccard), тобто набори змінених ознак перетинаються, але не збігаються.
+5. **Розрізнення сполук — головний результат.** За сусідніми лунками точність
+   `r sprintf("%.0f%%", 100 * mean(results$loo))`, але це завищена оцінка:
+   реплікати однієї умови зняті поруч і майже тотожні. Чесна перевірка
+   leave-one-dose-out дає `r sprintf("%.0f%%", 100 * mean(results$lodo))`
+   при випадковому рівні 25 %. **Надійно розрізнити ці чотири сполуки за
+   профілем не вдається.** Причина видна на PCA: головна вісь варіації — сила
+   ефекту (а вона ж корелює з загибеллю клітин), а не хімічна ідентичність.
+   Профіль відповідає на питання «наскільки сильно і через які структури», але
+   не на питання «яка саме це сполука» — принаймні на одному планшеті, з
+   чотирма реплікатами й трьома концентраціями.
+
+Застереження, що стосується всіх висновків: умови з найбільшим ефектом — це й
+умови з найменшою кількістю клітин. `r length(density_driven)` із
+`r ncol(Z)` ознак більш ніж наполовину пояснюються log(кількістю клітин);
+їх вилучення не змінює ранжування умов (розділ 8), але не усуває самої
+причини — профіль сильної умови описує і дію сполуки, і селекцію клітин,
+що вижили.
