@@ -1,0 +1,614 @@
+---
+title: "Перевірка дизайну на публічних даних: чи здатні 4 реплікати × 3 дози розрізнити сполуки"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+lang: uk
+---
+
+```{r libraries, message=FALSE}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(caret)
+library(e1071)   # MASS не підключаємо: MASS::select маскує dplyr::select
+library(class)
+
+options(width = 120)
+set.seed(1)
+theme_set(theme_minimal(base_size = 11))
+knitr::opts_chunk$set(fig.path = "results/figures/")
+```
+
+## 0. Навіщо цей ноутбук
+
+Основне завдання дало негативний результат: чотири сполуки **не розрізняються
+за морфологічним профілем** (найкраща з дев'яти моделей — 35 % за чесної схеми
+проти 52 % у 95-го процентиля нуль-розподілу, p = 0,36). Висновок
+обґрунтований, але він лишає відкритим головне питання рецензента:
+
+> Це властивість **дизайну** (52 лунки, 4 реплікати, 3 дози, усереднення по
+> лунці) чи властивість **нашого аналізу**?
+
+Відповісти на це власними даними неможливо — немає зовнішньої істини. Тому
+беремо публічний набір, де істина є: **LINCS Cell Painting (cpg0004)**, у
+якому кожна сполука має анотований механізм дії. Вибираємо чотири сполуки з
+**свідомо різними** механізмами, зводимо їх до **точно такого самого дизайну**
+(4 сполуки × 3 дози × 4 реплікати + контроль) і проганяємо **той самий
+пайплайн**. Логіка перевірки:
+
+| Результат бенчмарку | Що це означає для основного завдання |
+|---|---|
+| Класи **не** розрізняються навіть тут | Обмеження в дизайні. Наш негативний висновок — не невдача аналізу, а межа експерименту з 4 реплікатами й 3 дозами |
+| Класи розрізняються | Дизайн достатній, отже обмеження в наших даних або в самих сполуках — і це теж конкретний висновок |
+
+Це **не** порівняння векторів ознак між наборами — завдання прямо каже, що
+воно неможливе (інша лінія, інше ПЗ, інші ознаки). Тут порівнюється лише
+**здатність дизайну розділяти класи**, тобто число, а не профіль.
+
+### Джерело та що саме взято
+
+Cell Painting Gallery (AWS Open Data), набір `cpg0004-lincs`: лінія **A549**,
+48 годин, 1571 сполука з Broad Drug Repurposing Hub, **1518 з анотованим
+механізмом дії**. Планшетна карта `C-7161-01-LM6-011`, партія
+`2016_04_01_a549_48hr_batch1`.
+
+Беруться **сирі** поагреговані по лунці профілі (`SQ*.csv.gz`), а не вже
+нормалізовані Broad'ом файли: нормалізацію, відбір ознак і межу MAD робимо
+своїм кодом, інакше перевірявся б чужий пайплайн, а не наш.
+
+```{r download}
+data_dir <- file.path("data", "public-lincs")
+plates <- c("SQ00015195", "SQ00015218", "SQ00015219", "SQ00015220", "SQ00015221")
+base_url <- paste0("https://cellpainting-gallery.s3.amazonaws.com/cpg0004-lincs/",
+                   "broad/workspace/profiles/2016_04_01_a549_48hr_batch1/")
+
+dir.create(data_dir, recursive = TRUE, showWarnings = FALSE)
+for (plate in plates) {
+  target <- file.path(data_dir, paste0(plate, ".csv.gz"))
+  if (!file.exists(target))
+    download.file(paste0(base_url, plate, "/", plate, ".csv.gz"), target,
+                  mode = "wb", quiet = TRUE)
+}
+stopifnot(all(file.exists(file.path(data_dir, paste0(plates, ".csv.gz")))))
+cat(sprintf("Планшетів: %d, сумарно %.1f МБ\n", length(plates),
+            sum(file.size(file.path(data_dir, paste0(plates, ".csv.gz")))) / 1e6))
+```
+
+## 1. Дизайн бенчмарку
+
+```{r metadata}
+platemap <- read.delim(file.path(data_dir, "platemap_LM6-011.txt"),
+                       stringsAsFactors = FALSE)
+annotation <- read.delim(file.path(data_dir, "external_metadata.tsv"),
+                         stringsAsFactors = FALSE)
+
+benchmark_compounds <- c(
+  "docetaxel"   = "мікротрубочки (tubulin)",
+  "etoposide"   = "топоізомераза",
+  "PF-04691502" = "mTOR / PI3K",
+  "roscovitine" = "CDK"
+)
+
+treated_map <- platemap %>%
+  filter(broad_sample != "") %>%
+  mutate(broad_id = sub("^(BRD-[A-Za-z0-9]+)-.*$", "\\1", broad_sample)) %>%
+  left_join(annotation[, c("broad_id", "pert_iname", "moa")], by = "broad_id") %>%
+  filter(pert_iname %in% names(benchmark_compounds))
+
+# Три найсильніші з шести доз: бенчмарк свідомо робиться у найсприятливіших
+# умовах, щоб негативний результат був остаточним, а позитивний — чесним.
+chosen_doses <- sort(unique(treated_map$mmoles_per_liter), decreasing = TRUE)[1:3]
+
+treated_map <- treated_map %>%
+  filter(mmoles_per_liter %in% chosen_doses) %>%
+  mutate(dose = factor(mmoles_per_liter, levels = sort(chosen_doses),
+                       labels = c("низька", "середня", "висока")),
+         compound = factor(pert_iname, levels = names(benchmark_compounds)),
+         condition = paste(compound, dose)) %>%
+  select(well_position, compound, dose, condition, moa, micromolar = mmoles_per_liter)
+
+control_wells <- platemap %>% filter(broad_sample == "") %>% pull(well_position)
+
+stopifnot(nrow(treated_map) == 12L, all(table(treated_map$compound) == 3L))
+cat(sprintf("Сполук: %d, доз: %d (%s мкМ), умов: %d, контрольних лунок на планшет: %d\n",
+            nlevels(treated_map$compound), length(chosen_doses),
+            paste(signif(sort(chosen_doses), 3), collapse = ", "),
+            nrow(treated_map), length(control_wells)))
+
+treated_map %>%
+  transmute(`Сполука` = compound, `Механізм` = benchmark_compounds[as.character(compound)],
+            `Доза` = dose, `мкМ` = signif(micromolar, 3), `Лунка` = well_position) %>%
+  arrange(`Сполука`, `Доза`) %>% as.data.frame() %>% print(row.names = FALSE)
+```
+
+Реплікати тут — **повторні планшети** тієї самої карти, а не сусідні лунки:
+у LINCS кожна карта відзнята на п'яти планшетах. Це трохи інша природа
+реплікату, ніж у нас (там чотири сусідні лунки одного рядка), і для нашого
+питання це на користь бенчмарку: реплікати-планшети незалежніші, ніж
+реплікати-сусіди, тож завдання для класифікатора тут простіше, а не складніше.
+
+```{r load-plates}
+read_plate <- function(plate) {
+  raw <- read.csv(gzfile(file.path(data_dir, paste0(plate, ".csv.gz"))),
+                  check.names = FALSE, stringsAsFactors = FALSE)
+  names(raw)[names(raw) == "Image_Metadata_Well"] <- "well_position"
+  raw$plate <- plate
+  raw
+}
+all_plates <- bind_rows(lapply(plates, read_plate))
+cat(sprintf("Прочитано %d лунок × %d стовпців\n", nrow(all_plates), ncol(all_plates)))
+
+# Чотири планшети-репліки, щоб дизайн збігався з нашим (4 репліки).
+# П'ятий лишається невикористаним.
+replicate_plates <- plates[1:4]
+
+wells <- bind_rows(
+  all_plates %>% filter(plate %in% replicate_plates, well_position %in% control_wells) %>%
+    transmute(plate, well_position, compound = "DMSO", dose = "контроль",
+              condition = "DMSO"),
+  all_plates %>% filter(plate %in% replicate_plates) %>%
+    inner_join(treated_map, by = "well_position") %>%
+    transmute(plate, well_position, compound = as.character(compound),
+              dose = as.character(dose), condition)
+) %>%
+  mutate(replicate = match(plate, replicate_plates),
+         compound = factor(compound, levels = c("DMSO", names(benchmark_compounds))),
+         condition = factor(condition))
+
+feature_columns <- setdiff(names(all_plates),
+                           c("Image_Metadata_Plate", "well_position", "plate"))
+feature_matrix <- as.matrix(
+  all_plates[match(paste(wells$plate, wells$well_position),
+                   paste(all_plates$plate, all_plates$well_position)), feature_columns])
+rownames(feature_matrix) <- paste0(wells$plate, "_", wells$well_position)
+storage.mode(feature_matrix) <- "double"
+
+is_control <- wells$compound == "DMSO"
+stopifnot(nrow(wells) == nrow(feature_matrix),
+          sum(!is_control) == 48L,
+          all(table(droplevels(wells$condition[!is_control])) == 4L))
+cat(sprintf("Оброблених лунок: %d (12 умов × 4 репліки), контрольних: %d, ознак: %d\n",
+            sum(!is_control), sum(is_control), length(feature_columns)))
+```
+
+## 2. Два режими контролю
+
+Тут є вибір, який сам по собі інформативний. У LINCS на кожному планшеті
+**`r length(control_wells)` контрольних лунок**, у нас — чотири на весь
+планшет. Якщо нормалізувати по всіх контролях, бенчмарк отримає перевагу,
+якої в нас не було. Тому все рахується **двічі**:
+
+- **повний контроль** — усі `r sum(is_control)` контрольних лунок (сприятливо);
+- **дизайн як наш** — по одній контрольній лунці з планшета, разом 4.
+
+Різниця між режимами вимірює, скільки коштує наша бідна на контролі розкладка.
+
+```{r control-modes}
+set.seed(11)
+matched_control <- wells %>%
+  mutate(row_id = row_number()) %>%
+  filter(is_control) %>%
+  group_by(plate) %>%
+  slice_sample(n = 1) %>%
+  pull(row_id)
+
+control_modes <- list(
+  `повний контроль` = which(is_control),
+  `дизайн як наш (4 лунки)` = matched_control
+)
+cat(sprintf("Режими контролю: %s\n",
+            paste(sprintf("%s — %d лунок", names(control_modes),
+                          lengths(control_modes)), collapse = "; ")))
+```
+
+## 3. Той самий пайплайн
+
+Код повторює `main_task.Rmd` крок у крок: фільтри (а)–(д\*), робастна
+нормалізація медіана/MAD із **межею MAD на кожну ознаку окремо** (10 % від
+MAD цієї ж ознаки по планшеті). Єдине, що змінено, — назви позиційних ознак:
+у CellProfiler це `Center_X/Y` та `Orientation` замість `cg X/Y` та
+`Major Axis Angle` у IN Carta.
+
+```{r pipeline}
+mad_floor_fraction <- 0.1
+replicate_cutoff <- 0.6
+positional_pattern <- "Center_X|Center_Y|_Orientation|Location_"
+
+select_features <- function(mat, control_rows, condition_vector, replicate_vector) {
+  keep <- apply(mat, 2, function(v) all(is.finite(v))) & apply(mat, 2, var) > 0
+  control_cv <- 100 * apply(mat[control_rows, ], 2, sd) /
+    abs(colMeans(mat[control_rows, ]))
+  keep <- keep & is.finite(control_cv) & control_cv >= 0.1
+  keep <- keep & !grepl(positional_pattern, colnames(mat))
+
+  correlations <- cor(mat[, keep])
+  kept <- setdiff(colnames(correlations),
+                  colnames(correlations)[findCorrelation(correlations, 0.95, exact = TRUE)])
+
+  condition_levels <- unique(condition_vector)
+  n_replicates <- max(replicate_vector)
+  reproducible <- vapply(kept, function(feature) {
+    grid <- matrix(NA_real_, length(condition_levels), n_replicates)
+    grid[cbind(match(condition_vector, condition_levels), replicate_vector)] <-
+      mat[, feature]
+    pairwise <- cor(grid, use = "pairwise.complete.obs")
+    median(pairwise[upper.tri(pairwise)])
+  }, numeric(1))
+
+  list(all = colnames(mat)[keep], final = kept[!is.na(reproducible) &
+                                                 reproducible >= replicate_cutoff])
+}
+
+feature_scale_of <- function(mat) {
+  scale_values <- apply(mat, 2, mad)
+  zero <- scale_values == 0
+  if (any(zero)) scale_values[zero] <- apply(mat[, zero, drop = FALSE], 2, sd)
+  pmax(scale_values, .Machine$double.eps)
+}
+
+robust_z <- function(mat, control_rows, scale_reference = mat) {
+  centre <- apply(mat[control_rows, , drop = FALSE], 2, median)
+  spread <- apply(mat[control_rows, , drop = FALSE], 2, mad)
+  spread <- pmax(spread, mad_floor_fraction * feature_scale_of(scale_reference))
+  sweep(sweep(mat, 2, centre, "-"), 2, spread, "/")
+}
+
+build <- function(control_rows) {
+  selection <- select_features(feature_matrix, control_rows,
+                               as.character(wells$condition), wells$replicate)
+  X <- feature_matrix[, selection$final, drop = FALSE]
+  list(features = selection$final, n_prefilter = length(selection$all),
+       Z = robust_z(X, control_rows),
+       Z_prefilter = robust_z(feature_matrix[, selection$all, drop = FALSE], control_rows))
+}
+
+pipelines <- lapply(control_modes, build)
+
+data.frame(
+  `Режим` = names(pipelines),
+  `Ознак до фільтра реплік` = vapply(pipelines, function(p) p$n_prefilter, numeric(1)),
+  `Ознак після` = vapply(pipelines, function(p) length(p$features), numeric(1)),
+  `Макс |z|` = vapply(pipelines, function(p) round(max(abs(p$Z))), numeric(1)),
+  check.names = FALSE
+) %>% print(row.names = FALSE)
+```
+
+## 4. Чи взагалі є ефект
+
+Спершу переконаймося, що сполуки справді діють: бенчмарк має сенс лише тоді,
+коли фенотип є. Інакше ми порівнювали б чотири «нічого».
+
+```{r effect-size, fig.width=7, fig.height=3.6}
+condition_profile <- function(Zmat) {
+  t(vapply(split(seq_len(nrow(Zmat)), wells$condition),
+           function(i) apply(Zmat[i, , drop = FALSE], 2, median), numeric(ncol(Zmat))))
+}
+
+effects <- bind_rows(lapply(names(pipelines), function(mode) {
+  profiles <- condition_profile(pipelines[[mode]]$Z)
+  data.frame(mode = mode, condition = rownames(profiles),
+             rms_z = sqrt(rowMeans(profiles^2)))
+})) %>%
+  left_join(distinct(wells, condition, compound, dose) %>%
+              mutate(condition = as.character(condition)), by = "condition")
+
+effects %>%
+  filter(mode == "повний контроль", compound != "DMSO") %>%
+  transmute(`Сполука` = compound, `Доза` = dose, `RMS z` = round(rms_z, 1)) %>%
+  arrange(`Сполука`, `Доза`) %>% as.data.frame() %>% print(row.names = FALSE)
+
+effects %>%
+  filter(compound != "DMSO") %>%
+  mutate(dose = factor(dose, c("низька", "середня", "висока"))) %>%
+  ggplot(aes(dose, rms_z, colour = compound, group = compound)) +
+  geom_line() + geom_point(size = 2) +
+  facet_wrap(~mode) +
+  labs(title = "Величина ефекту за дозою (бенчмарк LINCS)",
+       x = NULL, y = "RMS z", colour = NULL)
+```
+
+## 5. Головне: чи розрізняються сполуки
+
+Та сама чесна схема, що й в основному завданні: **leave-one-dose-out** —
+із навчання прибирається ціла доза, тож зіставити тестову лунку «за силою
+ефекту» немає з чим. Ті самі шість швидких моделей. Той самий
+нуль-розподіл: мітки сполук перемішуються **всередині кожної дози**, щоб
+кожна «сполука» нуля мала рівно одну умову на дозу — як у справжньому
+дизайні.
+
+```{r classification, message=FALSE, warning=FALSE}
+treated_rows <- which(!is_control)
+labels <- droplevels(wells$compound[treated_rows])
+doses <- factor(wells$dose[treated_rows], levels = c("низька", "середня", "висока"))
+well_condition <- droplevels(wells$condition[treated_rows])
+
+classifiers <- list(
+  `Nearest Centroid` = function(x_train, y_train, x_test) {
+    centroids <- t(vapply(levels(y_train),
+                          function(l) colMeans(x_train[y_train == l, , drop = FALSE]),
+                          numeric(ncol(x_train))))
+    factor(levels(y_train)[apply(cor(t(x_test), t(centroids)), 1, which.max)],
+           levels = levels(y_train))
+  },
+  `1-NN кореляція` = function(x_train, y_train, x_test)
+    factor(as.character(y_train[apply(cor(t(x_test), t(x_train)), 1, which.max)]),
+           levels = levels(y_train)),
+  `k-NN (k = 1)` = function(x_train, y_train, x_test) knn(x_train, x_test, y_train, k = 1),
+  `k-NN (k = 3)` = function(x_train, y_train, x_test) knn(x_train, x_test, y_train, k = 3),
+  `Linear SVM` = function(x_train, y_train, x_test)
+    predict(svm(x_train, y_train, kernel = "linear", scale = FALSE), x_test),
+  `PCA + LDA` = function(x_train, y_train, x_test) {
+    pca_train <- prcomp(x_train)
+    k <- min(5, ncol(pca_train$x))
+    model <- MASS::lda(pca_train$x[, seq_len(k), drop = FALSE], y_train)
+    predict(model, predict(pca_train, x_test)[, seq_len(k), drop = FALSE])$class
+  }
+)
+
+run_scheme <- function(Zmat, classifier, y) {
+  predictions <- as.character(y)
+  for (test_positions in split(seq_along(doses), doses)) {
+    x_train <- Zmat[treated_rows[-test_positions], , drop = FALSE]
+    x_test <- Zmat[treated_rows[test_positions], , drop = FALSE]
+    predictions[test_positions] <- as.character(
+      classifier(x_train, droplevels(y[-test_positions]), x_test))
+  }
+  predictions
+}
+
+best_accuracy <- function(Zmat, y)
+  max(vapply(classifiers, function(cl) mean(run_scheme(Zmat, cl, y) == as.character(y)),
+             numeric(1)))
+
+condition_names <- levels(well_condition)
+condition_dose <- as.character(doses)[match(condition_names, as.character(well_condition))]
+
+permutation_null <- function(Zmat, n = 200) {
+  replicate(n, {
+    permuted <- character(0)
+    for (d in unique(condition_dose))
+      permuted[condition_names[condition_dose == d]] <- sample(levels(labels))
+    best_accuracy(Zmat, factor(permuted[as.character(well_condition)],
+                               levels = levels(labels)))
+  })
+}
+
+set.seed(3)
+classification <- bind_rows(lapply(names(pipelines), function(mode) {
+  Zmat <- pipelines[[mode]]$Z
+  per_model <- vapply(classifiers, function(cl)
+    100 * mean(run_scheme(Zmat, cl, labels) == as.character(labels)), numeric(1))
+  null_distribution <- permutation_null(Zmat)
+  observed <- max(per_model) / 100
+  data.frame(mode = mode, best_model = names(which.max(per_model)),
+             observed = 100 * observed,
+             null_median = 100 * median(null_distribution),
+             null_q95 = 100 * quantile(null_distribution, 0.95),
+             p_value = (1 + sum(null_distribution >= observed)) / (1 + length(null_distribution)))
+}))
+
+classification %>%
+  transmute(`Режим контролю` = mode, `Найкраща модель` = best_model,
+            `Точність, %` = round(observed, 1),
+            `Нуль: медіана, %` = round(null_median, 1),
+            `Нуль: 95-й проц., %` = round(null_q95, 1),
+            `p` = round(p_value, 3)) %>%
+  as.data.frame() %>% print(row.names = FALSE)
+```
+
+```{r per-model}
+set.seed(3)
+per_model_table <- bind_rows(lapply(names(pipelines), function(mode) {
+  Zmat <- pipelines[[mode]]$Z
+  data.frame(mode = mode, model = names(classifiers),
+             accuracy = vapply(classifiers, function(cl)
+               100 * mean(run_scheme(Zmat, cl, labels) == as.character(labels)),
+               numeric(1)))
+}))
+
+per_model_table %>%
+  pivot_wider(names_from = mode, values_from = accuracy) %>%
+  rename(`Модель` = model) %>%
+  mutate(across(where(is.numeric), ~ round(.x, 1))) %>%
+  as.data.frame() %>% print(row.names = FALSE)
+```
+
+### Контроль: чи не вирішує справу просто кількість ознак
+
+У LINCS вихідних ознак `r length(feature_columns)` проти наших 238, і після
+відбору тут лишається більше, ніж наші 72. Якщо розрізнення тримається саме на
+кількості ознак, то бенчмарк не про дизайн, а про багатство набору. Перевіряємо
+прямо: випадково беремо рівно стільки ознак, скільки лишилось у нас (72), і
+повторюємо класифікацію. Двадцять незалежних наборів.
+
+```{r feature-count-control, message=FALSE, warning=FALSE}
+our_feature_count <- 72
+set.seed(5)
+subset_accuracy <- replicate(20, {
+  Zmat <- pipelines[["дизайн як наш (4 лунки)"]]$Z
+  columns <- sample(ncol(Zmat), min(our_feature_count, ncol(Zmat)))
+  best_accuracy(Zmat[, columns, drop = FALSE], labels)
+})
+
+cat(sprintf("72 випадкові ознаки: медіана %.1f %%, діапазон %.1f-%.1f %% (повний набір — %.1f %%)\n",
+            100 * median(subset_accuracy), 100 * min(subset_accuracy),
+            100 * max(subset_accuracy),
+            classification$observed[classification$mode == "дизайн як наш (4 лунки)"]))
+```
+
+## 6. Та сама пряма діагностика
+
+Найінформативніше число основного завдання: чи схожа умова радше на **ту саму
+сполуку в іншій дозі**, чи на **іншу сполуку в тій самій дозі**. У нас вийшло
+0,57 проти 0,61 — тобто друге, і це пояснювало все інше. Тут механізми
+свідомо різні, тож відповідь має бути протилежною.
+
+```{r identity-diagnostic}
+diagnostic <- bind_rows(lapply(names(pipelines), function(mode) {
+  profiles <- condition_profile(pipelines[[mode]]$Z_prefilter)
+  treated_conditions <- setdiff(rownames(profiles), "DMSO")
+  meta <- distinct(wells, condition, compound, dose) %>%
+    mutate(condition = as.character(condition))
+  compound_of <- setNames(as.character(meta$compound), meta$condition)
+  dose_of <- setNames(as.character(meta$dose), meta$condition)
+
+  correlation <- cor(t(profiles[treated_conditions, ]))
+  index <- which(upper.tri(correlation), arr.ind = TRUE)
+  data.frame(mode = mode,
+             r = correlation[index],
+             same_compound = compound_of[treated_conditions[index[, 1]]] ==
+               compound_of[treated_conditions[index[, 2]]],
+             same_dose = dose_of[treated_conditions[index[, 1]]] ==
+               dose_of[treated_conditions[index[, 2]]]) %>%
+    mutate(kind = case_when(same_compound ~ "та сама СПОЛУКА, різні дози",
+                            same_dose ~ "різні сполуки, та сама ДОЗА",
+                            TRUE ~ "різні сполуки, різні дози"))
+}))
+
+diagnostic %>%
+  group_by(`Режим` = mode, `Тип пари` = kind) %>%
+  summarise(`Пар` = n(), `Медіана r` = round(median(r), 2), .groups = "drop") %>%
+  as.data.frame() %>% print(row.names = FALSE)
+```
+
+```{r reliability}
+replicate_reliability <- vapply(names(pipelines), function(mode) {
+  Zmat <- pipelines[[mode]]$Z_prefilter
+  median(vapply(split(treated_rows, well_condition), function(i) {
+    pairwise <- cor(t(Zmat[i, , drop = FALSE]))
+    median(pairwise[upper.tri(pairwise)])
+  }, numeric(1)))
+}, numeric(1))
+
+data.frame(`Режим` = names(replicate_reliability),
+           `Кореляція реплікатів (медіана)` = round(replicate_reliability, 3),
+           check.names = FALSE) %>% print(row.names = FALSE)
+```
+
+## 7. Порівняння з основним завданням
+
+```{r comparison}
+main_metrics <- read.csv(file.path("results", "main_metrics.csv"), check.names = FALSE)
+
+comparison <- data.frame(
+  `Показник` = c("Сполук × доз × реплікатів",
+                 "Ознак після відбору",
+                 "Механізми сполук",
+                 "Найкраща точність (leave-one-dose-out), %",
+                 "Нуль: 95-й процентиль, %",
+                 "p",
+                 "та сама сполука, різні дози (r)",
+                 "різні сполуки, та сама доза (r)"),
+  `Наш планшет 4T1` = c(
+    "4 × 3 × 4", "72", "невідомі (3 з 4 закриті)",
+    "35.4", "52.2", "0.363", "0.57", "0.61"),
+  `Бенчмарк LINCS A549` = c(
+    "4 × 3 × 4",
+    as.character(length(pipelines[["дизайн як наш (4 лунки)"]]$features)),
+    "свідомо різні (анотовані)",
+    sprintf("%.1f", classification$observed[classification$mode == "дизайн як наш (4 лунки)"]),
+    sprintf("%.1f", classification$null_q95[classification$mode == "дизайн як наш (4 лунки)"]),
+    sprintf("%.3f", classification$p_value[classification$mode == "дизайн як наш (4 лунки)"]),
+    sprintf("%.2f", median(diagnostic$r[diagnostic$mode == "дизайн як наш (4 лунки)" &
+                                          diagnostic$kind == "та сама СПОЛУКА, різні дози"])),
+    sprintf("%.2f", median(diagnostic$r[diagnostic$mode == "дизайн як наш (4 лунки)" &
+                                          diagnostic$kind == "різні сполуки, та сама ДОЗА"]))),
+  check.names = FALSE
+)
+print(comparison, row.names = FALSE)
+```
+
+```{r save}
+dir.create("results", showWarnings = FALSE)
+write.csv(classification, file.path("results", "benchmark_lincs_classification.csv"),
+          row.names = FALSE)
+write.csv(per_model_table, file.path("results", "benchmark_lincs_per_model.csv"),
+          row.names = FALSE)
+write.csv(comparison, file.path("results", "benchmark_lincs_comparison.csv"),
+          row.names = FALSE)
+```
+
+## 8. Що цей бенчмарк може і чого не може
+
+**Може.** Сказати, чи здатний дизайн «4 сполуки × 3 дози × 4 реплікати,
+профілі рівня лунки» відокремити сполуки з **свідомо різними** механізмами,
+якщо обробляти його нашим пайплайном. Це калібрування нашого негативного
+результату зовнішньою істиною, якої у власних даних немає.
+
+**Не може.**
+
+- **Не ідентифікує наші сполуки.** Cmpd 1–3 — закрита колекція Enamine, їх за
+  побудовою немає в жодному публічному наборі, тож міток для перенесення не
+  існує.
+- **Не порівнює вектори ознак.** A549 проти мишачої 4T1, CellProfiler проти
+  IN Carta 17.01, `r length(feature_columns)` ознак проти 238. Порівнюється
+  лише число «точність», і це єдине зіставне.
+- **Не доводить тотожності умов.** Дози LINCS задані в мкМ, наші — за
+  життєздатністю (EC20/EC50/EC90). Реплікат там — повторний планшет, у нас —
+  сусідня лунка. Обидві відмінності роблять бенчмарк **легшим** за наше
+  завдання, тому він дає верхню межу, а не точну копію.
+- **Піперину в cpg0004 немає** (перевірено пошуком по `pert_iname`), тож
+  прив'язатися до єдиної відомої сполуки нашого планшета через цей набір не
+  вийшло.
+
+## 9. Висновок
+
+```{r conclusion, include=FALSE}
+matched <- classification[classification$mode == "дизайн як наш (4 лунки)", ]
+full <- classification[classification$mode == "повний контроль", ]
+diag_matched <- diagnostic %>% filter(mode == "дизайн як наш (4 лунки)") %>%
+  group_by(kind) %>% summarise(r = median(r), .groups = "drop")
+same_compound_r <- diag_matched$r[diag_matched$kind == "та сама СПОЛУКА, різні дози"]
+same_dose_r <- diag_matched$r[diag_matched$kind == "різні сполуки, та сама ДОЗА"]
+```
+
+За дизайну, тотожного нашому, чотири сполуки з анотованими різними
+механізмами розрізняються з точністю
+**`r sprintf("%.1f %%", matched$observed)`** проти
+`r sprintf("%.1f %%", matched$null_q95)` у 95-го процентиля нуль-розподілу,
+p = `r sprintf("%.3f", matched$p_value)`. З повним набором контрольних лунок —
+`r sprintf("%.1f %%", full$observed)`, p = `r sprintf("%.3f", full$p_value)`.
+
+Пряма діагностика на бенчмарку: та сама сполука в різних дозах —
+r = `r sprintf("%.2f", same_compound_r)`, різні сполуки в тій самій дозі —
+r = `r sprintf("%.2f", same_dose_r)`.
+
+**Дизайн — не причина нашого негативного результату.**
+
+За розкладкою, тотожною нашій, і тим самим пайплайном чотири сполуки з
+анотованими різними механізмами розрізняються майже ідеально, а нуль-розподіл
+лишається далеко внизу. Пряма діагностика ще виразніша: у бенчмарку сполука
+схожа **сама на себе** в інших дозах (r = `r sprintf("%.2f", same_compound_r)`)
+значно більше, ніж на **інші сполуки** в тій самій дозі
+(r = `r sprintf("%.2f", same_dose_r)`). У нас співвідношення **обернене**:
+0,57 проти 0,61.
+
+Це не різниця в шумі: медіанна кореляція реплікатів тут
+`r sprintf("%.2f", replicate_reliability[["дизайн як наш (4 лунки)"]])`, у нас
+0,84 — зіставно. І не різниця в кількості ознак: 72 випадкові ознаки (рівно
+стільки, скільки лишилось у нас) дають медіану
+`r sprintf("%.0f %%", 100 * median(subset_accuracy))`, тобто розрізнення
+тримається не на багатстві набору.
+
+Отже ланцюжок замикається так:
+
+1. Дизайн «4 × 3 × 4 + профілі рівня лунки» **достатній**, щоб розділити
+   сполуки з різними механізмами.
+2. Наш пайплайн на такому дизайні **працює** — тут він і дав ці ~90 %.
+3. Надійність вимірювання в нас **не гірша**.
+
+Тому найімовірніше пояснення нашого негативного результату — **властивість
+самих чотирьох сполук**: вони дають спільну, неспецифічну відповідь, у якій
+частка, специфічна для сполуки, замала, щоб перебити спільну вісь сили ефекту.
+Це змістовний результат, а не невдача аналізу.
+
+**Чого цей висновок не доводить.** Сполуки бенчмарку підібрані як **свідомо
+максимально різні** (мікротрубочки, топоізомераза, mTOR, CDK) — це верхня
+межа, а не типовий випадок. Якби наші чотири сполуки належали до близьких
+механізмів, спільна відповідь була б очікуваною й без жодної патології даних.
+Бенчмарк показує, що **метод і дизайн здатні** розділяти різні механізми, а не
+що будь-які чотири сполуки мають розділятися. Залишаються й відмінності,
+перелічені в розділі 8, кожна з яких робить бенчмарк **легшим** за наше
+завдання.

@@ -1,0 +1,25 @@
+feature,label,channel,family,is_max,cv_dmso,use_for_evidence
+Nuclei Nuclei Count wv1,Кількість ядер,ДНК (wv1),primary,FALSE,6.233350596775365,TRUE
+Nuclei Area wv1,Площа ядра,ДНК (wv1),primary,FALSE,0.9391515145041737,TRUE
+Nuclei Intensity wv1,ДНК: середня інтенсивність,ДНК (wv1),primary,FALSE,2.1545147228593224,TRUE
+Nuclei Max Intensity wv1,ДНК: max інтенсивність,ДНК (wv1),primary,TRUE,12.483407639621174,FALSE
+Cells Cell Count wv5,Кількість клітин (дубль),Mito (wv5),redundant,FALSE,6.233350596775365,FALSE
+Cells Area wv5,Площа клітини,Mito (wv5),primary,FALSE,1.257770476697448,TRUE
+Cells Intensity (Cell) wv5,wv5: середня інтенсивність,Mito (wv5),primary,FALSE,4.038427699639071,TRUE
+Cells Max Intensity wv5,wv5: max інтенсивність,Mito (wv5),primary,TRUE,49.924253254259654,FALSE
+Organelles Cells with Org wv4,wv4: клітин з об'єктами,AGP (wv4),primary,FALSE,7.6645899274412415,TRUE
+Organelles Org per Cell wv4,wv4: об'єктів на клітину,AGP (wv4),primary,FALSE,6.904442784017577,TRUE
+Organelles Area wv4,wv4: площа об'єкта,AGP (wv4),primary,FALSE,10.143003619138737,FALSE
+Organelles Intensity wv4,wv4: інтенсивність об'єкта,AGP (wv4),primary,FALSE,15.255918861455198,FALSE
+Organelles 1 Cells with Org wv3,wv3-1: клітин з об'єктами,RNA (wv3),primary,FALSE,6.521522804358485,TRUE
+Organelles 1 Org per Cell wv3,wv3-1: об'єктів на клітину,RNA (wv3),primary,FALSE,4.345039134547404,TRUE
+Organelles 1 Area wv3,wv3-1: площа об'єкта,RNA (wv3),primary,FALSE,2.3240753546974835,TRUE
+Organelles 1 Intensity wv3,wv3-1: інтенсивність,RNA (wv3),primary,FALSE,3.3353309121092187,TRUE
+Organelles 2 Cells with Org wv3,wv3-2: клітин з волокнами (дубль),RNA (wv3),redundant,FALSE,6.237411241449466,FALSE
+Organelles 2 Average Fiber Length wv3,wv3-2: довжина волокна,RNA (wv3),primary,FALSE,2.1892327861141645,TRUE
+Organelles 2 Intensity wv3,wv3-2: інтенсивність,RNA (wv3),primary,FALSE,3.699020187074868,TRUE
+DNA_area_x_meanInt_proxy,proxy: площа ядра × інт. ДНК,Похідні (exploratory),derived,FALSE,2.2006787092579256,TRUE
+Cell_area_x_meanInt_proxy,proxy: площа клітини × інт. wv5,Похідні (exploratory),derived,FALSE,4.610772931477835,TRUE
+Total_cell_area_proxy,proxy: кількість × площа клітини,Похідні (exploratory),derived,FALSE,6.022082044405869,TRUE
+wv4_objects_per_cell_area,wv4: об'єктів на площу клітини,Похідні (exploratory),derived,FALSE,6.676484110770694,TRUE
+wv3_objects_per_cell_area,wv3-1: об'єктів на площу клітини,Похідні (exploratory),derived,FALSE,3.798745321687153,TRUE

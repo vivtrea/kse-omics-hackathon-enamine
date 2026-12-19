@@ -71,7 +71,7 @@ Warm-up дав однакову базу для всіх команд. Тут с
 | Перестановок у нуль-розподілі | 200 (класифікація), точний перебір (ефект умови) | для ефекту умови перебір усіх $\binom{8}{4}=70$ призначень точний, тож мінімальне досяжне p = 1/70 ≈ 0,014. Перебирати 35 «неповторних поділів» не можна: статистика несиметрична (див. розділ 6). Для класифікації перебір неможливий, 200 перестановок дають похибку 95-го процентиля близько 2 в. п. — достатньо, бо спостережене значення від порога далеко |
 | Ознак у ANOVA-представленні | 25 | порядок «кілька десятків»: менше — втрачається багатовимірність, більше — наближається до повного набору. Відбір робиться **всередині фолду**, тож параметр не дає витоку |
 | Ознак у CMap-підписі | 20 вгору + 20 вниз | так влаштований канонічний CMap-підпис (топ-50 у кожен бік на ~12 000 генів); тут 72 ознаки, тож пропорційно менше |
-| Модель для порівняння представлень | Nearest Centroid | найпростіша з дев'яти і найменш схильна перенавчитись на 36 лунках; порівнювати треба представлення, а не моделі, тож модель має бути сталою й прозорою |
+| Модель для порівняння представлень | Nearest Centroid | найпростіша з десяти і найменш схильна перенавчитись на 36 лунках; порівнювати треба представлення, а не моделі, тож модель має бути сталою й прозорою |
 | Міра подібності в Nearest Centroid | кореляція, не евклід | профілі різняться передусім **масштабом** відповіді (сила ефекту); кореляція нечутлива до масштабу, тож дає моделі найкращий шанс упіймати саме «форму» профілю. З евклідом результат був би ще сильніше про силу ефекту |
 | Компонент у PCA + LDA | 5 | LDA потребує більше спостережень, ніж вимірів: у фолді лишається 24–36 лунок на 4 класи, тож 5 — верхня безпечна межа |
 | Обрізання теплової карти | ±10 | без обрізання кілька значень \|z\| > 60 стискають усю палітру; обрізання стосується **лише кольору**, жодне число в розрахунках не змінюється |
@@ -193,6 +193,20 @@ data.frame(
   check.names = FALSE
 ) %>% print(row.names = FALSE)
 
+# Набір ознак, відібраний БЕЗ будь-якого звернення до міток: лише фільтри
+# (а) нульова дисперсія, (в*) позиційні, (г*) кореляція ознак. Фільтри (б) і
+# (д*) використовують знання про те, які лунки контрольні та які лунки
+# належать одній умові, тож для перестановочного тесту вони не годяться
+# (див. розділ 6).
+keep_blind <- apply(feature_matrix, 2, var) > 0 & !positional
+correlation_blind <- cor(feature_matrix[, keep_blind])
+features_label_blind <- setdiff(
+  colnames(correlation_blind),
+  colnames(correlation_blind)[findCorrelation(correlation_blind, cutoff = 0.95,
+                                              exact = TRUE)])
+cat(sprintf("Ознак, відібраних без звернення до міток: %d\n",
+            length(features_label_blind)))
+
 stopifnot(length(selected_features) >= 50)
 ```
 
@@ -226,10 +240,25 @@ feature_info <- tibble::tibble(feature = selected_features) %>%
       grepl("Skewness|Kurtosis|Intensity CV|Intensity SD|Intensity Spreading", feature) ~ "розподіл інтенсивності",
       grepl("Area|Perimeter|Diameter|Elongation|Compactness|Form Factor|Chord Ratio|Gyration|Displacement|Major Axis|Minor Axis|Spacing", feature) ~ "морфометрія",
       TRUE ~ "інтенсивність"
-    )
+    ),
+    # Канал говорить про органелу ЛИШЕ для ознак, що вимірюють саме свічення.
+    # Сегментація клітин виконана по каналу wv3, тож `Cells Area wv3` чи
+    # `Cells Form Factor wv3` описують геометрію сегментованого тіла клітини,
+    # а не морфологію РНК. Те саме для Nuclei-морфометрії на wv1 і блоку
+    # Organelles на wv4: канал там — джерело сегментації, не барвник об'єкта.
+    reports = if_else(type %in% c("морфометрія", "кількість"),
+                      "геометрія об'єкта (канал = джерело сегментації)",
+                      "свічення каналу (канал = органела)"),
+    structure_label = if_else(
+      reports == "свічення каналу (канал = органела)",
+      structure,
+      paste0("геометрія: ", object))
   )
 
 stopifnot(all(feature_info$channel %in% names(channel_structure)))
+cat(sprintf("Ознак, де канал справді вказує на органелу: %d; де канал — лише джерело сегментації: %d\n",
+            sum(feature_info$reports == "свічення каналу (канал = органела)"),
+            sum(feature_info$reports != "свічення каналу (канал = органела)")))
 count(feature_info, object, type) %>%
   pivot_wider(names_from = type, values_from = n, values_fill = 0) %>%
   as.data.frame() %>% print(row.names = FALSE)
@@ -435,14 +464,17 @@ stopifnot(nrow(profiles) == 13L)
 
 **Родина 2 — відстань з урахуванням розкиду контролю:**
 
-* **Стандартизована відстань у просторі PC** (основна): профіль проєктується
-  на перші $k$ головних компонент, кожна ділиться на розкид контролю по цій
-  компоненті, береться евклідова норма. Це Махаланобіс із діагональною
+* **Стандартизована відстань у просторі PC** (основна): **профіль умови**
+  (медіана по реплікатах) проєктується на перші $k$ головних компонент, кожна
+  координата ділиться на розкид контролю по цій компоненті, береться
+  середньоквадратична норма. Саме профіль, а не окремі лунки: інакше міра
+  реагувала б ще й на розкид між реплікатами й перестала б бути функцією
+  профілю, як решта чотирьох мір. Це Махаланобіс із діагональною
   коваріацією. Повна коваріаційна матриця тут неоцінювана: чотири контрольні
   лунки дають ранг ≤ 3, тому off-diagonal члени не визначені. Зниження
   розмірності перед обчисленням відстані — пряма рекомендація Caicedo 2017
   (прокляття розмірності).
-* **Енергетична відстань** між чотирма лунками умови й чотирма лунками
+* **Енергетична відстань** (незміщений оцінювач, U-статистика) між чотирма лунками умови й чотирма лунками
   контролю: $2\overline{d(A,B)} - \overline{d(A,A)} - \overline{d(B,B)}$.
   Єдина з п'яти, що враховує **розкид усередині умови**, а не лише медіанний
   профіль: умова з узгодженими реплікатами отримає більшу відстань, ніж
@@ -474,12 +506,32 @@ k <- which(cumsum(variance_share) >= 0.8)[1]
 scores <- pca$x[, seq_len(k), drop = FALSE]
 control_centre <- colMeans(scores[is_control, , drop = FALSE])
 control_spread <- apply(scores[is_control, , drop = FALSE], 2, sd)
+
+# Відстань рахується від ПРОФІЛЮ умови (медіани по реплікатах), а не як медіана
+# відстаней окремих лунок. Різниця не косметична: медіана відстаней реагує ще й
+# на розкид між реплікатами, тобто змішує силу ефекту з шумом, тоді як решта
+# чотирьох мір — функції самого профілю. Для зіставності всі п'ять мір мають
+# бути функціями профілю. Обидва варіанти наведено нижче.
+profile_scores <- sweep(profiles, 2, pca$center, "-") %*%
+  pca$rotation[, seq_len(k), drop = FALSE]
+pc_distance <- sqrt(rowMeans(sweep(sweep(profile_scores, 2, control_centre, "-"),
+                                   2, control_spread, "/")^2))
+
 pc_distance_well <- sqrt(rowMeans(sweep(sweep(scores, 2, control_centre, "-"),
                                         2, control_spread, "/")^2))
-pc_distance <- vapply(condition_wells, function(i) median(pc_distance_well[i]), numeric(1))
+pc_distance_median_of_wells <- vapply(condition_wells,
+                                      function(i) median(pc_distance_well[i]), numeric(1))
+cat(sprintf("PC-відстань профілю проти медіани відстаней лунок: Spearman %.3f\n",
+            cor(pc_distance, pc_distance_median_of_wells[names(pc_distance)],
+                method = "spearman")))
 
 stopifnot(max(abs(profiles["DMSO 0.1%", ])) < 1e-8)  # контроль у нулі за побудовою
 
+# Незміщений оцінювач (U-статистика): внутрішньогрупові середні беруться по
+# C(4,2)=6 РІЗНИХ парах, без нульових self-pairs. Такий оцінювач може бути
+# від'ємним, і для DMSO проти самого себе він від'ємний за побудовою — це
+# вироджений випадок того самого роду, що й косинусна відстань до контролю,
+# а не помилка. Для оброблених умов обидві групи різні й оцінка додатна.
 energy_distance <- vapply(condition_wells, function(idx) {
   treated_block <- Z[idx, , drop = FALSE]
   control_block <- Z[is_control, , drop = FALSE]
@@ -488,8 +540,12 @@ energy_distance <- vapply(condition_wells, function(idx) {
   2 * mean(between) - mean(dist(treated_block)) - mean(dist(control_block))
 }, numeric(1))
 
+mean_nuclei_count <- tapply(wells$nuclei_count, wells$condition, mean)
+
 metrics <- tibble::tibble(
   condition = factor(rownames(profiles), levels = condition_map$condition),
+  nuclei_count = mean_nuclei_count[rownames(profiles)],
+  percent_of_dmso = 100 * nuclei_count / mean_nuclei_count[["DMSO 0.1%"]],
   rms_z = sqrt(rowMeans(profiles^2)),
   mean_abs_z = rowMeans(abs(profiles)),
   fraction_changed = rowMeans(abs(profiles) > 3),
@@ -650,6 +706,21 @@ rbind(
 p — частка призначень, де величина не менша за спостережувану. Мінімально
 досяжне p = 1/70 ≈ 0,014.
 
+Друга важлива деталь — **на яких ознаках** рахувати. Два з п'яти фільтрів
+відбору бачать мітки: (б) рахує CV **на контрольних лунках**, а (д\*) вимагає
+узгодженості **між реплікатами однієї умови**. Відібравши ознаки за справжніми
+мітками й перемішавши мітки лише потім, ми дали б справжньому розподілу
+перевагу: ознаки вже підібрані так, щоб саме він виглядав узгодженим.
+Перемішування цього заднім числом не скасовує, тож p не був би коректно
+калібрований. Тому основний тест рахується на наборі
+`features_label_blind` (`r length(features_label_blind)` ознак), відібраному
+лише фільтрами (а), (в\*), (г\*) — жоден із них міток не бачить. Варіант на
+відібраному наборі наведено поряд як перевірку чутливості.
+
+Третя деталь — **поправка на множинність**. Тестів дванадцять, по одному на
+умову, тож до сирих p застосовується BH; значущість визначається за
+$q \le 0{,}05$.
+
 Важлива деталь: перебираються саме всі 70 призначень, а не 35 «неповторних
 поділів». Поділ $\{A, B\}$ і поділ $\{B, A\}$ дають **різну** статистику, бо
 медіана й MAD беруться з тієї групи, яку оголошено контролем. Відкидання
@@ -661,34 +732,69 @@ p — частка призначень, де величина не менша �
 ```{r permutation-test}
 control_rows <- which(is_control)
 
-permutation_p <- function(condition_rows) {
+permutation_p <- function(condition_rows, feature_block) {
   # для DMSO тест не визначений: умова і контроль — ті самі чотири лунки
   if (identical(sort(condition_rows), sort(control_rows))) return(NA_real_)
   rows <- c(control_rows, condition_rows)
-  sub_matrix <- X[rows, , drop = FALSE]
+  sub_matrix <- feature_block[rows, , drop = FALSE]
   # Усі 70 призначень. Дзеркальні поділи НЕ еквівалентні: статистика
   # несиметрична, бо масштаб береться з групи, оголошеної контролем.
   splits <- combn(8, 4, simplify = FALSE)
   statistic <- vapply(splits, function(idx) {
-    z <- robust_z(sub_matrix, idx, scale_reference = X)
+    z <- robust_z(sub_matrix, idx, scale_reference = feature_block)
     sqrt(mean(apply(z[-idx, , drop = FALSE], 2, median)^2))
   }, numeric(1))
-  observed <- sqrt(mean(apply(robust_z(sub_matrix, 1:4, scale_reference = X)[5:8, , drop = FALSE],
-                              2, median)^2))
+  observed <- sqrt(mean(apply(
+    robust_z(sub_matrix, 1:4, scale_reference = feature_block)[5:8, , drop = FALSE],
+    2, median)^2))
   mean(statistic >= observed)
 }
 
+X_blind <- feature_matrix[, features_label_blind, drop = FALSE]
+
 metrics$p_permutation <- vapply(
   as.character(metrics$condition),
-  function(cond) permutation_p(condition_wells[[cond]]),
+  function(cond) permutation_p(condition_wells[[cond]], X_blind),
+  numeric(1)
+)
+metrics$p_permutation_selected <- vapply(
+  as.character(metrics$condition),
+  function(cond) permutation_p(condition_wells[[cond]], X),
   numeric(1)
 )
 
+# BH по дванадцяти умовах (DMSO не тестується, тож у сімействі його немає).
+treated_condition <- metrics$compound != "DMSO"
+metrics$q_permutation <- NA_real_
+metrics$q_permutation[treated_condition] <-
+  p.adjust(metrics$p_permutation[treated_condition], method = "BH")
+metrics$active <- ifelse(is.na(metrics$q_permutation), NA_character_,
+                         ifelse(metrics$q_permutation <= 0.05, "так", "ні"))
+
 metrics %>%
   select(`Умова` = condition, `RMS z` = rms_z, `PC-відстань` = pc_distance,
-         `p (перестановки)` = p_permutation) %>%
+         `p (сліпі ознаки)` = p_permutation,
+         `p (відібрані)` = p_permutation_selected,
+         `q (BH)` = q_permutation, `Активна` = active) %>%
   as.data.frame() %>% print(digits = 3, row.names = FALSE)
+
+cat(sprintf("\nАктивних умов за q <= 0,05: %d із 12\n",
+            sum(metrics$active == "так", na.rm = TRUE)))
+cat(sprintf("Spearman між p на сліпому й відібраному наборах: %.3f\n",
+            cor(metrics$p_permutation[treated_condition],
+                metrics$p_permutation_selected[treated_condition],
+                method = "spearman")))
 ```
+
+**Чого цей тест не може.** Кожна умова займає **власний рядок планшета**, тож
+будь-який рядковий артефакт — нерівномірність засіву, крайовий ефект, градієнт
+температури — невідрізнимий від дії сполуки. Перестановка лунок цього не
+адресує й адресувати не може: вона питає «чи ці чотири лунки відрізняються від
+контрольних сильніше, ніж за випадкового перерозподілу тих самих восьми», а не
+«чи причина в сполуці». Значуще p тут означає «ефект є», а не «ефект
+спричинений сполукою». Виправити це міг би лише рандомізований план, у якому
+одна умова розкидана по різних рядках; у наданих даних такого плану немає, і
+жодна обробка ознак цього не компенсує.
 
 ### Поріг відтворюваності за нуль-розподілом
 
@@ -860,13 +966,17 @@ profile_long <- as.data.frame(profiles) %>%
 
 structure_summary <- profile_long %>%
   filter(condition != "DMSO 0.1%") %>%
-  group_by(condition, structure) %>%
-  summarise(mean_abs_z = mean(abs(z)), .groups = "drop")
+  group_by(condition, structure_label) %>%
+  summarise(mean_abs_z = mean(abs(z)), .groups = "drop") %>%
+  rename(structure = structure_label)
 
 ggplot(structure_summary, aes(structure, condition, fill = mean_abs_z)) +
   geom_tile() +
   scale_fill_viridis_c(name = "середній |z|", option = "magma", direction = -1) +
-  labs(title = "Які структури реагують", x = NULL, y = NULL) +
+  labs(title = "Які структури реагують",
+       subtitle = paste("Канал = органела лише для ознак свічення; морфометрія та підрахунки",
+                        "винесені окремо\nяк «геометрія», бо там канал — джерело сегментації"),
+       x = NULL, y = NULL) +
   theme(axis.text.x = element_text(angle = 25, hjust = 1))
 ```
 
@@ -924,7 +1034,7 @@ print(round(jaccard[ec90, ec90], 2))
 
 ## 10. Чи можна розрізнити сполуки за профілем
 
-Задача: за профілем лунки назвати сполуку (4 класи). Перевіряємо дев'ять
+Задача: за профілем лунки назвати сполуку (4 класи). Перевіряємо десять
 моделей різної складності, три схеми перехресної перевірки й окремо — чи не
 просочуються дані з тестового фолда в підготовку ознак.
 
@@ -1139,7 +1249,7 @@ print(comparison, digits = 3, row.names = FALSE)
 
 ### Інші представлення профілю
 
-Дев'ять моделей падають однаково — отже справа не в оцінювачі, а в тому, **що
+Десять моделей падають однаково — отже справа не в оцінювачі, а в тому, **що
 подано на вхід**. Тому міняємо не модель, а представлення профілю, лишаючи
 найпростіший класифікатор (Nearest Centroid) і ту саму чесну схему:
 
@@ -1223,7 +1333,7 @@ data.frame(`Представлення` = names(representation_accuracy),
 
 ### Чи кращий результат відрізняється від випадкового
 
-Дев'ять моделей і п'ять представлень — це багато спроб, і максимум по них
+Десять моделей і п'ять представлень — це багато спроб, і максимум по них
 зміщений угору вже сам по собі. Тому нуль будується **для того самого
 максимуму**: у кожній перестановці шукається найкраще з того самого набору
 спроб, що й спостережене. Мітки перемішуються **на рівні умов** (чотири лунки
@@ -1239,7 +1349,7 @@ data.frame(`Представлення` = names(representation_accuracy),
 p = 0,39).
 
 Простір перебору має збігатися зі спостереженим, інакше p зміщене. Повний
-перебір усіх дев'яти моделей у 200 перестановках нереальний за часом (бустинг,
+перебір усіх десяти моделей у 200 перестановках нереальний за часом (бустинг,
 ліс і `cv.glmnet` всередині кожного фолда), тому нуль рахується по швидких
 моделях **і** всіх п'яти представленнях, а код перевіряє, що спостережений
 максимум справді досягається в цьому ж наборі — інакше тест був би
@@ -1315,7 +1425,7 @@ accuracy %>%
   geom_hline(yintercept = 100 * quantile(null_accuracy, 0.95), linetype = "dashed") +
   coord_flip() +
   scale_fill_manual(values = c("grey80", "grey55", "#d95f02"), name = NULL) +
-  labs(title = "Розрізнення сполук: дев'ять моделей, три схеми перевірки",
+  labs(title = "Розрізнення сполук: десять моделей, три схеми перевірки",
        subtitle = sprintf("Крапкова — наївні 25 %%; пунктир — 95-й процентиль нуля (%.0f %%)",
                           100 * quantile(null_accuracy, 0.95)),
        x = NULL, y = "Точність, %")
@@ -1874,19 +1984,25 @@ fidelity_range  <- range(fidelity$`Найближчий сусід — та са
    досяжне p = 1/70 ≈ 0,014, тому «значущо» тут означає лише «сильніше за всі
    70 призначень», а не малу ймовірність помилки.
 3. **Концентрація.** `r if (nrow(non_monotonic) == 0) "Усі чотири сполуки монотонні." else paste0("Монотонні: ", paste(setdiff(as.character(dose_trend$compound), as.character(non_monotonic$compound)), collapse = ", "), ". Немонотонна: ", paste(as.character(non_monotonic$compound), collapse = ", "), " — ефект на EC50 більший, ніж на EC90.")`
-   Найімовірніше пояснення — не помилка вимірювання, а селекція: на EC90 ця
-   умова лишає `r sprintf("%.0f%%", cell_count_share("Cmpd 3 EC90"))` клітин
-   від контролю проти `r sprintf("%.0f%%", cell_count_share("Cmpd 3 EC50"))` на
-   EC50. Профіль будується на вцілілій підвибірці, і чим менше клітин
-   залишилось, тим менше вона репрезентує дію сполуки. Побічне свідчення —
-   найбільший розкид між реплікатами саме в цій умові (warm-up, крок 1).
+   **Правдоподібна гіпотеза** (не встановлена причина) — селекція тих, хто
+   вижив: на EC90 ця умова лишає
+   `r sprintf("%.0f%%", cell_count_share("Cmpd 3 EC90"))` клітин від контролю
+   проти `r sprintf("%.0f%%", cell_count_share("Cmpd 3 EC50"))` на EC50.
+   Профіль будується на вцілілій підвибірці, і чим менше клітин залишилось, тим
+   менше вона репрезентує дію сполуки. Побічне свідчення — найбільший розкид
+   між реплікатами саме в цій умові (warm-up, крок 1). Але це **збіг напрямків,
+   а не доказ механізму**: на усереднених по лунці даних не можна відрізнити
+   селекцію від власне іншої дії сполуки у вищій дозі, а альтернативи
+   (інша кінетика, вторинна мішень, преципітація сполуки) цими даними не
+   перевіряються. Для розрізнення потрібні дані рівня окремих клітин і кілька
+   часових точок.
 4. **Структури.** Відповідь не є специфічною для однієї органели: у всіх
    сполук найбільший середній |z| дають канали
    `r paste(head(names(sort(tapply(structure_summary$mean_abs_z, structure_summary$structure, mean), decreasing = TRUE)), 2), collapse = " і ")`.
    Частка спільних ознак у топ-20 між сполуками на EC90 становить
    `r sprintf("%.2f–%.2f", min(jaccard[ec90, ec90][upper.tri(jaccard[ec90, ec90])]), max(jaccard[ec90, ec90][upper.tri(jaccard[ec90, ec90])]))`
    (Jaccard), тобто набори змінених ознак перетинаються, але не збігаються.
-5. **Розрізнення сполук — головний результат.** Перевірено дев'ять моделей
+5. **Розрізнення сполук — головний результат.** Перевірено десять моделей
    (від центроїда до SVM, бустингу й нейромережі) у трьох схемах групової
    перехресної перевірки, з повним перенавчанням відбору ознак і нормалізації
    всередині кожного фолда. За схемою із сусідніми лунками найкраща дає до
