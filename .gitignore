@@ -221,3 +221,22 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# R
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj.user/
+# knitr / rmarkdown output
+*_files/
+*_cache/
+*.html
+*.knit.md
+*.utf8.md
+
+# macOS
+.DS_Store
+
+# Data (not redistributed; provided separately by the organisers)
+data/

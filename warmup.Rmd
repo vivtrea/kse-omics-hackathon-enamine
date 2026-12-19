@@ -25,7 +25,7 @@ knitr::opts_chunk$set(echo = TRUE)
 
 ```{r load-data}
 raw_data <- read.csv(
-  "CP_4T1summary_by_well_raw_data_main_task.csv",
+  file.path("data", "main-task", "CP_4T1summary_by_well_raw_data_main_task.csv"),
   check.names = FALSE,
   stringsAsFactors = FALSE
 )
