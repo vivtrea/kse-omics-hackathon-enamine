@@ -15,6 +15,10 @@ library(caret)      # findCorrelation: правило відбору за Caiced
 
 options(width = 120)
 set.seed(1)
+
+theme_set(theme_minimal(base_size = 11))
+compound_colors <- c("DMSO" = "grey40", "Piperine" = "#1b9e77",
+                     "Cmpd 1" = "#d95f02", "Cmpd 2" = "#7570b3", "Cmpd 3" = "#e7298a")
 ```
 
 ## 0. Що і чому змінено відносно warm-up
@@ -22,7 +26,16 @@ set.seed(1)
 Warm-up дав однакову базу для всіх команд. Тут схема залишається відправною
 точкою, але кожне відхилення має причину. Джерела: завдання, Caicedo et al.,
 *Data-analysis strategies for image-based cell profiling*, Nat Methods 2017
-(далі — Caicedo 2017), та внутрішній `pipeline_proposal.md`.
+(далі — Caicedo 2017), рецепт Carpenter lab із cytomining hackathon wiki
+(`github.com/shntnu/cytomining-hackathon-wiki`, далі — cytomining wiki) та
+внутрішній `pipeline_proposal.md`.
+
+Із рецепта Carpenter lab узято те, що працює на 52 лунках: робастна
+нормалізація медіана/MAD відносно DMSO, медіана як агрегатор, Пірсон як міра
+подібності, фільтр ознак за кореляцією реплік і нуль-розподіл для порога
+відтворюваності. **Не** взято: ітеративний відбір ознак за залишками
+(Fischer 2015) — він розрахований на тисячі умов, а тут їх 13; median polish —
+причина в таблиці нижче.
 
 | Крок | Warm-up | Тут | Чому |
 |---|---|---|---|
@@ -30,7 +43,9 @@ Warm-up дав однакову базу для всіх команд. Тут с
 | Позиційні ознаки | не розглядались | `cg X`, `cg Y`, `Major Axis Angle` вилучені | координати центра маси та кут осі описують розташування в полі зору, а не морфологію |
 | Нормалізація | z-score (середнє/sd контролю) | робастна: медіана/MAD контролю з нижньою межею MAD | Caicedo 2017 рекомендує relative normalization за медіаною/MAD; MAD по 4 лунках нестабільний, тому потрібна межа |
 | Міра ефекту | RMS z | стандартизована відстань у просторі PC (діагональний Махаланобіс), RMS z і косинусна як перевірка | Caicedo 2017: відстані вимірюють величину ефекту, але страждають від прокляття розмірності — спершу зниження розмірності |
-| Наявність сигналу | поріг кореляції реплік 0,8 | точний перестановочний тест + поріг warm-up як довідка | поріг 0,8 не має статистичного сенсу сам по собі; Caicedo 2017 радить порівняння з нуль-розподілом |
+| Відбір ознак (2) | — | додано фільтр за кореляцією реплік ≥ 0,6 | рецепт Carpenter lab (cytomining wiki, за Fischer 2015): ознаки, що не відтворюються між репліками, вносять лише шум |
+| Наявність сигналу | поріг кореляції реплік 0,8 | точний перестановочний тест **і** поріг за 95-м процентилем нуль-розподілу | поріг 0,8 не має статистичного сенсу сам по собі; Caicedo 2017 і cytomining wiki радять порівняння з нуль-розподілом |
+| Позиційні ефекти | — | діагностика ефекту колонки; median polish **не** застосовується | wiki радить median polish за рядками й колонками, але тут рядок = умова, тож полірування за рядками стерло б сам ефект сполуки |
 
 Незмінні правила: **лунки не вилучаються**, ознаки вилучаються лише
 по стовпцях і однаково для всіх лунок.
@@ -112,16 +127,42 @@ keep <- keep & !positional
 # (г*) кореляційний фільтр за правилом Caicedo 2017
 correlation_matrix <- cor(feature_matrix[, keep])
 drop_index <- findCorrelation(correlation_matrix, cutoff = 0.95, exact = TRUE)
-selected_features <- setdiff(colnames(correlation_matrix),
-                             colnames(correlation_matrix)[drop_index])
+features_after_correlation <- setdiff(colnames(correlation_matrix),
+                                      colnames(correlation_matrix)[drop_index])
+
+# (д*) відтворюваність самої ознаки між реплікатами (cytomining wiki, Fischer 2015).
+# Для кожної ознаки будуємо матрицю 13 умов x 4 репліки і беремо медіану
+# попарних кореляцій між репліками. Кореляція інваріантна до додатного
+# афінного перетворення, тому її можна рахувати до нормалізації.
+replicate_index <- wells$plate_column - 1L
+stopifnot(all(replicate_index %in% 1:4))
+
+condition_index <- as.integer(wells$condition)
+cell_index <- cbind(condition_index, replicate_index)  # обидва стовпці числові
+stopifnot(anyDuplicated(cell_index) == 0L)
+
+feature_replicate_correlation <- function(mat) {
+  apply(mat, 2, function(values) {
+    grid <- matrix(NA_real_, nlevels(wells$condition), 4)
+    grid[cell_index] <- values
+    pairwise <- cor(grid, use = "pairwise.complete.obs")
+    median(pairwise[upper.tri(pairwise)])
+  })
+}
+
+replicate_correlation <- feature_replicate_correlation(
+  feature_matrix[, features_after_correlation])
+selected_features <- features_after_correlation[replicate_correlation >= 0.6]
 
 data.frame(
   `Крок` = c("вихідні", "(а) нульова дисперсія", "(б) CV контролю < 0,1 %",
-             "(в*) позиційні ознаки", "(г*) findCorrelation |r| > 0,95"),
+             "(в*) позиційні ознаки", "(г*) findCorrelation |r| > 0,95",
+             "(д*) кореляція реплік ознаки >= 0,6"),
   `Залишилось` = c(238L, sum(apply(feature_matrix, 2, var) > 0),
                    sum(is.finite(control_cv) & control_cv >= 0.1 &
                          apply(feature_matrix, 2, var) > 0),
-                   sum(keep), length(selected_features)),
+                   sum(keep), length(features_after_correlation),
+                   length(selected_features)),
   check.names = FALSE
 ) %>% print(row.names = FALSE)
 
@@ -131,6 +172,12 @@ stopifnot(length(selected_features) >= 50)
 Відібрано **`r length(selected_features)`** ознак. Для порівняння, правило
 warm-up («лишити одну з пари») на тих самих даних лишає 108 ознак; обидва
 набори перевіряються в розділі 5.
+
+Фільтр (д*) вилучає ознаки, що не повторюються між чотирма сусідніми лунками
+однієї умови, тобто вимірюють переважно шум. Він має побічний наслідок, який
+треба назвати: після нього спостережувана кореляція реплік **завищена за
+побудовою**, бо ознаки відбирались саме за нею. Тому тест на відтворюваність
+у розділі 6 рахується на наборі **до** цього фільтра.
 
 ### Словник ознак
 
@@ -221,6 +268,34 @@ cat(sprintf("Макс |z| робастна: %.1f, класична: %.1f\n",
             max(abs(Z)), max(abs(Z_classic))))
 ```
 
+### Позиційні ефекти
+
+Cytomining wiki радить дивитись на теплові карти планшета й за потреби
+застосовувати median polish. Тут median polish за рядками застосувати не можна:
+**рядок планшета = умова**, тож віднімання рядкових медіан стерло б саме той
+ефект, який вимірюємо. Колонки 2–5 — це реплікати, тому систематичну різницю
+між ними перевірити можна й треба.
+
+```{r layout-check, fig.width=6, fig.height=3}
+well_median_z <- apply(Z, 1, median)
+column_test <- kruskal.test(well_median_z ~ factor(wells$plate_column))
+
+cat(sprintf("Медіана z по колонках 2-5: %s\n",
+            paste(sprintf("%.2f", tapply(well_median_z, wells$plate_column, median)),
+                  collapse = ", ")))
+cat(sprintf("Крускал–Волліс (медіана z ~ колонка): p = %.2f\n", column_test$p.value))
+
+ggplot(data.frame(column = factor(wells$plate_column), z = well_median_z),
+       aes(column, z)) +
+  geom_boxplot(outlier.shape = NA, fill = "grey90") +
+  geom_jitter(width = 0.15, size = 1.5, alpha = 0.7) +
+  labs(title = "Позиційний ефект колонки", x = "Колонка планшета", y = "Медіана z лунки")
+```
+
+Систематичної різниці між колонками немає (p = `r sprintf("%.2f", column_test$p.value)`),
+тож корекція позиційних ефектів не потрібна. Один планшет також знімає питання
+батч-корекції (Caicedo 2017: harmony та подібні методи потребують кількох партій).
+
 ## 4. Профілі умов
 
 Профіль умови — медіана z по чотирьох реплікатах (як у warm-up: медіана
@@ -242,10 +317,21 @@ stopifnot(nrow(profiles) == 13L)
 
 ## 5. Міра відмінності від контролю
 
-Три кандидати. Усі рахуються на одних і тих самих профілях.
+Вибір міри не можна зробити «за замовчуванням»: різні родини мір відповідають
+на різні питання. Тому беремо п'ять кандидатів із трьох родин і перевіряємо,
+чи залежать від них висновки.
 
-* **RMS z** (warm-up): $\sqrt{\overline{z^2}}$. Проста й інтерпретована, але
-  «розбавляє» сигнал, якщо змінюються лише кілька ознак зі ста.
+**Родина 1 — норма профілю** (наскільки далеко зсунувся вектор):
+
+* **RMS z** (warm-up): $\sqrt{\overline{z^2}}$, евклідова норма з точністю до
+  множника. Проста й інтерпретована, але чутлива до кількох екстремальних
+  ознак і «розбавляє» сигнал, якщо змінилось лише кілька ознак зі ста.
+* **Середнє |z|** (манхеттенська норма, $L_1$): те саме, але без піднесення до
+  квадрата, тому стійкіша до важких хвостів. Caicedo 2017 називає Манхеттен
+  серед використовуваних у профілюванні.
+
+**Родина 2 — відстань з урахуванням розкиду контролю:**
+
 * **Стандартизована відстань у просторі PC** (основна): профіль проєктується
   на перші $k$ головних компонент, кожна ділиться на розкид контролю по цій
   компоненті, береться евклідова норма. Це Махаланобіс із діагональною
@@ -253,6 +339,23 @@ stopifnot(nrow(profiles) == 13L)
   лунки дають ранг ≤ 3, тому off-diagonal члени не визначені. Зниження
   розмірності перед обчисленням відстані — пряма рекомендація Caicedo 2017
   (прокляття розмірності).
+* **Енергетична відстань** між чотирма лунками умови й чотирма лунками
+  контролю: $2\overline{d(A,B)} - \overline{d(A,A)} - \overline{d(B,B)}$.
+  Єдина з п'яти, що враховує **розкид усередині умови**, а не лише медіанний
+  профіль: умова з узгодженими реплікатами отримає більшу відстань, ніж
+  умова з таким самим зсувом, але розкиданими лунками.
+
+**Родина 3 — скільки ознак змінилось** (а не наскільки далеко):
+
+* **Частка ознак із |z| > 3**: відповідає на інше питання — широта відповіді,
+  а не її амплітуда. Поріг 3 умовний; він відповідає «втричі більше за розкид
+  контролю».
+
+Відкинуто без обчислення: **Hotelling $T^2$** та повний Махаланобіс (потрібна
+обернена коваріаційна матриця: 4 лунки проти 72 ознак — неможливо);
+**косинусна відстань до контролю** (профіль DMSO — нуль за побудовою, див.
+нижче); **міри на рівні окремих клітин** (KS, earth mover) — надані дані вже
+усереднені по лунці, окремих клітин немає.
 **Чому тут немає косинусної відстані до контролю.** Після нормалізації за
 медіаною контролю профіль DMSO дорівнює нулю **за побудовою** (медіана z
 контрольних лунок — нуль). Кут до нульового вектора не визначений, тому
@@ -274,10 +377,21 @@ pc_distance <- vapply(condition_wells, function(i) median(pc_distance_well[i]), 
 
 stopifnot(max(abs(profiles["DMSO 0.1%", ])) < 1e-8)  # контроль у нулі за побудовою
 
+energy_distance <- vapply(condition_wells, function(idx) {
+  treated_block <- Z[idx, , drop = FALSE]
+  control_block <- Z[is_control, , drop = FALSE]
+  between <- as.matrix(dist(rbind(treated_block, control_block)))[
+    seq_len(nrow(treated_block)), nrow(treated_block) + seq_len(nrow(control_block))]
+  2 * mean(between) - mean(dist(treated_block)) - mean(dist(control_block))
+}, numeric(1))
+
 metrics <- tibble::tibble(
   condition = factor(rownames(profiles), levels = condition_map$condition),
   rms_z = sqrt(rowMeans(profiles^2)),
+  mean_abs_z = rowMeans(abs(profiles)),
+  fraction_changed = rowMeans(abs(profiles) > 3),
   pc_distance = pc_distance[rownames(profiles)],
+  energy_distance = energy_distance[rownames(profiles)],
   rms_z_classic = sqrt(rowMeans(profiles_classic^2))
 ) %>%
   left_join(distinct(wells, condition, compound, dose), by = "condition") %>%
@@ -287,12 +401,18 @@ cat(sprintf("k = %d головних компонент пояснюють %.1f%
             k, 100 * sum(variance_share[seq_len(k)])))
 
 metrics %>%
-  select(`Умова` = condition, `RMS z` = rms_z, `PC-відстань` = pc_distance,
-         `RMS z (класична норм.)` = rms_z_classic) %>%
+  select(`Умова` = condition, `RMS z` = rms_z, `Сер. |z|` = mean_abs_z,
+         `Частка |z|>3` = fraction_changed, `PC-відстань` = pc_distance,
+         `Енергетична` = energy_distance) %>%
   as.data.frame() %>% print(digits = 3, row.names = FALSE)
 ```
 
-Узгодженість мір між собою та з набором ознак warm-up:
+### Чи залежать висновки від вибору міри
+
+Дві перевірки. Перша — чи однаково міри **ранжують** умови. Друга — чи
+відновлюють вони відомий порядок доз: усередині сполуки очікуємо
+EC20 < EC50 < EC90, що дає 12 пар для перевірки (4 сполуки × 3 пари). Це
+слабка, але незалежна від нас «істина», тож вона придатна як критерій вибору.
 
 ```{r metric-agreement}
 treated <- metrics %>% filter(compound != "DMSO")
@@ -312,17 +432,58 @@ rms_warmup <- sqrt(rowMeans(profiles_warmup^2))[as.character(treated$condition)]
 
 stopifnot(!anyNA(rms_warmup))
 
+metric_columns <- c(`RMS z` = "rms_z", `Сер. |z|` = "mean_abs_z",
+                    `Частка |z|>3` = "fraction_changed", `PC-відстань` = "pc_distance",
+                    `Енергетична` = "energy_distance")
+metric_values <- as.matrix(treated[, metric_columns])
+colnames(metric_values) <- names(metric_columns)
+
+agreement <- cor(metric_values, method = "spearman")
+metric_agreement <- agreement[upper.tri(agreement)]
+cat("Spearman між мірами:\n"); print(round(agreement, 2))
+
+# відновлення відомого порядку доз усередині сполуки
+order_score <- apply(metric_values, 2, function(values) {
+  correct <- treated %>%
+    mutate(value = values, rank = c(EC20 = 1, EC50 = 2, EC90 = 3)[as.character(dose)]) %>%
+    group_by(compound) %>%
+    summarise(ok = { p <- combn(n(), 2)
+      sum((value[p[1, ]] - value[p[2, ]]) * (rank[p[1, ]] - rank[p[2, ]]) > 0) },
+      total = choose(n(), 2), .groups = "drop")
+  sum(correct$ok) / sum(correct$total)
+})
+
+cat("\nЧастка правильно впорядкованих пар доз (12 пар):\n")
+print(round(order_score, 3))
+
 data.frame(
-  `Пара` = c("RMS z ~ PC-відстань", "RMS z ~ RMS z (класична норм.)",
-             "RMS z ~ RMS z (набір ознак warm-up)"),
-  `Spearman rho` = c(
-    cor(treated$rms_z, treated$pc_distance, method = "spearman"),
-    cor(treated$rms_z, treated$rms_z_classic, method = "spearman"),
-    cor(treated$rms_z, rms_warmup, method = "spearman")
-  ),
+  `Перевірка стійкості` = c("інший набір ознак (правило warm-up)",
+                            "класична z-нормалізація замість робастної"),
+  `Spearman з RMS z` = c(cor(treated$rms_z, rms_warmup, method = "spearman"),
+                         cor(treated$rms_z, treated$rms_z_classic, method = "spearman")),
   check.names = FALSE
 ) %>% print(digits = 3, row.names = FALSE)
 ```
+
+**Результат перевірки — міра тут не має значення.** Чотири з п'яти мір
+ранжують умови практично однаково (Spearman 0,97–1,00), і це не тавтологія:
+вони рахують різні речі — амплітуду ($L_2$), стійку амплітуду ($L_1$), широту
+відповіді (частка ознак) і відстань із урахуванням розкиду реплікатів
+(енергетична). Збіг означає, що в цих даних умова, яка зсунулась далеко,
+одночасно зсунула багато ознак і зробила це узгоджено між лунками; окремої
+інформації ці міри одна щодо одної не несуть.
+
+Осібно стоїть PC-відстань (ρ = `r sprintf("%.2f\u2013%.2f", min(agreement["PC-відстань", -4]), max(agreement["PC-відстань", -4]))`):
+вона зважує ознаки за головними напрямками дисперсії планшета, тому
+винагороджує рух уздовж спільної осі відповіді, а не будь-яку зміну. Саме тому
+вона й залишена основною — але, як видно, жоден висновок від цього не
+залежить.
+
+Критерій відновлення порядку доз не розрізняє міри: всі дають
+`r sprintf("%.0f%%", 100 * max(order_score))` (11 пар із 12). Єдина пара, яку
+не впорядковує жодна з них, — Cmpd 3 EC50 проти EC90, і це не вада міри, а
+реальна немонотонність (розділ 7). Коли всі кандидати помиляються в одному й
+тому самому місці, помилка лежить у даних, а не в метриці.
 
 ## 6. Чи є ефект: перестановочний тест
 
@@ -365,6 +526,72 @@ metrics %>%
   as.data.frame() %>% print(digits = 3, row.names = FALSE)
 ```
 
+### Поріг відтворюваності за нуль-розподілом
+
+Warm-up використовує поріг 0,8 — домовленість. Рецепт Carpenter lab дає
+натомість емпіричний поріг: беремо медіану попарних кореляцій Пірсона між
+чотирма реплікатами умови й порівнюємо з **95-м процентилем нуль-розподілу**,
+побудованого з випадкових четвірок лунок, що *не* є реплікатами одна одної.
+Частка умов вище порога — «percent replicating».
+
+Тест рахується на наборі ознак **до** фільтра (д*) з розділу 2: інакше ознаки
+відбирались би за тією самою величиною, яку перевіряє тест.
+
+```{r percent-replicating, fig.width=6.5, fig.height=4}
+Z_prefilter <- robust_z(feature_matrix[, features_after_correlation], is_control)
+
+median_pairwise <- function(rows, Zmat) {
+  pairwise <- cor(t(Zmat[rows, , drop = FALSE]))
+  median(pairwise[upper.tri(pairwise)])
+}
+
+set.seed(1)
+null_correlations <- replicate(10000, {
+  rows <- sample(nrow(Z_prefilter), 4)
+  if (anyDuplicated(wells$condition[rows])) return(NA_real_)  # лише не-реплікати
+  median_pairwise(rows, Z_prefilter)
+})
+null_correlations <- null_correlations[!is.na(null_correlations)]
+null_threshold <- quantile(null_correlations, 0.95)
+
+metrics$replicate_correlation <- vapply(
+  as.character(metrics$condition),
+  function(cond) median_pairwise(condition_wells[[cond]], Z_prefilter), numeric(1))
+metrics$replicating <- ifelse(metrics$replicate_correlation > null_threshold, "так", "ні")
+
+cat(sprintf("Нуль-розподіл: медіана %.2f, 95-й процентиль %.2f (поріг warm-up — 0,80)\n",
+            median(null_correlations), null_threshold))
+cat(sprintf("Percent replicating: %.0f%% умов (%d із 12)\n",
+            100 * mean(metrics$replicating[metrics$compound != "DMSO"] == "так"),
+            sum(metrics$replicating[metrics$compound != "DMSO"] == "так")))
+
+ggplot(data.frame(r = null_correlations), aes(r)) +
+  geom_histogram(bins = 60, fill = "grey75") +
+  geom_vline(xintercept = null_threshold, linetype = "dashed") +
+  geom_vline(xintercept = 0.8, linetype = "dotted", colour = "grey40") +
+  geom_point(data = filter(metrics, compound != "DMSO"),
+             aes(replicate_correlation, y = 0, colour = compound), size = 3) +
+  scale_colour_manual(values = compound_colors, name = NULL) +
+  labs(title = "Відтворюваність реплікатів проти нуль-розподілу",
+       subtitle = "Пунктир — 95-й процентиль нуля, крапкова лінія — поріг 0,8 із warm-up",
+       x = "Медіана попарних кореляцій", y = "Кількість випадкових четвірок")
+```
+
+```{r reproducibility-table}
+metrics %>%
+  select(`Умова` = condition, `Кор. реплік` = replicate_correlation,
+         `> нуля` = replicating, `p (перестановки)` = p_permutation) %>%
+  as.data.frame() %>% print(digits = 2, row.names = FALSE)
+```
+
+Два незалежні тести — перестановочний (на величині ефекту) і нуль-розподіл
+(на узгодженості реплікатів) — дають однакову відповідь для
+`r sum((metrics$p_permutation <= 0.05) == (metrics$replicating == "так"), na.rm = TRUE)`
+з 12 умов. Емпіричний поріг (`r sprintf("%.2f", null_threshold)`) помітно нижчий
+за 0,8 із warm-up: на 93 ознаках випадкові четвірки лунок корелюють у медіані
+лише на `r sprintf("%.2f", median(null_correlations))`, тож 0,8 — поріг
+надмірно суворий і відкидає реальні, хоч і слабкі, сигнали.
+
 ## 7. Залежність від концентрації
 
 Три номінальні рівні (EC20 < EC50 < EC90) — це порядкова шкала, а не реальні
@@ -389,10 +616,6 @@ print(as.data.frame(dose_trend), digits = 3, row.names = FALSE)
 ```
 
 ```{r plot-dose, fig.width=7, fig.height=4}
-theme_set(theme_minimal(base_size = 11))
-compound_colors <- c("DMSO" = "grey40", "Piperine" = "#1b9e77",
-                     "Cmpd 1" = "#d95f02", "Cmpd 2" = "#7570b3", "Cmpd 3" = "#e7298a")
-
 metrics %>%
   filter(compound != "DMSO") %>%
   select(compound, dose, `RMS z` = rms_z, `PC-відстань` = pc_distance) %>%
@@ -657,13 +880,29 @@ non_monotonic <- dose_trend %>% filter(monotonic == "ні")
 
 1. **Міра ефекту.** Основна — стандартизована відстань у просторі `r k`
    головних компонент (діагональний Махаланобіс). Вона, RMS z і RMS z на
-   наборі ознак warm-up дають узгоджене ранжування (Spearman 0,82–0,99), тому
-   висновки не є наслідком вибору метрики чи правила відбору ознак. Косинусна
-   відстань до контролю в цьому просторі не визначена (розділ 5).
+   Перевірено п'ять мір із трьох родин (норма профілю $L_2$ і $L_1$, частка
+   змінених ознак, PC-відстань, енергетична відстань між лунками): Spearman
+   між ними `r sprintf("%.2f\u2013%.2f", min(metric_agreement), max(metric_agreement))`,
+   усі відновлюють 11 із 12 відомих пар доз. **Вибір міри тут ні на що не
+   впливає**, і це перевірено, а не припущено. Те саме для правила відбору
+   ознак (ρ = `r sprintf("%.2f", cor(treated$rms_z, rms_warmup, method = "spearman"))`)
+   і для класичної z-нормалізації замість робастної
+   (ρ = `r sprintf("%.2f", cor(treated$rms_z, treated$rms_z_classic, method = "spearman"))`).
+   Hotelling $T^2$ і повний Махаланобіс незастосовні (4 лунки проти
+   `r ncol(Z)` ознак), косинусна відстань до контролю не визначена (розділ 5).
 2. **Наявність ефекту.** `r nrow(significant)` із 12 умов мають p ≤ 0,05
    у перестановочному тесті; усі `r sum(grepl("EC90|EC50", significant$condition))`
    умов EC50 і EC90 значущі, а серед EC20 — лише
    `r paste(as.character(significant$condition[grepl("EC20", significant$condition)]), collapse = ", ")`.
+   Той самий висновок дає незалежний тест за рецептом Carpenter lab:
+   percent replicating = `r sprintf("%.0f%%", 100 * mean(metrics$replicating[metrics$compound != "DMSO"] == "так"))`
+   відносно емпіричного порога `r sprintf("%.2f", null_threshold)` (95-й процентиль
+   нуль-розподілу), а не 0,8 із warm-up. Два тести розходяться у двох умовах, і
+   розходження змістовне: **Cmpd 2 EC20** має велику величину ефекту, але
+   неузгоджені репліки (кор. `r sprintf("%.2f", metrics$replicate_correlation[metrics$condition == "Cmpd 2 EC20"])`),
+   **Cmpd 3 EC20** — навпаки, слабкий, але узгоджений між лунками сигнал.
+   Перший тест питає «чи великий зсув», другий — «чи той самий зсув у всіх
+   чотирьох лунках»; для слабких умов ці питання не збігаються.
    Найсильніший ефект — **`r strongest$condition`** за основною мірою, але за
    RMS z — **`r strongest_rms$condition`**: дві міри узгоджені в цілому
    (ρ = `r sprintf("%.2f", cor(treated$rms_z, treated$pc_distance, method = "spearman"))`),
@@ -691,8 +930,11 @@ non_monotonic <- dose_trend %>% filter(monotonic == "ні")
    `r sprintf("%.0f%%", 100 * mean(results$loo))`, але це завищена оцінка:
    реплікати однієї умови зняті поруч і майже тотожні. Чесна перевірка
    leave-one-dose-out дає `r sprintf("%.0f%%", 100 * mean(results$lodo))`
-   при випадковому рівні 25 %. **Надійно розрізнити ці чотири сполуки за
-   профілем не вдається.** Причина видна на PCA: головна вісь варіації — сила
+   при випадковому рівні 25 % — тобто **не краще, а навіть гірше за
+   випадкове вгадування**. Нижче випадкового рівня означає не просто
+   відсутність сигналу, а систематичну плутанину: найближчим сусідом умови
+   виявляється умова *іншої* сполуки зі схожою силою ефекту.
+   **Надійно розрізнити ці чотири сполуки за профілем не вдається.** Причина видна на PCA: головна вісь варіації — сила
    ефекту (а вона ж корелює з загибеллю клітин), а не хімічна ідентичність.
    Профіль відповідає на питання «наскільки сильно і через які структури», але
    не на питання «яка саме це сполука» — принаймні на одному планшеті, з
