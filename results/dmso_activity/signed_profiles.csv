@@ -1,0 +1,1717 @@
+"condition","feature","signed_shift"
+"Piperine EC90","Nuclei Nuclei Count wv1",-6.02655541556852
+"Piperine EC90","Nuclei Major Axis wv1",-7.30289673288985
+"Piperine EC90","Nuclei Displacement wv1",3.25797980366474
+"Piperine EC90","Nuclei Minor Axis wv1",-12.5093212203656
+"Piperine EC90","Nuclei Elongation wv1",0.0545982052853578
+"Piperine EC90","Nuclei Form Factor wv1",-1.78910229324564
+"Piperine EC90","Nuclei Total Intensity-Bckg wv1",3.97034368625797
+"Piperine EC90","Nuclei Intensity wv1",16.0268193901631
+"Piperine EC90","Nuclei Max Intensity wv1",3.46985176462199
+"Piperine EC90","Nuclei Light Flux wv1",-4.86722178115318
+"Piperine EC90","Nuclei Total Intensity wv1",5.1327846287484
+"Piperine EC90","Nuclei Global Bckg Intensity wv1",-1.90786335245033
+"Piperine EC90","Nuclei Intensity/Global Bckg wv1",3.95501142751368
+"Piperine EC90","Nuclei Intensity CV wv1",10.1552369830882
+"Piperine EC90","Nuclei Kurtosis wv1",-1.45525768341212
+"Piperine EC90","Nuclei Skewness wv1",-0.571373116082838
+"Piperine EC90","Nuclei Intensity SD wv1",12.3861566639498
+"Piperine EC90","Nuclei Low Grey Level Run Emphasis wv1",-1.14039802571605
+"Piperine EC90","Nuclei High Grey Level Run Emphasis wv1",11.6037925867593
+"Piperine EC90","Nuclei Run Length Non uniformity wv1",-3.09713489047483
+"Piperine EC90","Nuclei Energy wv1",11.2395307174136
+"Piperine EC90","Nuclei Entropy wv1",-27.7134948144693
+"Piperine EC90","Nuclei Grey Level Non uniformity wv1",-20.8286334109791
+"Piperine EC90","Nuclei Global Bckg Intensity wv2",-5.05474210124467
+"Piperine EC90","Cells Intensity (Cell) wv2",7.09083664562235
+"Piperine EC90","Nuclei Intensity wv2",6.10904641367561
+"Piperine EC90","Cells Total Intensity (Cyto) wv2",2.12134669847169
+"Piperine EC90","Cells Max Intensity wv2",0
+"Piperine EC90","Cells Nuc/Cyto Intensity wv2",3.87496374535293
+"Piperine EC90","Cells Intensity (Cyto) wv2",6.14718265487167
+"Piperine EC90","Cells Intensity-Bckg(Cyto) wv2",8.67448395928798
+"Piperine EC90","Nuclei Intensity/Global Bckg wv2",5.16733864419003
+"Piperine EC90","Cells Bckg Intensity wv2",-4.21519561141486
+"Piperine EC90","Nuclei Total Intensity wv2",2.64598120739853
+"Piperine EC90","Cells Light Flux wv2",-2.68007196409165
+"Piperine EC90","Nuclei Max Intensity wv2",-10.0633370911623
+"Piperine EC90","Nuclei Intensity CV wv2",10.8843604316862
+"Piperine EC90","Cells Intensity CV (Cyto) wv2",4.20193747842425
+"Piperine EC90","Cells Kurtosis wv2",-2.06678437382789
+"Piperine EC90","Nuclei Skewness wv2",-0.796038246448262
+"Piperine EC90","Cells Intensity SD (Cell) wv2",6.64189695610377
+"Piperine EC90","Cells Skewness wv2",-0.995225882806339
+"Piperine EC90","Nuclei Kurtosis wv2",-3.92023832439363
+"Piperine EC90","Cells Energy wv2",-1.56945809004337
+"Piperine EC90","Cells High Grey Level Run Emphasis wv2",5.11063180805093
+"Piperine EC90","Nuclei Entropy wv2",1.12795031876925
+"Piperine EC90","Cells Grey Level Non uniformity wv2",-7.2716001697746
+"Piperine EC90","Cells Run Length Non uniformity wv2",2.8721935974489
+"Piperine EC90","Cells Entropy wv2",2.31360734035343
+"Piperine EC90","Cells Low Grey Level Run Emphasis wv2",-6.30151215055067
+"Piperine EC90","Nuclei Low Grey Level Run Emphasis wv2",-6.8290814538667
+"Piperine EC90","Nuclei Total Intensity wv3",4.88670899413287
+"Piperine EC90","Cells Max Intensity wv3",5.17371757113918
+"Piperine EC90","Nuclei Max Intensity wv3",2.76063659511693
+"Piperine EC90","Cells Cyto Intensity/Global Bckg wv3",7.8085761439854
+"Piperine EC90","Cells Bckg Intensity wv3",-1.7030707510791
+"Piperine EC90","Cells Intensity-Bckg(Cyto) wv3",15.9612030419003
+"Piperine EC90","Cells Total Intensity (Cell) wv3",4.29360475249899
+"Piperine EC90","Cells Nuc/Cyto Intensity wv3",2.75679807198488
+"Piperine EC90","Nuclei Global Bckg Intensity wv3",-3.28578865215362
+"Piperine EC90","Cells Intensity (Cyto) wv3",10.8591055890422
+"Piperine EC90","Cells Light Flux wv3",-4.32710303357431
+"Piperine EC90","Cells Intensity SD (Cyto) wv3",9.86742890348756
+"Piperine EC90","Nuclei Intensity CV wv3",14.4138045895908
+"Piperine EC90","Nuclei Skewness wv3",0.332906657559
+"Piperine EC90","Cells Intensity Spreading wv3",-3.64347817493823
+"Piperine EC90","Cells Skewness wv3",-2.25861137439811
+"Piperine EC90","Nuclei Kurtosis wv3",1.27716389450607
+"Piperine EC90","Cells Kurtosis wv3",-0.523339766137207
+"Piperine EC90","Nuclei Run Length Non uniformity wv3",4.51985113535088
+"Piperine EC90","Nuclei Low Grey Level Run Emphasis wv3",-9.69231781067718
+"Piperine EC90","Cells Entropy wv3",3.79917006321398
+"Piperine EC90","Cells Low Grey Level Run Emphasis wv3",-8.4645242492615
+"Piperine EC90","Nuclei High Grey Level Run Emphasis wv3",9.86196195665567
+"Piperine EC90","Cells Energy wv3",-3.94868703702259
+"Piperine EC90","Cells Grey Level Non uniformity wv3",-10.5872831769197
+"Piperine EC90","Nuclei Entropy wv3",-0.88138662502704
+"Piperine EC90","Cells Cyto Intensity/Global Bckg wv5",7.00029235221771
+"Piperine EC90","Nuclei Total Intensity-Bckg wv5",4.5646073873241
+"Piperine EC90","Cells Nuc/Cyto Intensity wv5",2.92390978869053
+"Piperine EC90","Cells Intensity (Cell) wv5",8.05130335503463
+"Piperine EC90","Cells Bckg Intensity wv5",-3.07852353745589
+"Piperine EC90","Cells Total Intensity (Cell) wv5",3.35863112410977
+"Piperine EC90","Cells Global Bckg Intensity wv5",-8.20730774751114
+"Piperine EC90","Nuclei Max Intensity wv5",0.200752189213292
+"Piperine EC90","Cells Intensity-Bckg(Cyto) wv5",8.55165435590022
+"Piperine EC90","Cells Intensity (Cyto) wv5",6.15745460713345
+"Piperine EC90","Nuclei Intensity/Global Bckg wv5",5.54617105309041
+"Piperine EC90","Cells Light Flux wv5",-3.24885549048771
+"Piperine EC90","Cells Max Intensity wv5",-1.29300783563413
+"Piperine EC90","Nuclei Skewness wv5",-1.3142118571418
+"Piperine EC90","Cells Kurtosis wv5",-3.3664499439402
+"Piperine EC90","Cells Intensity SD (Cyto) wv5",9.39736136142768
+"Piperine EC90","Cells Intensity Spreading wv5",-4.25989375295039
+"Piperine EC90","Nuclei Kurtosis wv5",0.442578593698858
+"Piperine EC90","Cells Skewness wv5",-2.45582119645793
+"Piperine EC90","Nuclei Intensity CV wv5",6.90192065422139
+"Piperine EC90","Cells Energy wv5",0.446592773226802
+"Piperine EC90","Nuclei Low Grey Level Run Emphasis wv5",-9.0948300451938
+"Piperine EC90","Cells Run Length Non uniformity wv5",4.08053888901172
+"Piperine EC90","Cells Grey Level Non uniformity wv5",-8.32748024527766
+"Piperine EC90","Nuclei High Grey Level Run Emphasis wv5",7.98509948286835
+"Piperine EC90","Cells Entropy wv5",0.324452861734105
+"Piperine EC90","Cells Low Grey Level Run Emphasis wv5",-2.54643317389389
+"Piperine EC90","Nuclei Entropy wv5",-4.3229717413387
+"Piperine EC90","Cells Cell Count wv3",-6.02655541556852
+"Piperine EC90","Cells Compactness wv3",4.48020273571172
+"Piperine EC90","Cells Form Factor wv3",7.07510306340023
+"Piperine EC90","Cells Chord Ratio wv3",-6.17049806591177
+"Piperine EC90","Cells Major Axis wv3",-4.12468402584187
+"Piperine EC90","Cells Elongation wv3",-4.48864508628839
+"Piperine EC90","Cells Area wv3",-7.1046258314754
+"Piperine EC90","Cells Nuc/Cell Area wv3",-0.933979884326161
+"Piperine EC90","Cells Cyto/Bckg Intensity wv4",20.914734174543
+"Piperine EC90","Cells Cyto Intensity/Global Bckg wv4",12.9819858080382
+"Piperine EC90","Organelles Total Intensity wv4",25.3060504755897
+"Piperine EC90","Cells Intensity (Cell) wv4",28.5966286965326
+"Piperine EC90","Cells Nuc/Cyto Intensity wv4",13.4491241228653
+"Piperine EC90","Cells Global Bckg Intensity wv4",10.6470328059379
+"Piperine EC90","Cells Light Flux wv4",2.05493919319872
+"Piperine EC90","Cells Max Intensity wv4",4.2285849555048
+"Piperine EC90","Organelles Organelle/Cyto Intensity wv4",1.32800714796964
+"Piperine EC90","Cells Kurtosis wv4",-3.18989123381141
+"Piperine EC90","Cells Intensity CV (Cell) wv4",1.28847517874513
+"Piperine EC90","Cells Intensity Spreading wv4",-8.53320963960746
+"Piperine EC90","Cells Skewness wv4",-12.0611158548433
+"Piperine EC90","Organelles Intensity CV wv4",-4.08818459459318
+"Piperine EC90","Organelles Intensity Spreading wv4",0.981680077861783
+"Piperine EC90","Cells Intensity SD (Cell) wv4",33.3343629135028
+"Piperine EC90","Cells Grey Level Non uniformity wv4",-14.4494064578611
+"Piperine EC90","Cells Energy wv4",-12.8022684293633
+"Piperine EC90","Cells Low Grey Level Run Emphasis wv4",-14.6451655648227
+"Piperine EC90","Cells Run Length Non uniformity wv4",27.1353940141403
+"Piperine EC90","Cells High Grey Level Run Emphasis wv4",36.2991330104882
+"Piperine EC90","Organelles Cells with Org wv4",-5.57641537665164
+"Piperine EC90","Organelles Org per Cell wv4",-6.24121841975496
+"Piperine EC90","Organelles Total Area wv4",-4.93743818474731
+"Piperine EC90","Organelles Compactness wv4",0.524152939166331
+"Piperine EC90","Organelles Form Factor wv4",-0.682038488412738
+"Piperine EC90","Organelles Chord Ratio wv4",-1.37972743919076
+"Piperine EC90","Organelles Elongation wv4",-0.462794056997566
+"Piperine EC90","Organelles Area wv4",-4.2034664687459
+"Piperine EC90","Organelles Spacing wv4",0.637074502723592
+"Piperine EC50","Nuclei Nuclei Count wv1",-2.43671115071039
+"Piperine EC50","Nuclei Major Axis wv1",-4.73734570059711
+"Piperine EC50","Nuclei Displacement wv1",-0.0520507842663837
+"Piperine EC50","Nuclei Minor Axis wv1",-8.3377559037299
+"Piperine EC50","Nuclei Elongation wv1",-0.64400385843925
+"Piperine EC50","Nuclei Form Factor wv1",-0.233283427456886
+"Piperine EC50","Nuclei Total Intensity-Bckg wv1",1.7931219612278
+"Piperine EC50","Nuclei Intensity wv1",7.97255751954088
+"Piperine EC50","Nuclei Max Intensity wv1",2.14135956802721
+"Piperine EC50","Nuclei Light Flux wv1",-4.07792822370702
+"Piperine EC50","Nuclei Total Intensity wv1",2.07140596527552
+"Piperine EC50","Nuclei Global Bckg Intensity wv1",-0.384112242104553
+"Piperine EC50","Nuclei Intensity/Global Bckg wv1",1.62538465785849
+"Piperine EC50","Nuclei Intensity CV wv1",2.85902439744317
+"Piperine EC50","Nuclei Kurtosis wv1",-0.313907748667453
+"Piperine EC50","Nuclei Skewness wv1",0.768663169629944
+"Piperine EC50","Nuclei Intensity SD wv1",5.35538001960061
+"Piperine EC50","Nuclei Low Grey Level Run Emphasis wv1",-1.3569518372428
+"Piperine EC50","Nuclei High Grey Level Run Emphasis wv1",5.30818259355401
+"Piperine EC50","Nuclei Run Length Non uniformity wv1",-2.26760267036381
+"Piperine EC50","Nuclei Energy wv1",6.72252641631404
+"Piperine EC50","Nuclei Entropy wv1",-16.0676339407721
+"Piperine EC50","Nuclei Grey Level Non uniformity wv1",-11.3041716811988
+"Piperine EC50","Nuclei Global Bckg Intensity wv2",-2.38237361875795
+"Piperine EC50","Cells Intensity (Cell) wv2",4.32668630100447
+"Piperine EC50","Nuclei Intensity wv2",3.49705256597521
+"Piperine EC50","Cells Total Intensity (Cyto) wv2",-0.0651674903723118
+"Piperine EC50","Cells Max Intensity wv2",0
+"Piperine EC50","Cells Nuc/Cyto Intensity wv2",1.85029470903936
+"Piperine EC50","Cells Intensity (Cyto) wv2",3.95383142216827
+"Piperine EC50","Cells Intensity-Bckg(Cyto) wv2",6.02450148914688
+"Piperine EC50","Nuclei Intensity/Global Bckg wv2",2.16905722730305
+"Piperine EC50","Cells Bckg Intensity wv2",-3.99321128501501
+"Piperine EC50","Nuclei Total Intensity wv2",1.72258071470421
+"Piperine EC50","Cells Light Flux wv2",-1.62320287172023
+"Piperine EC50","Nuclei Max Intensity wv2",-8.20989690918836
+"Piperine EC50","Nuclei Intensity CV wv2",1.77615766784506
+"Piperine EC50","Cells Intensity CV (Cyto) wv2",2.85411132812347
+"Piperine EC50","Cells Kurtosis wv2",-0.595532719346689
+"Piperine EC50","Nuclei Skewness wv2",0.384354710986086
+"Piperine EC50","Cells Intensity SD (Cell) wv2",3.89024729599492
+"Piperine EC50","Cells Skewness wv2",-3.35107729037805
+"Piperine EC50","Nuclei Kurtosis wv2",-1.40348719355076
+"Piperine EC50","Cells Energy wv2",2.27471346269569
+"Piperine EC50","Cells High Grey Level Run Emphasis wv2",2.73363883829057
+"Piperine EC50","Nuclei Entropy wv2",0.129728606149579
+"Piperine EC50","Cells Grey Level Non uniformity wv2",-7.23975912901225
+"Piperine EC50","Cells Run Length Non uniformity wv2",-0.481508229050448
+"Piperine EC50","Cells Entropy wv2",-0.341486764056637
+"Piperine EC50","Cells Low Grey Level Run Emphasis wv2",-3.88966288895356
+"Piperine EC50","Nuclei Low Grey Level Run Emphasis wv2",-4.72748151049901
+"Piperine EC50","Nuclei Total Intensity wv3",2.26914938297034
+"Piperine EC50","Cells Max Intensity wv3",3.31923744497283
+"Piperine EC50","Nuclei Max Intensity wv3",1.42571093057843
+"Piperine EC50","Cells Cyto Intensity/Global Bckg wv3",3.86724463928764
+"Piperine EC50","Cells Bckg Intensity wv3",-2.59546518569096
+"Piperine EC50","Cells Intensity-Bckg(Cyto) wv3",9.00255462714229
+"Piperine EC50","Cells Total Intensity (Cell) wv3",1.24895804184364
+"Piperine EC50","Cells Nuc/Cyto Intensity wv3",1.32677006659821
+"Piperine EC50","Nuclei Global Bckg Intensity wv3",-1.64760116094889
+"Piperine EC50","Cells Intensity (Cyto) wv3",5.41251964220336
+"Piperine EC50","Cells Light Flux wv3",-2.53132437077908
+"Piperine EC50","Cells Intensity SD (Cyto) wv3",4.84291481831492
+"Piperine EC50","Nuclei Intensity CV wv3",8.77157969541073
+"Piperine EC50","Nuclei Skewness wv3",-1.69569809836459
+"Piperine EC50","Cells Intensity Spreading wv3",-2.33198859327044
+"Piperine EC50","Cells Skewness wv3",-3.63987548079842
+"Piperine EC50","Nuclei Kurtosis wv3",-2.99439632376029
+"Piperine EC50","Cells Kurtosis wv3",-4.25726649643902
+"Piperine EC50","Nuclei Run Length Non uniformity wv3",2.22529975493291
+"Piperine EC50","Nuclei Low Grey Level Run Emphasis wv3",-5.98427040719395
+"Piperine EC50","Cells Entropy wv3",1.06732522205698
+"Piperine EC50","Cells Low Grey Level Run Emphasis wv3",-3.48562635834319
+"Piperine EC50","Nuclei High Grey Level Run Emphasis wv3",3.96951953289489
+"Piperine EC50","Cells Energy wv3",-1.54822056770876
+"Piperine EC50","Cells Grey Level Non uniformity wv3",-8.60360153907895
+"Piperine EC50","Nuclei Entropy wv3",0.400716009463206
+"Piperine EC50","Cells Cyto Intensity/Global Bckg wv5",3.39039758175719
+"Piperine EC50","Nuclei Total Intensity-Bckg wv5",3.47965510671764
+"Piperine EC50","Cells Nuc/Cyto Intensity wv5",1.23276740943519
+"Piperine EC50","Cells Intensity (Cell) wv5",5.17132346727721
+"Piperine EC50","Cells Bckg Intensity wv5",-3.22839261800192
+"Piperine EC50","Cells Total Intensity (Cell) wv5",1.44396951798608
+"Piperine EC50","Cells Global Bckg Intensity wv5",-5.31171647536383
+"Piperine EC50","Nuclei Max Intensity wv5",3.29056015139558
+"Piperine EC50","Cells Intensity-Bckg(Cyto) wv5",6.05085305604536
+"Piperine EC50","Cells Intensity (Cyto) wv5",4.18224448933175
+"Piperine EC50","Nuclei Intensity/Global Bckg wv5",2.25363560736873
+"Piperine EC50","Cells Light Flux wv5",-2.13941290146543
+"Piperine EC50","Cells Max Intensity wv5",0.273665876851247
+"Piperine EC50","Nuclei Skewness wv5",-1.0641303543195
+"Piperine EC50","Cells Kurtosis wv5",-0.714642166493044
+"Piperine EC50","Cells Intensity SD (Cyto) wv5",6.53917956021066
+"Piperine EC50","Cells Intensity Spreading wv5",-2.55419967067008
+"Piperine EC50","Nuclei Kurtosis wv5",0.85917533311037
+"Piperine EC50","Cells Skewness wv5",-3.35148302537827
+"Piperine EC50","Nuclei Intensity CV wv5",0.196615682808916
+"Piperine EC50","Cells Energy wv5",1.78557495706262
+"Piperine EC50","Nuclei Low Grey Level Run Emphasis wv5",-6.75088628304779
+"Piperine EC50","Cells Run Length Non uniformity wv5",0.683276193227805
+"Piperine EC50","Cells Grey Level Non uniformity wv5",-7.71624876428698
+"Piperine EC50","Nuclei High Grey Level Run Emphasis wv5",4.25166317160503
+"Piperine EC50","Cells Entropy wv5",-1.50760208760426
+"Piperine EC50","Cells Low Grey Level Run Emphasis wv5",-1.25213179328103
+"Piperine EC50","Nuclei Entropy wv5",-2.60574922857295
+"Piperine EC50","Cells Cell Count wv3",-2.43671115071039
+"Piperine EC50","Cells Compactness wv3",2.34511081222483
+"Piperine EC50","Cells Form Factor wv3",6.3308414092806
+"Piperine EC50","Cells Chord Ratio wv3",-2.72798295542273
+"Piperine EC50","Cells Major Axis wv3",-3.80473478094542
+"Piperine EC50","Cells Elongation wv3",-1.58418282479625
+"Piperine EC50","Cells Area wv3",-6.13353354698488
+"Piperine EC50","Cells Nuc/Cell Area wv3",2.25182889853143
+"Piperine EC50","Cells Cyto/Bckg Intensity wv4",6.92988439231277
+"Piperine EC50","Cells Cyto Intensity/Global Bckg wv4",3.88664220933733
+"Piperine EC50","Organelles Total Intensity wv4",4.17666335748102
+"Piperine EC50","Cells Intensity (Cell) wv4",5.7497458116169
+"Piperine EC50","Cells Nuc/Cyto Intensity wv4",4.31095160895337
+"Piperine EC50","Cells Global Bckg Intensity wv4",2.38062717094892
+"Piperine EC50","Cells Light Flux wv4",-1.31931571837953
+"Piperine EC50","Cells Max Intensity wv4",1.63518902402553
+"Piperine EC50","Organelles Organelle/Cyto Intensity wv4",4.78294166591094
+"Piperine EC50","Cells Kurtosis wv4",-1.87525176575299
+"Piperine EC50","Cells Intensity CV (Cell) wv4",2.20136646101583
+"Piperine EC50","Cells Intensity Spreading wv4",-3.66304688626252
+"Piperine EC50","Cells Skewness wv4",-2.69297862080807
+"Piperine EC50","Organelles Intensity CV wv4",1.62981973379601
+"Piperine EC50","Organelles Intensity Spreading wv4",-1.86943383301947
+"Piperine EC50","Cells Intensity SD (Cell) wv4",8.07767296681072
+"Piperine EC50","Cells Grey Level Non uniformity wv4",-6.53597261672022
+"Piperine EC50","Cells Energy wv4",-7.61220182276381
+"Piperine EC50","Cells Low Grey Level Run Emphasis wv4",-7.21188393164253
+"Piperine EC50","Cells Run Length Non uniformity wv4",7.31083968701794
+"Piperine EC50","Cells High Grey Level Run Emphasis wv4",4.39007165715983
+"Piperine EC50","Organelles Cells with Org wv4",-2.37451992667885
+"Piperine EC50","Organelles Org per Cell wv4",-7.89121072779383
+"Piperine EC50","Organelles Total Area wv4",-3.56186099815469
+"Piperine EC50","Organelles Compactness wv4",0.546355177166358
+"Piperine EC50","Organelles Form Factor wv4",-1.49123764913276
+"Piperine EC50","Organelles Chord Ratio wv4",0.886793430541207
+"Piperine EC50","Organelles Elongation wv4",0.584064474586973
+"Piperine EC50","Organelles Area wv4",0.321322069631197
+"Piperine EC50","Organelles Spacing wv4",2.69253021795267
+"Piperine EC20","Nuclei Nuclei Count wv1",-0.0182622891380864
+"Piperine EC20","Nuclei Major Axis wv1",-1.47101549516731
+"Piperine EC20","Nuclei Displacement wv1",-2.03804284584209
+"Piperine EC20","Nuclei Minor Axis wv1",-3.35082974989483
+"Piperine EC20","Nuclei Elongation wv1",-0.425197309234992
+"Piperine EC20","Nuclei Form Factor wv1",-0.223477516009459
+"Piperine EC20","Nuclei Total Intensity-Bckg wv1",-1.13051831373548
+"Piperine EC20","Nuclei Intensity wv1",1.68314301685571
+"Piperine EC20","Nuclei Max Intensity wv1",-0.378529283413308
+"Piperine EC20","Nuclei Light Flux wv1",-2.20293287695874
+"Piperine EC20","Nuclei Total Intensity wv1",0.000881090254536089
+"Piperine EC20","Nuclei Global Bckg Intensity wv1",1.70158872510986
+"Piperine EC20","Nuclei Intensity/Global Bckg wv1",0.140161166805567
+"Piperine EC20","Nuclei Intensity CV wv1",-1.24463941527283
+"Piperine EC20","Nuclei Kurtosis wv1",0.237053280070163
+"Piperine EC20","Nuclei Skewness wv1",0.80702918985725
+"Piperine EC20","Nuclei Intensity SD wv1",0.849398816208702
+"Piperine EC20","Nuclei Low Grey Level Run Emphasis wv1",-0.110228608269735
+"Piperine EC20","Nuclei High Grey Level Run Emphasis wv1",1.15911093621707
+"Piperine EC20","Nuclei Run Length Non uniformity wv1",-1.27153878991728
+"Piperine EC20","Nuclei Energy wv1",2.80043116253873
+"Piperine EC20","Nuclei Entropy wv1",-5.96989523992738
+"Piperine EC20","Nuclei Grey Level Non uniformity wv1",-2.51804257378276
+"Piperine EC20","Nuclei Global Bckg Intensity wv2",1.29300106835419
+"Piperine EC20","Cells Intensity (Cell) wv2",0.915807014198741
+"Piperine EC20","Nuclei Intensity wv2",0.204480590381585
+"Piperine EC20","Cells Total Intensity (Cyto) wv2",-1.38568968221971
+"Piperine EC20","Cells Max Intensity wv2",0
+"Piperine EC20","Cells Nuc/Cyto Intensity wv2",-1.37669766230316
+"Piperine EC20","Cells Intensity (Cyto) wv2",1.19569170997507
+"Piperine EC20","Cells Intensity-Bckg(Cyto) wv2",-0.540080585984715
+"Piperine EC20","Nuclei Intensity/Global Bckg wv2",0.188358001913129
+"Piperine EC20","Cells Bckg Intensity wv2",-0.328594923136763
+"Piperine EC20","Nuclei Total Intensity wv2",-0.599844247968255
+"Piperine EC20","Cells Light Flux wv2",-2.82907585638765
+"Piperine EC20","Nuclei Max Intensity wv2",0
+"Piperine EC20","Nuclei Intensity CV wv2",-1.1193835507683
+"Piperine EC20","Cells Intensity CV (Cyto) wv2",-1.98092228509219
+"Piperine EC20","Cells Kurtosis wv2",0.774142019301416
+"Piperine EC20","Nuclei Skewness wv2",-0.652573025466905
+"Piperine EC20","Cells Intensity SD (Cell) wv2",-0.386767014516964
+"Piperine EC20","Cells Skewness wv2",-0.73952852425891
+"Piperine EC20","Nuclei Kurtosis wv2",-0.995754311134399
+"Piperine EC20","Cells Energy wv2",4.95337257986952
+"Piperine EC20","Cells High Grey Level Run Emphasis wv2",0.390348678518261
+"Piperine EC20","Nuclei Entropy wv2",-1.69592205387325
+"Piperine EC20","Cells Grey Level Non uniformity wv2",-1.18892590798927
+"Piperine EC20","Cells Run Length Non uniformity wv2",-1.36580680063976
+"Piperine EC20","Cells Entropy wv2",-2.08799999066827
+"Piperine EC20","Cells Low Grey Level Run Emphasis wv2",-2.60630184790415
+"Piperine EC20","Nuclei Low Grey Level Run Emphasis wv2",-0.240921452530708
+"Piperine EC20","Nuclei Total Intensity wv3",-0.384976123360714
+"Piperine EC20","Cells Max Intensity wv3",1.13465733114709
+"Piperine EC20","Nuclei Max Intensity wv3",1.17925282413954
+"Piperine EC20","Cells Cyto Intensity/Global Bckg wv3",0.262826207678979
+"Piperine EC20","Cells Bckg Intensity wv3",-1.39396528974868
+"Piperine EC20","Cells Intensity-Bckg(Cyto) wv3",-0.0974968401510491
+"Piperine EC20","Cells Total Intensity (Cell) wv3",-0.648053193162707
+"Piperine EC20","Cells Nuc/Cyto Intensity wv3",-1.09941151749146
+"Piperine EC20","Nuclei Global Bckg Intensity wv3",1.57744012529387
+"Piperine EC20","Cells Intensity (Cyto) wv3",0.977167101279394
+"Piperine EC20","Cells Light Flux wv3",-2.73662538342376
+"Piperine EC20","Cells Intensity SD (Cyto) wv3",0.409636270311692
+"Piperine EC20","Nuclei Intensity CV wv3",2.67948789693
+"Piperine EC20","Nuclei Skewness wv3",-0.665426201879673
+"Piperine EC20","Cells Intensity Spreading wv3",1.7885898357284
+"Piperine EC20","Cells Skewness wv3",-0.834348273182666
+"Piperine EC20","Nuclei Kurtosis wv3",-1.23901612573703
+"Piperine EC20","Cells Kurtosis wv3",-1.42651289859309
+"Piperine EC20","Nuclei Run Length Non uniformity wv3",-0.0905188511635368
+"Piperine EC20","Nuclei Low Grey Level Run Emphasis wv3",-1.04759089608778
+"Piperine EC20","Cells Entropy wv3",-0.823766591742612
+"Piperine EC20","Cells Low Grey Level Run Emphasis wv3",-2.57044796152688
+"Piperine EC20","Nuclei High Grey Level Run Emphasis wv3",0.134580328783806
+"Piperine EC20","Cells Energy wv3",0.553388619048608
+"Piperine EC20","Cells Grey Level Non uniformity wv3",-2.80302916166042
+"Piperine EC20","Nuclei Entropy wv3",-0.258741330783488
+"Piperine EC20","Cells Cyto Intensity/Global Bckg wv5",0.316803798997101
+"Piperine EC20","Nuclei Total Intensity-Bckg wv5",-0.593176603740495
+"Piperine EC20","Cells Nuc/Cyto Intensity wv5",-1.34000762962168
+"Piperine EC20","Cells Intensity (Cell) wv5",1.46496944394048
+"Piperine EC20","Cells Bckg Intensity wv5",-0.0449264617567551
+"Piperine EC20","Cells Total Intensity (Cell) wv5",-0.839044891243448
+"Piperine EC20","Cells Global Bckg Intensity wv5",1.53695020632184
+"Piperine EC20","Nuclei Max Intensity wv5",1.1473200934361
+"Piperine EC20","Cells Intensity-Bckg(Cyto) wv5",-0.321721018296286
+"Piperine EC20","Cells Intensity (Cyto) wv5",1.54878173824449
+"Piperine EC20","Nuclei Intensity/Global Bckg wv5",0.276180537761345
+"Piperine EC20","Cells Light Flux wv5",-2.92207986769521
+"Piperine EC20","Cells Max Intensity wv5",-0.488973864731565
+"Piperine EC20","Nuclei Skewness wv5",0.311291398301669
+"Piperine EC20","Cells Kurtosis wv5",1.71533473296264
+"Piperine EC20","Cells Intensity SD (Cyto) wv5",0.383192146358331
+"Piperine EC20","Cells Intensity Spreading wv5",2.19552282661971
+"Piperine EC20","Nuclei Kurtosis wv5",0.186930875234412
+"Piperine EC20","Cells Skewness wv5",-0.423842192717936
+"Piperine EC20","Nuclei Intensity CV wv5",-1.45937686817156
+"Piperine EC20","Cells Energy wv5",1.26935548964406
+"Piperine EC20","Nuclei Low Grey Level Run Emphasis wv5",-1.88184174991862
+"Piperine EC20","Cells Run Length Non uniformity wv5",-0.926161490936697
+"Piperine EC20","Cells Grey Level Non uniformity wv5",-1.41957266291187
+"Piperine EC20","Nuclei High Grey Level Run Emphasis wv5",0.490583937122665
+"Piperine EC20","Cells Entropy wv5",-1.76127204403926
+"Piperine EC20","Cells Low Grey Level Run Emphasis wv5",-3.17829580644528
+"Piperine EC20","Nuclei Entropy wv5",-1.93522157434786
+"Piperine EC20","Cells Cell Count wv3",-0.0182622891380864
+"Piperine EC20","Cells Compactness wv3",-1.21668342553779
+"Piperine EC20","Cells Form Factor wv3",4.36158203637319
+"Piperine EC20","Cells Chord Ratio wv3",0.675236238830567
+"Piperine EC20","Cells Major Axis wv3",-3.00403238532503
+"Piperine EC20","Cells Elongation wv3",0.402495281562599
+"Piperine EC20","Cells Area wv3",-3.42506839498758
+"Piperine EC20","Cells Nuc/Cell Area wv3",3.12240031785669
+"Piperine EC20","Cells Cyto/Bckg Intensity wv4",-0.976864442825398
+"Piperine EC20","Cells Cyto Intensity/Global Bckg wv4",0.0995019982525638
+"Piperine EC20","Organelles Total Intensity wv4",1.0451698599751
+"Piperine EC20","Cells Intensity (Cell) wv4",1.40955660245923
+"Piperine EC20","Cells Nuc/Cyto Intensity wv4",-1.10168863516416
+"Piperine EC20","Cells Global Bckg Intensity wv4",2.97329845131468
+"Piperine EC20","Cells Light Flux wv4",-2.66117375354224
+"Piperine EC20","Cells Max Intensity wv4",-0.264567723717716
+"Piperine EC20","Organelles Organelle/Cyto Intensity wv4",0.552391899900422
+"Piperine EC20","Cells Kurtosis wv4",-0.788239610757415
+"Piperine EC20","Cells Intensity CV (Cell) wv4",-0.306681512244634
+"Piperine EC20","Cells Intensity Spreading wv4",2.14291596489773
+"Piperine EC20","Cells Skewness wv4",-0.631654632040097
+"Piperine EC20","Organelles Intensity CV wv4",0.128584365131481
+"Piperine EC20","Organelles Intensity Spreading wv4",0.222304930236201
+"Piperine EC20","Cells Intensity SD (Cell) wv4",1.64052829420994
+"Piperine EC20","Cells Grey Level Non uniformity wv4",-1.53726441251168
+"Piperine EC20","Cells Energy wv4",-2.63176329675453
+"Piperine EC20","Cells Low Grey Level Run Emphasis wv4",-3.21003186322727
+"Piperine EC20","Cells Run Length Non uniformity wv4",1.67025078243118
+"Piperine EC20","Cells High Grey Level Run Emphasis wv4",0.746012493905294
+"Piperine EC20","Organelles Cells with Org wv4",-0.0334776223298126
+"Piperine EC20","Organelles Org per Cell wv4",-2.08001994483025
+"Piperine EC20","Organelles Total Area wv4",-2.13387139220474
+"Piperine EC20","Organelles Compactness wv4",4.53136765126447
+"Piperine EC20","Organelles Form Factor wv4",-1.99789690016782
+"Piperine EC20","Organelles Chord Ratio wv4",-1.0364391341249
+"Piperine EC20","Organelles Elongation wv4",0.227139866686938
+"Piperine EC20","Organelles Area wv4",-2.76990729646799
+"Piperine EC20","Organelles Spacing wv4",-0.24781816679936
+"Cmpd 1 EC90","Nuclei Nuclei Count wv1",-10.1616594561209
+"Cmpd 1 EC90","Nuclei Major Axis wv1",-12.6641445971316
+"Cmpd 1 EC90","Nuclei Displacement wv1",3.02696727690852
+"Cmpd 1 EC90","Nuclei Minor Axis wv1",-15.4115544239171
+"Cmpd 1 EC90","Nuclei Elongation wv1",2.75667711331225
+"Cmpd 1 EC90","Nuclei Form Factor wv1",0.872155855529298
+"Cmpd 1 EC90","Nuclei Total Intensity-Bckg wv1",3.61407655451719
+"Cmpd 1 EC90","Nuclei Intensity wv1",11.9653171626062
+"Cmpd 1 EC90","Nuclei Max Intensity wv1",3.44862015417413
+"Cmpd 1 EC90","Nuclei Light Flux wv1",-6.17257246270819
+"Cmpd 1 EC90","Nuclei Total Intensity wv1",1.13356486857015
+"Cmpd 1 EC90","Nuclei Global Bckg Intensity wv1",-4.80229661858034
+"Cmpd 1 EC90","Nuclei Intensity/Global Bckg wv1",9.97603577810897
+"Cmpd 1 EC90","Nuclei Intensity CV wv1",24.1508157672188
+"Cmpd 1 EC90","Nuclei Kurtosis wv1",2.60982554966409
+"Cmpd 1 EC90","Nuclei Skewness wv1",8.56230175414208
+"Cmpd 1 EC90","Nuclei Intensity SD wv1",14.1625524410701
+"Cmpd 1 EC90","Nuclei Low Grey Level Run Emphasis wv1",1.77988225813498
+"Cmpd 1 EC90","Nuclei High Grey Level Run Emphasis wv1",9.03307145210297
+"Cmpd 1 EC90","Nuclei Run Length Non uniformity wv1",-3.60913535481541
+"Cmpd 1 EC90","Nuclei Energy wv1",13.6954609170683
+"Cmpd 1 EC90","Nuclei Entropy wv1",-34.1362968127223
+"Cmpd 1 EC90","Nuclei Grey Level Non uniformity wv1",-21.4322702268499
+"Cmpd 1 EC90","Nuclei Global Bckg Intensity wv2",-8.85396585566825
+"Cmpd 1 EC90","Cells Intensity (Cell) wv2",7.75345450777078
+"Cmpd 1 EC90","Nuclei Intensity wv2",6.02640174331014
+"Cmpd 1 EC90","Cells Total Intensity (Cyto) wv2",2.55769734808631
+"Cmpd 1 EC90","Cells Max Intensity wv2",-1.8164886983325
+"Cmpd 1 EC90","Cells Nuc/Cyto Intensity wv2",1.77950919346001
+"Cmpd 1 EC90","Cells Intensity (Cyto) wv2",7.00007073240631
+"Cmpd 1 EC90","Cells Intensity-Bckg(Cyto) wv2",12.0131460282272
+"Cmpd 1 EC90","Nuclei Intensity/Global Bckg wv2",10.722600028288
+"Cmpd 1 EC90","Cells Bckg Intensity wv2",-4.38711594587892
+"Cmpd 1 EC90","Nuclei Total Intensity wv2",1.82869922181511
+"Cmpd 1 EC90","Cells Light Flux wv2",-6.21274194456081
+"Cmpd 1 EC90","Nuclei Max Intensity wv2",-17.6155085246021
+"Cmpd 1 EC90","Nuclei Intensity CV wv2",7.89370543424806
+"Cmpd 1 EC90","Cells Intensity CV (Cyto) wv2",4.9148666353584
+"Cmpd 1 EC90","Cells Kurtosis wv2",-3.3257332405849
+"Cmpd 1 EC90","Nuclei Skewness wv2",-1.49248617520422
+"Cmpd 1 EC90","Cells Intensity SD (Cell) wv2",7.99762187751439
+"Cmpd 1 EC90","Cells Skewness wv2",-3.85778753551503
+"Cmpd 1 EC90","Nuclei Kurtosis wv2",-2.86524442822091
+"Cmpd 1 EC90","Cells Energy wv2",-1.71191688374812
+"Cmpd 1 EC90","Cells High Grey Level Run Emphasis wv2",5.28281823055548
+"Cmpd 1 EC90","Nuclei Entropy wv2",-0.0754955094815824
+"Cmpd 1 EC90","Cells Grey Level Non uniformity wv2",-11.5566615475808
+"Cmpd 1 EC90","Cells Run Length Non uniformity wv2",2.10423816552536
+"Cmpd 1 EC90","Cells Entropy wv2",2.76417703664974
+"Cmpd 1 EC90","Cells Low Grey Level Run Emphasis wv2",-5.08633620004582
+"Cmpd 1 EC90","Nuclei Low Grey Level Run Emphasis wv2",-7.0447978680002
+"Cmpd 1 EC90","Nuclei Total Intensity wv3",2.76359912833303
+"Cmpd 1 EC90","Cells Max Intensity wv3",2.44046722708146
+"Cmpd 1 EC90","Nuclei Max Intensity wv3",-0.824999159707993
+"Cmpd 1 EC90","Cells Cyto Intensity/Global Bckg wv3",12.5830637410557
+"Cmpd 1 EC90","Cells Bckg Intensity wv3",-3.77761643191283
+"Cmpd 1 EC90","Cells Intensity-Bckg(Cyto) wv3",12.2614028934064
+"Cmpd 1 EC90","Cells Total Intensity (Cell) wv3",0.830866200363455
+"Cmpd 1 EC90","Cells Nuc/Cyto Intensity wv3",7.81297030412618
+"Cmpd 1 EC90","Nuclei Global Bckg Intensity wv3",-9.2801455917317
+"Cmpd 1 EC90","Cells Intensity (Cyto) wv3",4.75853296842822
+"Cmpd 1 EC90","Cells Light Flux wv3",0.106265394433838
+"Cmpd 1 EC90","Cells Intensity SD (Cyto) wv3",7.19331664095274
+"Cmpd 1 EC90","Nuclei Intensity CV wv3",1.11766968551573
+"Cmpd 1 EC90","Nuclei Skewness wv3",-2.28255705572917
+"Cmpd 1 EC90","Cells Intensity Spreading wv3",-8.27734889967215
+"Cmpd 1 EC90","Cells Skewness wv3",-3.70273365344875
+"Cmpd 1 EC90","Nuclei Kurtosis wv3",-2.87634145306594
+"Cmpd 1 EC90","Cells Kurtosis wv3",-1.89909291194616
+"Cmpd 1 EC90","Nuclei Run Length Non uniformity wv3",1.44312629637433
+"Cmpd 1 EC90","Nuclei Low Grey Level Run Emphasis wv3",-8.89275550869714
+"Cmpd 1 EC90","Cells Entropy wv3",0.805870830336734
+"Cmpd 1 EC90","Cells Low Grey Level Run Emphasis wv3",-3.33224005192706
+"Cmpd 1 EC90","Nuclei High Grey Level Run Emphasis wv3",6.53513260177595
+"Cmpd 1 EC90","Cells Energy wv3",-0.763376339348402
+"Cmpd 1 EC90","Cells Grey Level Non uniformity wv3",-11.5665589986764
+"Cmpd 1 EC90","Nuclei Entropy wv3",-2.99700772361454
+"Cmpd 1 EC90","Cells Cyto Intensity/Global Bckg wv5",12.6356478556566
+"Cmpd 1 EC90","Nuclei Total Intensity-Bckg wv5",5.0487783324826
+"Cmpd 1 EC90","Cells Nuc/Cyto Intensity wv5",3.34030236375603
+"Cmpd 1 EC90","Cells Intensity (Cell) wv5",7.06789115580537
+"Cmpd 1 EC90","Cells Bckg Intensity wv5",-4.20720761584523
+"Cmpd 1 EC90","Cells Total Intensity (Cell) wv5",1.57105238596249
+"Cmpd 1 EC90","Cells Global Bckg Intensity wv5",-11.0957380541923
+"Cmpd 1 EC90","Nuclei Max Intensity wv5",-2.2442503496027
+"Cmpd 1 EC90","Cells Intensity-Bckg(Cyto) wv5",10.1049344168943
+"Cmpd 1 EC90","Cells Intensity (Cyto) wv5",4.87009582333726
+"Cmpd 1 EC90","Nuclei Intensity/Global Bckg wv5",12.8208471597438
+"Cmpd 1 EC90","Cells Light Flux wv5",-4.28163488998922
+"Cmpd 1 EC90","Cells Max Intensity wv5",-2.47763673460796
+"Cmpd 1 EC90","Nuclei Skewness wv5",-4.84557686231894
+"Cmpd 1 EC90","Cells Kurtosis wv5",-3.07860593811648
+"Cmpd 1 EC90","Cells Intensity SD (Cyto) wv5",10.8600055192491
+"Cmpd 1 EC90","Cells Intensity Spreading wv5",-6.92743365596565
+"Cmpd 1 EC90","Nuclei Kurtosis wv5",-0.345467156071171
+"Cmpd 1 EC90","Cells Skewness wv5",-5.62243181372896
+"Cmpd 1 EC90","Nuclei Intensity CV wv5",5.23650444224431
+"Cmpd 1 EC90","Cells Energy wv5",1.77218425315782
+"Cmpd 1 EC90","Nuclei Low Grey Level Run Emphasis wv5",-9.43551116142249
+"Cmpd 1 EC90","Cells Run Length Non uniformity wv5",4.0122269711622
+"Cmpd 1 EC90","Cells Grey Level Non uniformity wv5",-10.4450626089406
+"Cmpd 1 EC90","Nuclei High Grey Level Run Emphasis wv5",7.12300862709541
+"Cmpd 1 EC90","Cells Entropy wv5",-0.265863974612816
+"Cmpd 1 EC90","Cells Low Grey Level Run Emphasis wv5",-1.6414009159749
+"Cmpd 1 EC90","Nuclei Entropy wv5",-5.93333495533056
+"Cmpd 1 EC90","Cells Cell Count wv3",-10.1616594561209
+"Cmpd 1 EC90","Cells Compactness wv3",4.98480818793315
+"Cmpd 1 EC90","Cells Form Factor wv3",11.7563703687121
+"Cmpd 1 EC90","Cells Chord Ratio wv3",-5.22370863776852
+"Cmpd 1 EC90","Cells Major Axis wv3",-5.42864791638445
+"Cmpd 1 EC90","Cells Elongation wv3",-4.70148256021067
+"Cmpd 1 EC90","Cells Area wv3",-9.19835592439724
+"Cmpd 1 EC90","Cells Nuc/Cell Area wv3",-1.28327264717855
+"Cmpd 1 EC90","Cells Cyto/Bckg Intensity wv4",3.68328940313534
+"Cmpd 1 EC90","Cells Cyto Intensity/Global Bckg wv4",1.66895830986513
+"Cmpd 1 EC90","Organelles Total Intensity wv4",0.229683109448647
+"Cmpd 1 EC90","Cells Intensity (Cell) wv4",2.10053250900961
+"Cmpd 1 EC90","Cells Nuc/Cyto Intensity wv4",13.2836267566429
+"Cmpd 1 EC90","Cells Global Bckg Intensity wv4",-0.983606423107797
+"Cmpd 1 EC90","Cells Light Flux wv4",-0.202316334320966
+"Cmpd 1 EC90","Cells Max Intensity wv4",-0.991521041782156
+"Cmpd 1 EC90","Organelles Organelle/Cyto Intensity wv4",-6.03079842408831
+"Cmpd 1 EC90","Cells Kurtosis wv4",-7.12561800798869
+"Cmpd 1 EC90","Cells Intensity CV (Cell) wv4",-3.87995967810575
+"Cmpd 1 EC90","Cells Intensity Spreading wv4",-9.18480593568781
+"Cmpd 1 EC90","Cells Skewness wv4",-13.4780177537512
+"Cmpd 1 EC90","Organelles Intensity CV wv4",-6.21076484007421
+"Cmpd 1 EC90","Organelles Intensity Spreading wv4",2.33662633668202
+"Cmpd 1 EC90","Cells Intensity SD (Cell) wv4",0.678781674481098
+"Cmpd 1 EC90","Cells Grey Level Non uniformity wv4",-7.05981738218606
+"Cmpd 1 EC90","Cells Energy wv4",-0.494378745678717
+"Cmpd 1 EC90","Cells Low Grey Level Run Emphasis wv4",-5.78296694657199
+"Cmpd 1 EC90","Cells Run Length Non uniformity wv4",-5.55227249293647
+"Cmpd 1 EC90","Cells High Grey Level Run Emphasis wv4",0.69246874646068
+"Cmpd 1 EC90","Organelles Cells with Org wv4",-9.39764683972596
+"Cmpd 1 EC90","Organelles Org per Cell wv4",-10.1363191191696
+"Cmpd 1 EC90","Organelles Total Area wv4",-4.4749682530488
+"Cmpd 1 EC90","Organelles Compactness wv4",-6.3592648371533
+"Cmpd 1 EC90","Organelles Form Factor wv4",1.77852566016322
+"Cmpd 1 EC90","Organelles Chord Ratio wv4",0.624236387924887
+"Cmpd 1 EC90","Organelles Elongation wv4",0.0260490973669411
+"Cmpd 1 EC90","Organelles Area wv4",0.23785793693185
+"Cmpd 1 EC90","Organelles Spacing wv4",1.29350365004128
+"Cmpd 1 EC50","Nuclei Nuclei Count wv1",-2.85413490243808
+"Cmpd 1 EC50","Nuclei Major Axis wv1",-5.59476327606993
+"Cmpd 1 EC50","Nuclei Displacement wv1",0.935682519902369
+"Cmpd 1 EC50","Nuclei Minor Axis wv1",-5.79542286488035
+"Cmpd 1 EC50","Nuclei Elongation wv1",2.48364201998366
+"Cmpd 1 EC50","Nuclei Form Factor wv1",1.78452072025673
+"Cmpd 1 EC50","Nuclei Total Intensity-Bckg wv1",1.41100600628789
+"Cmpd 1 EC50","Nuclei Intensity wv1",4.20800977864271
+"Cmpd 1 EC50","Nuclei Max Intensity wv1",0.515018207720991
+"Cmpd 1 EC50","Nuclei Light Flux wv1",-0.784692430097339
+"Cmpd 1 EC50","Nuclei Total Intensity wv1",0.119497063148117
+"Cmpd 1 EC50","Nuclei Global Bckg Intensity wv1",-1.4906754060617
+"Cmpd 1 EC50","Nuclei Intensity/Global Bckg wv1",1.41633092248686
+"Cmpd 1 EC50","Nuclei Intensity CV wv1",3.07900238207933
+"Cmpd 1 EC50","Nuclei Kurtosis wv1",0.907754161617202
+"Cmpd 1 EC50","Nuclei Skewness wv1",1.77772379035453
+"Cmpd 1 EC50","Nuclei Intensity SD wv1",3.16105942735934
+"Cmpd 1 EC50","Nuclei Low Grey Level Run Emphasis wv1",0.441061344469587
+"Cmpd 1 EC50","Nuclei High Grey Level Run Emphasis wv1",2.58315697187154
+"Cmpd 1 EC50","Nuclei Run Length Non uniformity wv1",-2.89733900864406
+"Cmpd 1 EC50","Nuclei Energy wv1",5.74662338823516
+"Cmpd 1 EC50","Nuclei Entropy wv1",-11.706281858405
+"Cmpd 1 EC50","Nuclei Grey Level Non uniformity wv1",-9.05610831145817
+"Cmpd 1 EC50","Nuclei Global Bckg Intensity wv2",-2.60900124838333
+"Cmpd 1 EC50","Cells Intensity (Cell) wv2",1.87318725296185
+"Cmpd 1 EC50","Nuclei Intensity wv2",1.57873274023016
+"Cmpd 1 EC50","Cells Total Intensity (Cyto) wv2",-0.436096716137633
+"Cmpd 1 EC50","Cells Max Intensity wv2",0
+"Cmpd 1 EC50","Cells Nuc/Cyto Intensity wv2",0.987072993447406
+"Cmpd 1 EC50","Cells Intensity (Cyto) wv2",1.99917414627673
+"Cmpd 1 EC50","Cells Intensity-Bckg(Cyto) wv2",4.79241240047434
+"Cmpd 1 EC50","Nuclei Intensity/Global Bckg wv2",1.66859352755153
+"Cmpd 1 EC50","Cells Bckg Intensity wv2",-5.25040415859449
+"Cmpd 1 EC50","Nuclei Total Intensity wv2",0.121082578782688
+"Cmpd 1 EC50","Cells Light Flux wv2",-2.15798042870668
+"Cmpd 1 EC50","Nuclei Max Intensity wv2",0
+"Cmpd 1 EC50","Nuclei Intensity CV wv2",2.48901740544619
+"Cmpd 1 EC50","Cells Intensity CV (Cyto) wv2",2.98257355454365
+"Cmpd 1 EC50","Cells Kurtosis wv2",0.123279069072045
+"Cmpd 1 EC50","Nuclei Skewness wv2",2.72875531044565
+"Cmpd 1 EC50","Cells Intensity SD (Cell) wv2",2.82804107739943
+"Cmpd 1 EC50","Cells Skewness wv2",-2.66899556775312
+"Cmpd 1 EC50","Nuclei Kurtosis wv2",-0.190822936420717
+"Cmpd 1 EC50","Cells Energy wv2",-0.335116644919458
+"Cmpd 1 EC50","Cells High Grey Level Run Emphasis wv2",1.18643174797921
+"Cmpd 1 EC50","Nuclei Entropy wv2",-0.0531794358548732
+"Cmpd 1 EC50","Cells Grey Level Non uniformity wv2",-5.40371047928674
+"Cmpd 1 EC50","Cells Run Length Non uniformity wv2",0.149679683464525
+"Cmpd 1 EC50","Cells Entropy wv2",0.805815855239442
+"Cmpd 1 EC50","Cells Low Grey Level Run Emphasis wv2",-0.777469944947264
+"Cmpd 1 EC50","Nuclei Low Grey Level Run Emphasis wv2",-2.54011257265807
+"Cmpd 1 EC50","Nuclei Total Intensity wv3",1.63981538788541
+"Cmpd 1 EC50","Cells Max Intensity wv3",2.66913827675626
+"Cmpd 1 EC50","Nuclei Max Intensity wv3",0.0906897026019791
+"Cmpd 1 EC50","Cells Cyto Intensity/Global Bckg wv3",2.72325632804688
+"Cmpd 1 EC50","Cells Bckg Intensity wv3",-3.52409244734193
+"Cmpd 1 EC50","Cells Intensity-Bckg(Cyto) wv3",7.12086727729716
+"Cmpd 1 EC50","Cells Total Intensity (Cell) wv3",0.981985959851245
+"Cmpd 1 EC50","Cells Nuc/Cyto Intensity wv3",2.03738518497511
+"Cmpd 1 EC50","Nuclei Global Bckg Intensity wv3",-1.86770131324138
+"Cmpd 1 EC50","Cells Intensity (Cyto) wv3",3.55736184810756
+"Cmpd 1 EC50","Cells Light Flux wv3",-0.952728217343507
+"Cmpd 1 EC50","Cells Intensity SD (Cyto) wv3",4.24212991858483
+"Cmpd 1 EC50","Nuclei Intensity CV wv3",10.7340922776828
+"Cmpd 1 EC50","Nuclei Skewness wv3",1.55642839048763
+"Cmpd 1 EC50","Cells Intensity Spreading wv3",-3.57899610406783
+"Cmpd 1 EC50","Cells Skewness wv3",-1.27415617971479
+"Cmpd 1 EC50","Nuclei Kurtosis wv3",0.484582145622667
+"Cmpd 1 EC50","Cells Kurtosis wv3",-1.09986193096703
+"Cmpd 1 EC50","Nuclei Run Length Non uniformity wv3",3.26459243055517
+"Cmpd 1 EC50","Nuclei Low Grey Level Run Emphasis wv3",-5.63740802220488
+"Cmpd 1 EC50","Cells Entropy wv3",3.40198741232107
+"Cmpd 1 EC50","Cells Low Grey Level Run Emphasis wv3",-2.9013102713965
+"Cmpd 1 EC50","Nuclei High Grey Level Run Emphasis wv3",2.87655561808167
+"Cmpd 1 EC50","Cells Energy wv3",-3.99398212801413
+"Cmpd 1 EC50","Cells Grey Level Non uniformity wv3",-6.16995504012065
+"Cmpd 1 EC50","Nuclei Entropy wv3",1.22051990873921
+"Cmpd 1 EC50","Cells Cyto Intensity/Global Bckg wv5",2.39759710009099
+"Cmpd 1 EC50","Nuclei Total Intensity-Bckg wv5",2.21116910876669
+"Cmpd 1 EC50","Cells Nuc/Cyto Intensity wv5",0.924511741136571
+"Cmpd 1 EC50","Cells Intensity (Cell) wv5",1.53231361047774
+"Cmpd 1 EC50","Cells Bckg Intensity wv5",-4.48934265934014
+"Cmpd 1 EC50","Cells Total Intensity (Cell) wv5",-0.602996532087714
+"Cmpd 1 EC50","Cells Global Bckg Intensity wv5",-5.16930187222715
+"Cmpd 1 EC50","Nuclei Max Intensity wv5",-3.35882281424123
+"Cmpd 1 EC50","Cells Intensity-Bckg(Cyto) wv5",4.34512939090737
+"Cmpd 1 EC50","Cells Intensity (Cyto) wv5",1.24863576711594
+"Cmpd 1 EC50","Nuclei Intensity/Global Bckg wv5",1.8381776593342
+"Cmpd 1 EC50","Cells Light Flux wv5",-2.12508242754235
+"Cmpd 1 EC50","Cells Max Intensity wv5",-2.71360559001215
+"Cmpd 1 EC50","Nuclei Skewness wv5",-0.173985069960609
+"Cmpd 1 EC50","Cells Kurtosis wv5",-0.552819370883313
+"Cmpd 1 EC50","Cells Intensity SD (Cyto) wv5",4.05505913093234
+"Cmpd 1 EC50","Cells Intensity Spreading wv5",-2.28754741547215
+"Cmpd 1 EC50","Nuclei Kurtosis wv5",2.30702925934571
+"Cmpd 1 EC50","Cells Skewness wv5",-3.75913664238568
+"Cmpd 1 EC50","Nuclei Intensity CV wv5",-2.18086050638559
+"Cmpd 1 EC50","Cells Energy wv5",0.788637838478793
+"Cmpd 1 EC50","Nuclei Low Grey Level Run Emphasis wv5",-4.03657776636989
+"Cmpd 1 EC50","Cells Run Length Non uniformity wv5",-0.543514792766522
+"Cmpd 1 EC50","Cells Grey Level Non uniformity wv5",-5.8668840018243
+"Cmpd 1 EC50","Nuclei High Grey Level Run Emphasis wv5",1.00243144376108
+"Cmpd 1 EC50","Cells Entropy wv5",-0.279777727420728
+"Cmpd 1 EC50","Cells Low Grey Level Run Emphasis wv5",1.81832109435123
+"Cmpd 1 EC50","Nuclei Entropy wv5",-3.53138931873058
+"Cmpd 1 EC50","Cells Cell Count wv3",-2.85413490243808
+"Cmpd 1 EC50","Cells Compactness wv3",2.343377878506
+"Cmpd 1 EC50","Cells Form Factor wv3",2.96632252351462
+"Cmpd 1 EC50","Cells Chord Ratio wv3",-2.45586209301754
+"Cmpd 1 EC50","Cells Major Axis wv3",-1.94483765497229
+"Cmpd 1 EC50","Cells Elongation wv3",-1.33904783673567
+"Cmpd 1 EC50","Cells Area wv3",-3.72796527940894
+"Cmpd 1 EC50","Cells Nuc/Cell Area wv3",-0.56020456811685
+"Cmpd 1 EC50","Cells Cyto/Bckg Intensity wv4",6.6186054378655
+"Cmpd 1 EC50","Cells Cyto Intensity/Global Bckg wv4",3.07484484973298
+"Cmpd 1 EC50","Organelles Total Intensity wv4",8.68579098742177
+"Cmpd 1 EC50","Cells Intensity (Cell) wv4",7.3883633862016
+"Cmpd 1 EC50","Cells Nuc/Cyto Intensity wv4",4.40870682352185
+"Cmpd 1 EC50","Cells Global Bckg Intensity wv4",5.36520098889219
+"Cmpd 1 EC50","Cells Light Flux wv4",-0.560480773965293
+"Cmpd 1 EC50","Cells Max Intensity wv4",-0.00814615693432305
+"Cmpd 1 EC50","Organelles Organelle/Cyto Intensity wv4",5.42571761432092
+"Cmpd 1 EC50","Cells Kurtosis wv4",-3.68610031945645
+"Cmpd 1 EC50","Cells Intensity CV (Cell) wv4",2.26251255074891
+"Cmpd 1 EC50","Cells Intensity Spreading wv4",-4.87161893884945
+"Cmpd 1 EC50","Cells Skewness wv4",-3.60040869642604
+"Cmpd 1 EC50","Organelles Intensity CV wv4",3.05275149232659
+"Cmpd 1 EC50","Organelles Intensity Spreading wv4",-1.29637011561021
+"Cmpd 1 EC50","Cells Intensity SD (Cell) wv4",9.62824051194425
+"Cmpd 1 EC50","Cells Grey Level Non uniformity wv4",-4.48940471275887
+"Cmpd 1 EC50","Cells Energy wv4",-10.3345840078049
+"Cmpd 1 EC50","Cells Low Grey Level Run Emphasis wv4",-10.9314710477928
+"Cmpd 1 EC50","Cells Run Length Non uniformity wv4",12.5470631806192
+"Cmpd 1 EC50","Cells High Grey Level Run Emphasis wv4",5.81515215422129
+"Cmpd 1 EC50","Organelles Cells with Org wv4",-2.75712132473385
+"Cmpd 1 EC50","Organelles Org per Cell wv4",-9.96842784997179
+"Cmpd 1 EC50","Organelles Total Area wv4",-0.207925995211905
+"Cmpd 1 EC50","Organelles Compactness wv4",-2.33130744562607
+"Cmpd 1 EC50","Organelles Form Factor wv4",-0.638517223986403
+"Cmpd 1 EC50","Organelles Chord Ratio wv4",3.74152674378408
+"Cmpd 1 EC50","Organelles Elongation wv4",3.16472736580251
+"Cmpd 1 EC50","Organelles Area wv4",5.57029507874292
+"Cmpd 1 EC50","Organelles Spacing wv4",4.64546192316048
+"Cmpd 1 EC20","Nuclei Nuclei Count wv1",-1.02790598862944
+"Cmpd 1 EC20","Nuclei Major Axis wv1",1.26243117529645
+"Cmpd 1 EC20","Nuclei Displacement wv1",-1.83464779634631
+"Cmpd 1 EC20","Nuclei Minor Axis wv1",-0.646522995202064
+"Cmpd 1 EC20","Nuclei Elongation wv1",-1.82881526731784
+"Cmpd 1 EC20","Nuclei Form Factor wv1",-1.65413030649939
+"Cmpd 1 EC20","Nuclei Total Intensity-Bckg wv1",0.0672566374689891
+"Cmpd 1 EC20","Nuclei Intensity wv1",1.04468481143653
+"Cmpd 1 EC20","Nuclei Max Intensity wv1",0.376406122368522
+"Cmpd 1 EC20","Nuclei Light Flux wv1",0.0941377919986946
+"Cmpd 1 EC20","Nuclei Total Intensity wv1",1.00520596500916
+"Cmpd 1 EC20","Nuclei Global Bckg Intensity wv1",-0.707110456357741
+"Cmpd 1 EC20","Nuclei Intensity/Global Bckg wv1",0.252511152053868
+"Cmpd 1 EC20","Nuclei Intensity CV wv1",-1.76788472510364
+"Cmpd 1 EC20","Nuclei Kurtosis wv1",0.102949405265296
+"Cmpd 1 EC20","Nuclei Skewness wv1",-0.141910209871158
+"Cmpd 1 EC20","Nuclei Intensity SD wv1",0.494454702713191
+"Cmpd 1 EC20","Nuclei Low Grey Level Run Emphasis wv1",1.92590328239763
+"Cmpd 1 EC20","Nuclei High Grey Level Run Emphasis wv1",0.83080821996056
+"Cmpd 1 EC20","Nuclei Run Length Non uniformity wv1",0.484819449134678
+"Cmpd 1 EC20","Nuclei Energy wv1",2.66517307853727
+"Cmpd 1 EC20","Nuclei Entropy wv1",-1.29146801800268
+"Cmpd 1 EC20","Nuclei Grey Level Non uniformity wv1",-0.20863439130687
+"Cmpd 1 EC20","Nuclei Global Bckg Intensity wv2",-0.563978997812312
+"Cmpd 1 EC20","Cells Intensity (Cell) wv2",1.46225647442935
+"Cmpd 1 EC20","Nuclei Intensity wv2",0.577550404883904
+"Cmpd 1 EC20","Cells Total Intensity (Cyto) wv2",0.386999982819967
+"Cmpd 1 EC20","Cells Max Intensity wv2",0
+"Cmpd 1 EC20","Cells Nuc/Cyto Intensity wv2",-0.752169297851775
+"Cmpd 1 EC20","Cells Intensity (Cyto) wv2",1.82530428966104
+"Cmpd 1 EC20","Cells Intensity-Bckg(Cyto) wv2",0.31017695377298
+"Cmpd 1 EC20","Nuclei Intensity/Global Bckg wv2",0.281026066399969
+"Cmpd 1 EC20","Cells Bckg Intensity wv2",0.702364648000098
+"Cmpd 1 EC20","Nuclei Total Intensity wv2",0.705282893946241
+"Cmpd 1 EC20","Cells Light Flux wv2",-0.814016015867018
+"Cmpd 1 EC20","Nuclei Max Intensity wv2",0
+"Cmpd 1 EC20","Nuclei Intensity CV wv2",-0.434971868706259
+"Cmpd 1 EC20","Cells Intensity CV (Cyto) wv2",-0.884514141166136
+"Cmpd 1 EC20","Cells Kurtosis wv2",1.11650298252687
+"Cmpd 1 EC20","Nuclei Skewness wv2",1.31401170832953
+"Cmpd 1 EC20","Cells Intensity SD (Cell) wv2",0.812793420616408
+"Cmpd 1 EC20","Cells Skewness wv2",-0.212060774530299
+"Cmpd 1 EC20","Nuclei Kurtosis wv2",0.796990273986393
+"Cmpd 1 EC20","Cells Energy wv2",-0.0522352080211179
+"Cmpd 1 EC20","Cells High Grey Level Run Emphasis wv2",0.529565552169983
+"Cmpd 1 EC20","Nuclei Entropy wv2",0.340101001096486
+"Cmpd 1 EC20","Cells Grey Level Non uniformity wv2",-0.336832150473407
+"Cmpd 1 EC20","Cells Run Length Non uniformity wv2",0.588740126907049
+"Cmpd 1 EC20","Cells Entropy wv2",0.318965626813218
+"Cmpd 1 EC20","Cells Low Grey Level Run Emphasis wv2",-2.9521937439624
+"Cmpd 1 EC20","Nuclei Low Grey Level Run Emphasis wv2",-0.909672879033709
+"Cmpd 1 EC20","Nuclei Total Intensity wv3",0.81675546541133
+"Cmpd 1 EC20","Cells Max Intensity wv3",3.58213900760508
+"Cmpd 1 EC20","Nuclei Max Intensity wv3",1.48161554177143
+"Cmpd 1 EC20","Cells Cyto Intensity/Global Bckg wv3",0.72786192432263
+"Cmpd 1 EC20","Cells Bckg Intensity wv3",0.393630121256343
+"Cmpd 1 EC20","Cells Intensity-Bckg(Cyto) wv3",1.02884964684247
+"Cmpd 1 EC20","Cells Total Intensity (Cell) wv3",0.540190379494668
+"Cmpd 1 EC20","Cells Nuc/Cyto Intensity wv3",-0.140239927610078
+"Cmpd 1 EC20","Nuclei Global Bckg Intensity wv3",-0.295941963572518
+"Cmpd 1 EC20","Cells Intensity (Cyto) wv3",1.43601712965906
+"Cmpd 1 EC20","Cells Light Flux wv3",0.0962005284278281
+"Cmpd 1 EC20","Cells Intensity SD (Cyto) wv3",0.942570442233338
+"Cmpd 1 EC20","Nuclei Intensity CV wv3",0.125227020140598
+"Cmpd 1 EC20","Nuclei Skewness wv3",-1.96670096581018
+"Cmpd 1 EC20","Cells Intensity Spreading wv3",1.16887737375565
+"Cmpd 1 EC20","Cells Skewness wv3",-1.6584014080343
+"Cmpd 1 EC20","Nuclei Kurtosis wv3",-2.29260398030532
+"Cmpd 1 EC20","Cells Kurtosis wv3",-1.86346536394828
+"Cmpd 1 EC20","Nuclei Run Length Non uniformity wv3",1.2728148660369
+"Cmpd 1 EC20","Nuclei Low Grey Level Run Emphasis wv3",-2.21418225077956
+"Cmpd 1 EC20","Cells Entropy wv3",1.45177303140678
+"Cmpd 1 EC20","Cells Low Grey Level Run Emphasis wv3",-2.36888075493793
+"Cmpd 1 EC20","Nuclei High Grey Level Run Emphasis wv3",0.641405633938138
+"Cmpd 1 EC20","Cells Energy wv3",-1.75870249906535
+"Cmpd 1 EC20","Cells Grey Level Non uniformity wv3",-1.23669396521779
+"Cmpd 1 EC20","Nuclei Entropy wv3",1.52466812166608
+"Cmpd 1 EC20","Cells Cyto Intensity/Global Bckg wv5",0.703794796237149
+"Cmpd 1 EC20","Nuclei Total Intensity-Bckg wv5",0.271794112738128
+"Cmpd 1 EC20","Cells Nuc/Cyto Intensity wv5",-0.632510402765678
+"Cmpd 1 EC20","Cells Intensity (Cell) wv5",1.8127454564125
+"Cmpd 1 EC20","Cells Bckg Intensity wv5",0.106271754048616
+"Cmpd 1 EC20","Cells Total Intensity (Cell) wv5",0.605378865469658
+"Cmpd 1 EC20","Cells Global Bckg Intensity wv5",-2.20360586557568
+"Cmpd 1 EC20","Nuclei Max Intensity wv5",-1.42163913889183
+"Cmpd 1 EC20","Cells Intensity-Bckg(Cyto) wv5",0.358042909708408
+"Cmpd 1 EC20","Cells Intensity (Cyto) wv5",1.84840988683137
+"Cmpd 1 EC20","Nuclei Intensity/Global Bckg wv5",0.364702437070985
+"Cmpd 1 EC20","Cells Light Flux wv5",-1.06337885120389
+"Cmpd 1 EC20","Cells Max Intensity wv5",-2.0159207161535
+"Cmpd 1 EC20","Nuclei Skewness wv5",-0.0769576748496153
+"Cmpd 1 EC20","Cells Kurtosis wv5",0.145072793141977
+"Cmpd 1 EC20","Cells Intensity SD (Cyto) wv5",0.889871099023957
+"Cmpd 1 EC20","Cells Intensity Spreading wv5",1.47991157929851
+"Cmpd 1 EC20","Nuclei Kurtosis wv5",-0.69973536575197
+"Cmpd 1 EC20","Cells Skewness wv5",-0.19146518353826
+"Cmpd 1 EC20","Nuclei Intensity CV wv5",-0.378541015835104
+"Cmpd 1 EC20","Cells Energy wv5",-0.427160914300318
+"Cmpd 1 EC20","Nuclei Low Grey Level Run Emphasis wv5",-1.40196089485251
+"Cmpd 1 EC20","Cells Run Length Non uniformity wv5",0.671128990551004
+"Cmpd 1 EC20","Cells Grey Level Non uniformity wv5",-0.651835803228618
+"Cmpd 1 EC20","Nuclei High Grey Level Run Emphasis wv5",0.522489245946558
+"Cmpd 1 EC20","Cells Entropy wv5",0.804735589895169
+"Cmpd 1 EC20","Cells Low Grey Level Run Emphasis wv5",-2.07566386437521
+"Cmpd 1 EC20","Nuclei Entropy wv5",0.671084702988405
+"Cmpd 1 EC20","Cells Cell Count wv3",-1.02790598862944
+"Cmpd 1 EC20","Cells Compactness wv3",-0.261831294283315
+"Cmpd 1 EC20","Cells Form Factor wv3",1.92394367310157
+"Cmpd 1 EC20","Cells Chord Ratio wv3",-0.874281694115452
+"Cmpd 1 EC20","Cells Major Axis wv3",-0.257117118938178
+"Cmpd 1 EC20","Cells Elongation wv3",-0.454802757404122
+"Cmpd 1 EC20","Cells Area wv3",-0.375259070805322
+"Cmpd 1 EC20","Cells Nuc/Cell Area wv3",1.59122986134281
+"Cmpd 1 EC20","Cells Cyto/Bckg Intensity wv4",-0.340150189109084
+"Cmpd 1 EC20","Cells Cyto Intensity/Global Bckg wv4",0.960595168531118
+"Cmpd 1 EC20","Organelles Total Intensity wv4",2.04333143824499
+"Cmpd 1 EC20","Cells Intensity (Cell) wv4",1.61368981583978
+"Cmpd 1 EC20","Cells Nuc/Cyto Intensity wv4",-0.731697795922842
+"Cmpd 1 EC20","Cells Global Bckg Intensity wv4",0.625708759554115
+"Cmpd 1 EC20","Cells Light Flux wv4",-0.764524456238406
+"Cmpd 1 EC20","Cells Max Intensity wv4",-0.929452189319889
+"Cmpd 1 EC20","Organelles Organelle/Cyto Intensity wv4",0.620815437254005
+"Cmpd 1 EC20","Cells Kurtosis wv4",-1.38974696275431
+"Cmpd 1 EC20","Cells Intensity CV (Cell) wv4",0.261095188111283
+"Cmpd 1 EC20","Cells Intensity Spreading wv4",1.89657080458304
+"Cmpd 1 EC20","Cells Skewness wv4",-0.827215285658863
+"Cmpd 1 EC20","Organelles Intensity CV wv4",0.751829413371579
+"Cmpd 1 EC20","Organelles Intensity Spreading wv4",1.15706070043331
+"Cmpd 1 EC20","Cells Intensity SD (Cell) wv4",1.50130968209409
+"Cmpd 1 EC20","Cells Grey Level Non uniformity wv4",1.20556858025024
+"Cmpd 1 EC20","Cells Energy wv4",-3.39804056917154
+"Cmpd 1 EC20","Cells Low Grey Level Run Emphasis wv4",-3.05711904484669
+"Cmpd 1 EC20","Cells Run Length Non uniformity wv4",3.55875759395397
+"Cmpd 1 EC20","Cells High Grey Level Run Emphasis wv4",0.906069122802967
+"Cmpd 1 EC20","Organelles Cells with Org wv4",-0.925417131545534
+"Cmpd 1 EC20","Organelles Org per Cell wv4",-2.6719447083363
+"Cmpd 1 EC20","Organelles Total Area wv4",0.873296109931505
+"Cmpd 1 EC20","Organelles Compactness wv4",0.146789817256745
+"Cmpd 1 EC20","Organelles Form Factor wv4",-1.02358956101145
+"Cmpd 1 EC20","Organelles Chord Ratio wv4",0.788234411076073
+"Cmpd 1 EC20","Organelles Elongation wv4",1.30638055955654
+"Cmpd 1 EC20","Organelles Area wv4",2.21975292354654
+"Cmpd 1 EC20","Organelles Spacing wv4",2.15889706987845
+"Cmpd 2 EC90","Nuclei Nuclei Count wv1",-14.5263465601236
+"Cmpd 2 EC90","Nuclei Major Axis wv1",-4.84246801035849
+"Cmpd 2 EC90","Nuclei Displacement wv1",2.13831935857463
+"Cmpd 2 EC90","Nuclei Minor Axis wv1",-15.6018044953182
+"Cmpd 2 EC90","Nuclei Elongation wv1",-5.45096703260906
+"Cmpd 2 EC90","Nuclei Form Factor wv1",-10.4398779310006
+"Cmpd 2 EC90","Nuclei Total Intensity-Bckg wv1",14.3829499773244
+"Cmpd 2 EC90","Nuclei Intensity wv1",30.5474582987262
+"Cmpd 2 EC90","Nuclei Max Intensity wv1",4.07070634029648
+"Cmpd 2 EC90","Nuclei Light Flux wv1",-8.95238248713369
+"Cmpd 2 EC90","Nuclei Total Intensity wv1",12.2686938486383
+"Cmpd 2 EC90","Nuclei Global Bckg Intensity wv1",-5.31289232442196
+"Cmpd 2 EC90","Nuclei Intensity/Global Bckg wv1",32.5139628676955
+"Cmpd 2 EC90","Nuclei Intensity CV wv1",40.4102561373987
+"Cmpd 2 EC90","Nuclei Kurtosis wv1",-4.15363693631451
+"Cmpd 2 EC90","Nuclei Skewness wv1",3.32717999839834
+"Cmpd 2 EC90","Nuclei Intensity SD wv1",34.2818707226919
+"Cmpd 2 EC90","Nuclei Low Grey Level Run Emphasis wv1",5.24965446685455
+"Cmpd 2 EC90","Nuclei High Grey Level Run Emphasis wv1",27.5217631815879
+"Cmpd 2 EC90","Nuclei Run Length Non uniformity wv1",3.44999614804626
+"Cmpd 2 EC90","Nuclei Energy wv1",16.2047697230258
+"Cmpd 2 EC90","Nuclei Entropy wv1",-35.3156058230935
+"Cmpd 2 EC90","Nuclei Grey Level Non uniformity wv1",-32.7889663533137
+"Cmpd 2 EC90","Nuclei Global Bckg Intensity wv2",-12.349998811136
+"Cmpd 2 EC90","Cells Intensity (Cell) wv2",9.2885958977449
+"Cmpd 2 EC90","Nuclei Intensity wv2",12.0723279064886
+"Cmpd 2 EC90","Cells Total Intensity (Cyto) wv2",1.9895998982954
+"Cmpd 2 EC90","Cells Max Intensity wv2",-3.76174460295052
+"Cmpd 2 EC90","Cells Nuc/Cyto Intensity wv2",17.9540803814418
+"Cmpd 2 EC90","Cells Intensity (Cyto) wv2",4.63917991420528
+"Cmpd 2 EC90","Cells Intensity-Bckg(Cyto) wv2",13.3590420170184
+"Cmpd 2 EC90","Nuclei Intensity/Global Bckg wv2",34.8765160465369
+"Cmpd 2 EC90","Cells Bckg Intensity wv2",-4.93464777028941
+"Cmpd 2 EC90","Nuclei Total Intensity wv2",7.081552005225
+"Cmpd 2 EC90","Cells Light Flux wv2",8.82246023734382
+"Cmpd 2 EC90","Nuclei Max Intensity wv2",-19.8973627951639
+"Cmpd 2 EC90","Nuclei Intensity CV wv2",25.3765309173105
+"Cmpd 2 EC90","Cells Intensity CV (Cyto) wv2",20.688246284879
+"Cmpd 2 EC90","Cells Kurtosis wv2",-8.61630620204291
+"Cmpd 2 EC90","Nuclei Skewness wv2",-15.4091789917806
+"Cmpd 2 EC90","Cells Intensity SD (Cell) wv2",17.9463557353449
+"Cmpd 2 EC90","Cells Skewness wv2",1.62705734887162
+"Cmpd 2 EC90","Nuclei Kurtosis wv2",-7.6971026936846
+"Cmpd 2 EC90","Cells Energy wv2",3.61439558675703
+"Cmpd 2 EC90","Cells High Grey Level Run Emphasis wv2",9.58732207509337
+"Cmpd 2 EC90","Nuclei Entropy wv2",4.61932995715108
+"Cmpd 2 EC90","Cells Grey Level Non uniformity wv2",-20.7613338201198
+"Cmpd 2 EC90","Cells Run Length Non uniformity wv2",3.23007011788379
+"Cmpd 2 EC90","Cells Entropy wv2",3.99213568657881
+"Cmpd 2 EC90","Cells Low Grey Level Run Emphasis wv2",4.26750722405273
+"Cmpd 2 EC90","Nuclei Low Grey Level Run Emphasis wv2",-7.91640240291454
+"Cmpd 2 EC90","Nuclei Total Intensity wv3",12.0213331665798
+"Cmpd 2 EC90","Cells Max Intensity wv3",4.78020696111599
+"Cmpd 2 EC90","Nuclei Max Intensity wv3",2.88391343005535
+"Cmpd 2 EC90","Cells Cyto Intensity/Global Bckg wv3",23.3842719722795
+"Cmpd 2 EC90","Cells Bckg Intensity wv3",-2.40957663543239
+"Cmpd 2 EC90","Cells Intensity-Bckg(Cyto) wv3",22.1199588605
+"Cmpd 2 EC90","Cells Total Intensity (Cell) wv3",5.83640743669101
+"Cmpd 2 EC90","Cells Nuc/Cyto Intensity wv3",22.8432575143
+"Cmpd 2 EC90","Nuclei Global Bckg Intensity wv3",-12.1748875582871
+"Cmpd 2 EC90","Cells Intensity (Cyto) wv3",9.17098859431624
+"Cmpd 2 EC90","Cells Light Flux wv3",15.0766636190014
+"Cmpd 2 EC90","Cells Intensity SD (Cyto) wv3",18.8253137649513
+"Cmpd 2 EC90","Nuclei Intensity CV wv3",19.6584295597496
+"Cmpd 2 EC90","Nuclei Skewness wv3",-0.282946203859991
+"Cmpd 2 EC90","Cells Intensity Spreading wv3",-20.4385358832347
+"Cmpd 2 EC90","Cells Skewness wv3",-3.46488961829833
+"Cmpd 2 EC90","Nuclei Kurtosis wv3",2.16395254327676
+"Cmpd 2 EC90","Cells Kurtosis wv3",-0.431543827721821
+"Cmpd 2 EC90","Nuclei Run Length Non uniformity wv3",9.4927877800093
+"Cmpd 2 EC90","Nuclei Low Grey Level Run Emphasis wv3",-12.3741673272558
+"Cmpd 2 EC90","Cells Entropy wv3",3.71705146249769
+"Cmpd 2 EC90","Cells Low Grey Level Run Emphasis wv3",-0.25249549830795
+"Cmpd 2 EC90","Nuclei High Grey Level Run Emphasis wv3",23.1180275930334
+"Cmpd 2 EC90","Cells Energy wv3",-0.465495119969111
+"Cmpd 2 EC90","Cells Grey Level Non uniformity wv3",-18.870140183117
+"Cmpd 2 EC90","Nuclei Entropy wv3",0.245070532706305
+"Cmpd 2 EC90","Cells Cyto Intensity/Global Bckg wv5",22.5697859977372
+"Cmpd 2 EC90","Nuclei Total Intensity-Bckg wv5",14.2817138072292
+"Cmpd 2 EC90","Cells Nuc/Cyto Intensity wv5",19.2111958559137
+"Cmpd 2 EC90","Cells Intensity (Cell) wv5",13.4032014820341
+"Cmpd 2 EC90","Cells Bckg Intensity wv5",-3.53679883494755
+"Cmpd 2 EC90","Cells Total Intensity (Cell) wv5",8.5148315483325
+"Cmpd 2 EC90","Cells Global Bckg Intensity wv5",-12.5820867260333
+"Cmpd 2 EC90","Nuclei Max Intensity wv5",-1.05334362347124
+"Cmpd 2 EC90","Cells Intensity-Bckg(Cyto) wv5",14.8366940162427
+"Cmpd 2 EC90","Cells Intensity (Cyto) wv5",5.9072854291574
+"Cmpd 2 EC90","Nuclei Intensity/Global Bckg wv5",44.6657123149488
+"Cmpd 2 EC90","Cells Light Flux wv5",11.4664771950067
+"Cmpd 2 EC90","Cells Max Intensity wv5",-2.62117539319484
+"Cmpd 2 EC90","Nuclei Skewness wv5",-11.7653657308848
+"Cmpd 2 EC90","Cells Kurtosis wv5",-13.5981094010995
+"Cmpd 2 EC90","Cells Intensity SD (Cyto) wv5",26.905741055058
+"Cmpd 2 EC90","Cells Intensity Spreading wv5",-20.4161597723486
+"Cmpd 2 EC90","Nuclei Kurtosis wv5",-7.58226564038938
+"Cmpd 2 EC90","Cells Skewness wv5",-0.464173152216837
+"Cmpd 2 EC90","Nuclei Intensity CV wv5",27.9313097052653
+"Cmpd 2 EC90","Cells Energy wv5",8.12289178953275
+"Cmpd 2 EC90","Nuclei Low Grey Level Run Emphasis wv5",-13.071848283814
+"Cmpd 2 EC90","Cells Run Length Non uniformity wv5",10.9208480507378
+"Cmpd 2 EC90","Cells Grey Level Non uniformity wv5",-20.1965496508683
+"Cmpd 2 EC90","Nuclei High Grey Level Run Emphasis wv5",25.5208884015028
+"Cmpd 2 EC90","Cells Entropy wv5",1.80490612451911
+"Cmpd 2 EC90","Cells Low Grey Level Run Emphasis wv5",5.07099138944327
+"Cmpd 2 EC90","Nuclei Entropy wv5",0.239282865430279
+"Cmpd 2 EC90","Cells Cell Count wv3",-14.5263465601236
+"Cmpd 2 EC90","Cells Compactness wv3",3.92314030528553
+"Cmpd 2 EC90","Cells Form Factor wv3",11.9325310725179
+"Cmpd 2 EC90","Cells Chord Ratio wv3",-4.53371084292515
+"Cmpd 2 EC90","Cells Major Axis wv3",-3.7943453660481
+"Cmpd 2 EC90","Cells Elongation wv3",-5.14784550690628
+"Cmpd 2 EC90","Cells Area wv3",-6.91413430082776
+"Cmpd 2 EC90","Cells Nuc/Cell Area wv3",-5.79577041157059
+"Cmpd 2 EC90","Cells Cyto/Bckg Intensity wv4",9.79979341354314
+"Cmpd 2 EC90","Cells Cyto Intensity/Global Bckg wv4",3.11216950081667
+"Cmpd 2 EC90","Organelles Total Intensity wv4",-3.31884376688478
+"Cmpd 2 EC90","Cells Intensity (Cell) wv4",4.68392911435983
+"Cmpd 2 EC90","Cells Nuc/Cyto Intensity wv4",35.4668223146097
+"Cmpd 2 EC90","Cells Global Bckg Intensity wv4",-1.20183311564498
+"Cmpd 2 EC90","Cells Light Flux wv4",14.670343329654
+"Cmpd 2 EC90","Cells Max Intensity wv4",0.498800131687467
+"Cmpd 2 EC90","Organelles Organelle/Cyto Intensity wv4",-2.30246772272016
+"Cmpd 2 EC90","Cells Kurtosis wv4",-0.519345560924726
+"Cmpd 2 EC90","Cells Intensity CV (Cell) wv4",7.66369120655343
+"Cmpd 2 EC90","Cells Intensity Spreading wv4",-24.0382317816141
+"Cmpd 2 EC90","Cells Skewness wv4",-4.71408597460702
+"Cmpd 2 EC90","Organelles Intensity CV wv4",-3.43441950524927
+"Cmpd 2 EC90","Organelles Intensity Spreading wv4",-6.1957313266174
+"Cmpd 2 EC90","Cells Intensity SD (Cell) wv4",12.7889124083364
+"Cmpd 2 EC90","Cells Grey Level Non uniformity wv4",-16.5310570908809
+"Cmpd 2 EC90","Cells Energy wv4",-2.66632123788011
+"Cmpd 2 EC90","Cells Low Grey Level Run Emphasis wv4",-7.51471784792619
+"Cmpd 2 EC90","Cells Run Length Non uniformity wv4",0.156181326640937
+"Cmpd 2 EC90","Cells High Grey Level Run Emphasis wv4",4.94805691859338
+"Cmpd 2 EC90","Organelles Cells with Org wv4",-13.1327929882379
+"Cmpd 2 EC90","Organelles Org per Cell wv4",-10.6110166529092
+"Cmpd 2 EC90","Organelles Total Area wv4",-11.9159513669829
+"Cmpd 2 EC90","Organelles Compactness wv4",-12.6196594432506
+"Cmpd 2 EC90","Organelles Form Factor wv4",9.28328700745594
+"Cmpd 2 EC90","Organelles Chord Ratio wv4",1.21207428132278
+"Cmpd 2 EC90","Organelles Elongation wv4",-0.575182654967002
+"Cmpd 2 EC90","Organelles Area wv4",-11.1262151056357
+"Cmpd 2 EC90","Organelles Spacing wv4",1.49859878390826
+"Cmpd 2 EC50","Nuclei Nuclei Count wv1",-9.79119587646262
+"Cmpd 2 EC50","Nuclei Major Axis wv1",-8.14543581767244
+"Cmpd 2 EC50","Nuclei Displacement wv1",1.41650931135762
+"Cmpd 2 EC50","Nuclei Minor Axis wv1",-12.9450351778346
+"Cmpd 2 EC50","Nuclei Elongation wv1",0.334639062893411
+"Cmpd 2 EC50","Nuclei Form Factor wv1",-0.959906978070515
+"Cmpd 2 EC50","Nuclei Total Intensity-Bckg wv1",1.56338650385788
+"Cmpd 2 EC50","Nuclei Intensity wv1",7.9081574568659
+"Cmpd 2 EC50","Nuclei Max Intensity wv1",2.63271969553487
+"Cmpd 2 EC50","Nuclei Light Flux wv1",-5.8759683952945
+"Cmpd 2 EC50","Nuclei Total Intensity wv1",-0.481070092492711
+"Cmpd 2 EC50","Nuclei Global Bckg Intensity wv1",-4.07023611198416
+"Cmpd 2 EC50","Nuclei Intensity/Global Bckg wv1",8.41100040833393
+"Cmpd 2 EC50","Nuclei Intensity CV wv1",16.1087084495621
+"Cmpd 2 EC50","Nuclei Kurtosis wv1",3.37659176922038
+"Cmpd 2 EC50","Nuclei Skewness wv1",10.3305751581208
+"Cmpd 2 EC50","Nuclei Intensity SD wv1",8.98717769731255
+"Cmpd 2 EC50","Nuclei Low Grey Level Run Emphasis wv1",1.86759311822339
+"Cmpd 2 EC50","Nuclei High Grey Level Run Emphasis wv1",5.82161044568877
+"Cmpd 2 EC50","Nuclei Run Length Non uniformity wv1",-3.87755276534128
+"Cmpd 2 EC50","Nuclei Energy wv1",12.513759499164
+"Cmpd 2 EC50","Nuclei Entropy wv1",-29.9166603218268
+"Cmpd 2 EC50","Nuclei Grey Level Non uniformity wv1",-16.207784283203
+"Cmpd 2 EC50","Nuclei Global Bckg Intensity wv2",-8.45000462918805
+"Cmpd 2 EC50","Cells Intensity (Cell) wv2",6.50853185325422
+"Cmpd 2 EC50","Nuclei Intensity wv2",4.04808318682263
+"Cmpd 2 EC50","Cells Total Intensity (Cyto) wv2",3.07559900878821
+"Cmpd 2 EC50","Cells Max Intensity wv2",-0.583274556589247
+"Cmpd 2 EC50","Cells Nuc/Cyto Intensity wv2",-1.60359499381358
+"Cmpd 2 EC50","Cells Intensity (Cyto) wv2",7.06817320372698
+"Cmpd 2 EC50","Cells Intensity-Bckg(Cyto) wv2",9.75084384823907
+"Cmpd 2 EC50","Nuclei Intensity/Global Bckg wv2",8.42772071072947
+"Cmpd 2 EC50","Cells Bckg Intensity wv2",-3.3762788442144
+"Cmpd 2 EC50","Nuclei Total Intensity wv2",0.634782257163212
+"Cmpd 2 EC50","Cells Light Flux wv2",-8.42087871612231
+"Cmpd 2 EC50","Nuclei Max Intensity wv2",-12.3539793430286
+"Cmpd 2 EC50","Nuclei Intensity CV wv2",7.47138550515218
+"Cmpd 2 EC50","Cells Intensity CV (Cyto) wv2",0.802979699843942
+"Cmpd 2 EC50","Cells Kurtosis wv2",-4.98871638948596
+"Cmpd 2 EC50","Nuclei Skewness wv2",-0.00679313418466102
+"Cmpd 2 EC50","Cells Intensity SD (Cell) wv2",5.34944784971114
+"Cmpd 2 EC50","Cells Skewness wv2",-3.50672625517163
+"Cmpd 2 EC50","Nuclei Kurtosis wv2",-3.22948449691202
+"Cmpd 2 EC50","Cells Energy wv2",-2.10579806146557
+"Cmpd 2 EC50","Cells High Grey Level Run Emphasis wv2",4.07890288609033
+"Cmpd 2 EC50","Nuclei Entropy wv2",-0.322830167694134
+"Cmpd 2 EC50","Cells Grey Level Non uniformity wv2",-8.45178611025969
+"Cmpd 2 EC50","Cells Run Length Non uniformity wv2",1.19220317136503
+"Cmpd 2 EC50","Cells Entropy wv2",2.49296137576186
+"Cmpd 2 EC50","Cells Low Grey Level Run Emphasis wv2",-6.13083364155259
+"Cmpd 2 EC50","Nuclei Low Grey Level Run Emphasis wv2",-5.16548789997867
+"Cmpd 2 EC50","Nuclei Total Intensity wv3",2.84008387542349
+"Cmpd 2 EC50","Cells Max Intensity wv3",1.68346785036661
+"Cmpd 2 EC50","Nuclei Max Intensity wv3",-0.83684902601215
+"Cmpd 2 EC50","Cells Cyto Intensity/Global Bckg wv3",12.1648065122727
+"Cmpd 2 EC50","Cells Bckg Intensity wv3",-2.38737015419024
+"Cmpd 2 EC50","Cells Intensity-Bckg(Cyto) wv3",8.93122632957669
+"Cmpd 2 EC50","Cells Total Intensity (Cell) wv3",1.18035644585432
+"Cmpd 2 EC50","Cells Nuc/Cyto Intensity wv3",5.27938562966989
+"Cmpd 2 EC50","Nuclei Global Bckg Intensity wv3",-8.65822841876292
+"Cmpd 2 EC50","Cells Intensity (Cyto) wv3",5.37066205327768
+"Cmpd 2 EC50","Cells Light Flux wv3",-1.16043522062807
+"Cmpd 2 EC50","Cells Intensity SD (Cyto) wv3",5.82722133164584
+"Cmpd 2 EC50","Nuclei Intensity CV wv3",4.76187054460397
+"Cmpd 2 EC50","Nuclei Skewness wv3",-2.74401196907949
+"Cmpd 2 EC50","Cells Intensity Spreading wv3",-5.18164715777149
+"Cmpd 2 EC50","Cells Skewness wv3",-2.40723467937102
+"Cmpd 2 EC50","Nuclei Kurtosis wv3",-3.18394891018268
+"Cmpd 2 EC50","Cells Kurtosis wv3",-1.22493148620995
+"Cmpd 2 EC50","Nuclei Run Length Non uniformity wv3",3.95242322742193
+"Cmpd 2 EC50","Nuclei Low Grey Level Run Emphasis wv3",-8.64398139285526
+"Cmpd 2 EC50","Cells Entropy wv3",1.27766085947429
+"Cmpd 2 EC50","Cells Low Grey Level Run Emphasis wv3",-5.78037863449409
+"Cmpd 2 EC50","Nuclei High Grey Level Run Emphasis wv3",5.7618630385896
+"Cmpd 2 EC50","Cells Energy wv3",-1.72847376029993
+"Cmpd 2 EC50","Cells Grey Level Non uniformity wv3",-8.52935477889532
+"Cmpd 2 EC50","Nuclei Entropy wv3",-1.0977795630058
+"Cmpd 2 EC50","Cells Cyto Intensity/Global Bckg wv5",12.4782850036617
+"Cmpd 2 EC50","Nuclei Total Intensity-Bckg wv5",2.68591615248034
+"Cmpd 2 EC50","Cells Nuc/Cyto Intensity wv5",-0.00305486802143208
+"Cmpd 2 EC50","Cells Intensity (Cell) wv5",4.64305916393003
+"Cmpd 2 EC50","Cells Bckg Intensity wv5",-4.08118904211832
+"Cmpd 2 EC50","Cells Total Intensity (Cell) wv5",0.105910258652299
+"Cmpd 2 EC50","Cells Global Bckg Intensity wv5",-10.9497873238066
+"Cmpd 2 EC50","Nuclei Max Intensity wv5",-3.37277514904583
+"Cmpd 2 EC50","Cells Intensity-Bckg(Cyto) wv5",7.04703465360359
+"Cmpd 2 EC50","Cells Intensity (Cyto) wv5",4.05217426449756
+"Cmpd 2 EC50","Nuclei Intensity/Global Bckg wv5",10.1175706198989
+"Cmpd 2 EC50","Cells Light Flux wv5",-6.55052560840544
+"Cmpd 2 EC50","Cells Max Intensity wv5",-4.25671866409311
+"Cmpd 2 EC50","Nuclei Skewness wv5",-2.39068666447511
+"Cmpd 2 EC50","Cells Kurtosis wv5",-3.71083636172218
+"Cmpd 2 EC50","Cells Intensity SD (Cyto) wv5",5.98792541464014
+"Cmpd 2 EC50","Cells Intensity Spreading wv5",-1.11642834234814
+"Cmpd 2 EC50","Nuclei Kurtosis wv5",-1.93924233555736
+"Cmpd 2 EC50","Cells Skewness wv5",-4.42372233715044
+"Cmpd 2 EC50","Nuclei Intensity CV wv5",3.69792703274586
+"Cmpd 2 EC50","Cells Energy wv5",1.3368404174945
+"Cmpd 2 EC50","Nuclei Low Grey Level Run Emphasis wv5",-6.07153144488582
+"Cmpd 2 EC50","Cells Run Length Non uniformity wv5",-0.214742138392754
+"Cmpd 2 EC50","Cells Grey Level Non uniformity wv5",-8.57537025281234
+"Cmpd 2 EC50","Nuclei High Grey Level Run Emphasis wv5",3.37217752260457
+"Cmpd 2 EC50","Cells Entropy wv5",-1.14735766446233
+"Cmpd 2 EC50","Cells Low Grey Level Run Emphasis wv5",-2.0850962035527
+"Cmpd 2 EC50","Nuclei Entropy wv5",-6.19034005792962
+"Cmpd 2 EC50","Cells Cell Count wv3",-9.79119587646262
+"Cmpd 2 EC50","Cells Compactness wv3",0.66032522517074
+"Cmpd 2 EC50","Cells Form Factor wv3",8.99795864576566
+"Cmpd 2 EC50","Cells Chord Ratio wv3",-2.54718365289451
+"Cmpd 2 EC50","Cells Major Axis wv3",-5.66347468873033
+"Cmpd 2 EC50","Cells Elongation wv3",-2.18214471276482
+"Cmpd 2 EC50","Cells Area wv3",-7.78463986087443
+"Cmpd 2 EC50","Cells Nuc/Cell Area wv3",-1.58974590236766
+"Cmpd 2 EC50","Cells Cyto/Bckg Intensity wv4",-0.069999236463112
+"Cmpd 2 EC50","Cells Cyto Intensity/Global Bckg wv4",0.682974314875799
+"Cmpd 2 EC50","Organelles Total Intensity wv4",-0.259728667371605
+"Cmpd 2 EC50","Cells Intensity (Cell) wv4",0.658035644579246
+"Cmpd 2 EC50","Cells Nuc/Cyto Intensity wv4",6.83308028297857
+"Cmpd 2 EC50","Cells Global Bckg Intensity wv4",-1.25534595700763
+"Cmpd 2 EC50","Cells Light Flux wv4",-3.10188221214077
+"Cmpd 2 EC50","Cells Max Intensity wv4",-0.733701254032424
+"Cmpd 2 EC50","Organelles Organelle/Cyto Intensity wv4",-7.11879842394405
+"Cmpd 2 EC50","Cells Kurtosis wv4",-5.43666874503606
+"Cmpd 2 EC50","Cells Intensity CV (Cell) wv4",-5.76365956727155
+"Cmpd 2 EC50","Cells Intensity Spreading wv4",-3.11964507308078
+"Cmpd 2 EC50","Cells Skewness wv4",-10.2771989157415
+"Cmpd 2 EC50","Organelles Intensity CV wv4",-7.22785185607036
+"Cmpd 2 EC50","Organelles Intensity Spreading wv4",6.2094047903293
+"Cmpd 2 EC50","Cells Intensity SD (Cell) wv4",-2.28238304765994
+"Cmpd 2 EC50","Cells Grey Level Non uniformity wv4",-2.96209670435183
+"Cmpd 2 EC50","Cells Energy wv4",2.95774896969573
+"Cmpd 2 EC50","Cells Low Grey Level Run Emphasis wv4",-4.45285209196829
+"Cmpd 2 EC50","Cells Run Length Non uniformity wv4",-7.0728423430262
+"Cmpd 2 EC50","Cells High Grey Level Run Emphasis wv4",-0.192625064351151
+"Cmpd 2 EC50","Organelles Cells with Org wv4",-8.89787376351662
+"Cmpd 2 EC50","Organelles Org per Cell wv4",-8.11588762621195
+"Cmpd 2 EC50","Organelles Total Area wv4",-2.29240154668513
+"Cmpd 2 EC50","Organelles Compactness wv4",-6.92089202032199
+"Cmpd 2 EC50","Organelles Form Factor wv4",0.724011667267324
+"Cmpd 2 EC50","Organelles Chord Ratio wv4",2.80243746929644
+"Cmpd 2 EC50","Organelles Elongation wv4",1.81090466479678
+"Cmpd 2 EC50","Organelles Area wv4",2.98292842600633
+"Cmpd 2 EC50","Organelles Spacing wv4",1.52986039243241
+"Cmpd 2 EC20","Nuclei Nuclei Count wv1",-5.30389054538996
+"Cmpd 2 EC20","Nuclei Major Axis wv1",-0.362784088659442
+"Cmpd 2 EC20","Nuclei Displacement wv1",1.32084345698159
+"Cmpd 2 EC20","Nuclei Minor Axis wv1",-5.11095313272284
+"Cmpd 2 EC20","Nuclei Elongation wv1",-2.33939510413945
+"Cmpd 2 EC20","Nuclei Form Factor wv1",-3.88586284951153
+"Cmpd 2 EC20","Nuclei Total Intensity-Bckg wv1",2.68150637556146
+"Cmpd 2 EC20","Nuclei Intensity wv1",9.91275458869453
+"Cmpd 2 EC20","Nuclei Max Intensity wv1",3.00305964348971
+"Cmpd 2 EC20","Nuclei Light Flux wv1",-3.47651615016773
+"Cmpd 2 EC20","Nuclei Total Intensity wv1",5.21214333482955
+"Cmpd 2 EC20","Nuclei Global Bckg Intensity wv1",-1.15931800556425
+"Cmpd 2 EC20","Nuclei Intensity/Global Bckg wv1",2.61771004323927
+"Cmpd 2 EC20","Nuclei Intensity CV wv1",1.66815165953567
+"Cmpd 2 EC20","Nuclei Kurtosis wv1",-0.642997215286819
+"Cmpd 2 EC20","Nuclei Skewness wv1",0.977435661546963
+"Cmpd 2 EC20","Nuclei Intensity SD wv1",6.0281385542419
+"Cmpd 2 EC20","Nuclei Low Grey Level Run Emphasis wv1",2.53425897621694
+"Cmpd 2 EC20","Nuclei High Grey Level Run Emphasis wv1",6.86174352784868
+"Cmpd 2 EC20","Nuclei Run Length Non uniformity wv1",0.61751471383396
+"Cmpd 2 EC20","Nuclei Energy wv1",8.83404584060997
+"Cmpd 2 EC20","Nuclei Entropy wv1",-13.8608333309328
+"Cmpd 2 EC20","Nuclei Grey Level Non uniformity wv1",-11.1671330735322
+"Cmpd 2 EC20","Nuclei Global Bckg Intensity wv2",-3.18253507059691
+"Cmpd 2 EC20","Cells Intensity (Cell) wv2",7.33446721908785
+"Cmpd 2 EC20","Nuclei Intensity wv2",5.8186715077709
+"Cmpd 2 EC20","Cells Total Intensity (Cyto) wv2",5.08166556773646
+"Cmpd 2 EC20","Cells Max Intensity wv2",0
+"Cmpd 2 EC20","Cells Nuc/Cyto Intensity wv2",1.18556646566908
+"Cmpd 2 EC20","Cells Intensity (Cyto) wv2",7.09445379901411
+"Cmpd 2 EC20","Cells Intensity-Bckg(Cyto) wv2",7.94840285406517
+"Cmpd 2 EC20","Nuclei Intensity/Global Bckg wv2",2.89530851889474
+"Cmpd 2 EC20","Cells Bckg Intensity wv2",-3.1125856917819
+"Cmpd 2 EC20","Nuclei Total Intensity wv2",5.04898760971844
+"Cmpd 2 EC20","Cells Light Flux wv2",-1.47213280441241
+"Cmpd 2 EC20","Nuclei Max Intensity wv2",0
+"Cmpd 2 EC20","Nuclei Intensity CV wv2",7.38947671451797
+"Cmpd 2 EC20","Cells Intensity CV (Cyto) wv2",2.62365004241615
+"Cmpd 2 EC20","Cells Kurtosis wv2",-0.213556371034286
+"Cmpd 2 EC20","Nuclei Skewness wv2",2.83410930494267
+"Cmpd 2 EC20","Cells Intensity SD (Cell) wv2",6.99510706680389
+"Cmpd 2 EC20","Cells Skewness wv2",-0.0202668386205895
+"Cmpd 2 EC20","Nuclei Kurtosis wv2",-0.26899985245496
+"Cmpd 2 EC20","Cells Energy wv2",-0.17918848388705
+"Cmpd 2 EC20","Cells High Grey Level Run Emphasis wv2",5.80641861806104
+"Cmpd 2 EC20","Nuclei Entropy wv2",2.68116289775607
+"Cmpd 2 EC20","Cells Grey Level Non uniformity wv2",-7.22036583863174
+"Cmpd 2 EC20","Cells Run Length Non uniformity wv2",2.75560652040038
+"Cmpd 2 EC20","Cells Entropy wv2",2.31476522586029
+"Cmpd 2 EC20","Cells Low Grey Level Run Emphasis wv2",-4.77023895180427
+"Cmpd 2 EC20","Nuclei Low Grey Level Run Emphasis wv2",-5.98418702308757
+"Cmpd 2 EC20","Nuclei Total Intensity wv3",4.83210282927709
+"Cmpd 2 EC20","Cells Max Intensity wv3",4.55153591144119
+"Cmpd 2 EC20","Nuclei Max Intensity wv3",1.26984696330358
+"Cmpd 2 EC20","Cells Cyto Intensity/Global Bckg wv3",4.85286765899837
+"Cmpd 2 EC20","Cells Bckg Intensity wv3",-1.73922546005901
+"Cmpd 2 EC20","Cells Intensity-Bckg(Cyto) wv3",9.76151487301686
+"Cmpd 2 EC20","Cells Total Intensity (Cell) wv3",3.13495034192011
+"Cmpd 2 EC20","Cells Nuc/Cyto Intensity wv3",2.55090764042489
+"Cmpd 2 EC20","Nuclei Global Bckg Intensity wv3",-2.25450096265843
+"Cmpd 2 EC20","Cells Intensity (Cyto) wv3",7.295791349454
+"Cmpd 2 EC20","Cells Light Flux wv3",0.415427244956088
+"Cmpd 2 EC20","Cells Intensity SD (Cyto) wv3",5.89032511481116
+"Cmpd 2 EC20","Nuclei Intensity CV wv3",6.12913632161509
+"Cmpd 2 EC20","Nuclei Skewness wv3",-1.07994372151486
+"Cmpd 2 EC20","Cells Intensity Spreading wv3",-2.56612423084822
+"Cmpd 2 EC20","Cells Skewness wv3",-4.14603286354398
+"Cmpd 2 EC20","Nuclei Kurtosis wv3",-1.22328416464462
+"Cmpd 2 EC20","Cells Kurtosis wv3",-3.687694563544
+"Cmpd 2 EC20","Nuclei Run Length Non uniformity wv3",4.57049834750698
+"Cmpd 2 EC20","Nuclei Low Grey Level Run Emphasis wv3",-8.12651264940227
+"Cmpd 2 EC20","Cells Entropy wv3",4.16999997871006
+"Cmpd 2 EC20","Cells Low Grey Level Run Emphasis wv3",-5.22219848671926
+"Cmpd 2 EC20","Nuclei High Grey Level Run Emphasis wv3",6.23242833998381
+"Cmpd 2 EC20","Cells Energy wv3",-4.44254316254591
+"Cmpd 2 EC20","Cells Grey Level Non uniformity wv3",-8.27826235174393
+"Cmpd 2 EC20","Nuclei Entropy wv3",2.07648381354237
+"Cmpd 2 EC20","Cells Cyto Intensity/Global Bckg wv5",4.44139604145776
+"Cmpd 2 EC20","Nuclei Total Intensity-Bckg wv5",4.27634300355491
+"Cmpd 2 EC20","Cells Nuc/Cyto Intensity wv5",0.761283829548047
+"Cmpd 2 EC20","Cells Intensity (Cell) wv5",8.09395221069323
+"Cmpd 2 EC20","Cells Bckg Intensity wv5",-2.30269874131151
+"Cmpd 2 EC20","Cells Total Intensity (Cell) wv5",5.02670321870959
+"Cmpd 2 EC20","Cells Global Bckg Intensity wv5",-6.00373071717962
+"Cmpd 2 EC20","Nuclei Max Intensity wv5",0.755271016282057
+"Cmpd 2 EC20","Cells Intensity-Bckg(Cyto) wv5",6.73859631763835
+"Cmpd 2 EC20","Cells Intensity (Cyto) wv5",7.15007383617312
+"Cmpd 2 EC20","Nuclei Intensity/Global Bckg wv5",3.14763409661438
+"Cmpd 2 EC20","Cells Light Flux wv5",-2.03018695200966
+"Cmpd 2 EC20","Cells Max Intensity wv5",-0.748648347084192
+"Cmpd 2 EC20","Nuclei Skewness wv5",0.812315528446639
+"Cmpd 2 EC20","Cells Kurtosis wv5",-2.128810512408
+"Cmpd 2 EC20","Cells Intensity SD (Cyto) wv5",8.6673840308596
+"Cmpd 2 EC20","Cells Intensity Spreading wv5",0.00947162585200404
+"Cmpd 2 EC20","Nuclei Kurtosis wv5",2.90877756079714
+"Cmpd 2 EC20","Cells Skewness wv5",-0.365594100578716
+"Cmpd 2 EC20","Nuclei Intensity CV wv5",3.87791103858285
+"Cmpd 2 EC20","Cells Energy wv5",-0.247799536846788
+"Cmpd 2 EC20","Nuclei Low Grey Level Run Emphasis wv5",-7.76834667651333
+"Cmpd 2 EC20","Cells Run Length Non uniformity wv5",3.16473685163827
+"Cmpd 2 EC20","Cells Grey Level Non uniformity wv5",-8.22372282603345
+"Cmpd 2 EC20","Nuclei High Grey Level Run Emphasis wv5",7.28155110906225
+"Cmpd 2 EC20","Cells Entropy wv5",1.95157643782464
+"Cmpd 2 EC20","Cells Low Grey Level Run Emphasis wv5",-1.18310313018436
+"Cmpd 2 EC20","Nuclei Entropy wv5",-0.241168669248401
+"Cmpd 2 EC20","Cells Cell Count wv3",-5.30389054538996
+"Cmpd 2 EC20","Cells Compactness wv3",2.54488434765177
+"Cmpd 2 EC20","Cells Form Factor wv3",4.22645700086439
+"Cmpd 2 EC20","Cells Chord Ratio wv3",-2.56209281964586
+"Cmpd 2 EC20","Cells Major Axis wv3",-1.84733235595702
+"Cmpd 2 EC20","Cells Elongation wv3",-2.29425077228399
+"Cmpd 2 EC20","Cells Area wv3",-3.191113516351
+"Cmpd 2 EC20","Cells Nuc/Cell Area wv3",0.288078052980244
+"Cmpd 2 EC20","Cells Cyto/Bckg Intensity wv4",7.16346085822089
+"Cmpd 2 EC20","Cells Cyto Intensity/Global Bckg wv4",5.4756466542603
+"Cmpd 2 EC20","Organelles Total Intensity wv4",8.88908215648731
+"Cmpd 2 EC20","Cells Intensity (Cell) wv4",7.00954830410597
+"Cmpd 2 EC20","Cells Nuc/Cyto Intensity wv4",4.10478841707391
+"Cmpd 2 EC20","Cells Global Bckg Intensity wv4",2.30439343176644
+"Cmpd 2 EC20","Cells Light Flux wv4",0.543247371034267
+"Cmpd 2 EC20","Cells Max Intensity wv4",0.107602222192178
+"Cmpd 2 EC20","Organelles Organelle/Cyto Intensity wv4",5.60146052315138
+"Cmpd 2 EC20","Cells Kurtosis wv4",-2.45322161655584
+"Cmpd 2 EC20","Cells Intensity CV (Cell) wv4",3.33248482792314
+"Cmpd 2 EC20","Cells Intensity Spreading wv4",-2.19498702966816
+"Cmpd 2 EC20","Cells Skewness wv4",-2.88763952270395
+"Cmpd 2 EC20","Organelles Intensity CV wv4",3.21176985309743
+"Cmpd 2 EC20","Organelles Intensity Spreading wv4",-0.030421221467912
+"Cmpd 2 EC20","Cells Intensity SD (Cell) wv4",11.1299897990593
+"Cmpd 2 EC20","Cells Grey Level Non uniformity wv4",-4.0671807194747
+"Cmpd 2 EC20","Cells Energy wv4",-9.10798142060449
+"Cmpd 2 EC20","Cells Low Grey Level Run Emphasis wv4",-8.09038325311986
+"Cmpd 2 EC20","Cells Run Length Non uniformity wv4",13.7439229530093
+"Cmpd 2 EC20","Cells High Grey Level Run Emphasis wv4",6.06128692666442
+"Cmpd 2 EC20","Organelles Cells with Org wv4",-5.01207831452051
+"Cmpd 2 EC20","Organelles Org per Cell wv4",-10.0236882969025
+"Cmpd 2 EC20","Organelles Total Area wv4",-0.627861353925867
+"Cmpd 2 EC20","Organelles Compactness wv4",-2.32260056440616
+"Cmpd 2 EC20","Organelles Form Factor wv4",-1.67626813149018
+"Cmpd 2 EC20","Organelles Chord Ratio wv4",3.83039175862016
+"Cmpd 2 EC20","Organelles Elongation wv4",2.76456386457031
+"Cmpd 2 EC20","Organelles Area wv4",4.86964465995902
+"Cmpd 2 EC20","Organelles Spacing wv4",4.91401185609056
+"Cmpd 3 EC90","Nuclei Nuclei Count wv1",-10.9573734828518
+"Cmpd 3 EC90","Nuclei Major Axis wv1",3.97705114378282
+"Cmpd 3 EC90","Nuclei Displacement wv1",0.11014036778254
+"Cmpd 3 EC90","Nuclei Minor Axis wv1",-1.70846210952555
+"Cmpd 3 EC90","Nuclei Elongation wv1",-4.00055669656296
+"Cmpd 3 EC90","Nuclei Form Factor wv1",-7.44024293799485
+"Cmpd 3 EC90","Nuclei Total Intensity-Bckg wv1",2.60531595005508
+"Cmpd 3 EC90","Nuclei Intensity wv1",4.35189171702039
+"Cmpd 3 EC90","Nuclei Max Intensity wv1",1.71824390267339
+"Cmpd 3 EC90","Nuclei Light Flux wv1",-4.62933096880161
+"Cmpd 3 EC90","Nuclei Total Intensity wv1",3.66664075429242
+"Cmpd 3 EC90","Nuclei Global Bckg Intensity wv1",-3.91078689384651
+"Cmpd 3 EC90","Nuclei Intensity/Global Bckg wv1",8.459304934916
+"Cmpd 3 EC90","Nuclei Intensity CV wv1",8.93782716831725
+"Cmpd 3 EC90","Nuclei Kurtosis wv1",3.38824753979994
+"Cmpd 3 EC90","Nuclei Skewness wv1",9.7513990981813
+"Cmpd 3 EC90","Nuclei Intensity SD wv1",4.78547327035971
+"Cmpd 3 EC90","Nuclei Low Grey Level Run Emphasis wv1",6.92047506774055
+"Cmpd 3 EC90","Nuclei High Grey Level Run Emphasis wv1",3.41882263883342
+"Cmpd 3 EC90","Nuclei Run Length Non uniformity wv1",4.37257758731695
+"Cmpd 3 EC90","Nuclei Energy wv1",8.05990974416449
+"Cmpd 3 EC90","Nuclei Entropy wv1",-8.55800433227085
+"Cmpd 3 EC90","Nuclei Grey Level Non uniformity wv1",-5.4707579986289
+"Cmpd 3 EC90","Nuclei Global Bckg Intensity wv2",-7.55568395787469
+"Cmpd 3 EC90","Cells Intensity (Cell) wv2",7.71878714695262
+"Cmpd 3 EC90","Nuclei Intensity wv2",5.05938948024122
+"Cmpd 3 EC90","Cells Total Intensity (Cyto) wv2",6.79467576635334
+"Cmpd 3 EC90","Cells Max Intensity wv2",0
+"Cmpd 3 EC90","Cells Nuc/Cyto Intensity wv2",-0.652760268890995
+"Cmpd 3 EC90","Cells Intensity (Cyto) wv2",8.37220329723884
+"Cmpd 3 EC90","Cells Intensity-Bckg(Cyto) wv2",7.59342054993625
+"Cmpd 3 EC90","Nuclei Intensity/Global Bckg wv2",9.32070140690564
+"Cmpd 3 EC90","Cells Bckg Intensity wv2",-0.332826808834041
+"Cmpd 3 EC90","Nuclei Total Intensity wv2",5.3334484478334
+"Cmpd 3 EC90","Cells Light Flux wv2",-1.75650744512773
+"Cmpd 3 EC90","Nuclei Max Intensity wv2",-7.22509375426783
+"Cmpd 3 EC90","Nuclei Intensity CV wv2",8.59995596588082
+"Cmpd 3 EC90","Cells Intensity CV (Cyto) wv2",0.0175076309647703
+"Cmpd 3 EC90","Cells Kurtosis wv2",-5.1586431084707
+"Cmpd 3 EC90","Nuclei Skewness wv2",-0.411883219669365
+"Cmpd 3 EC90","Cells Intensity SD (Cell) wv2",6.15289971493214
+"Cmpd 3 EC90","Cells Skewness wv2",-0.654384934469944
+"Cmpd 3 EC90","Nuclei Kurtosis wv2",-2.94033737894145
+"Cmpd 3 EC90","Cells Energy wv2",-1.95899059258336
+"Cmpd 3 EC90","Cells High Grey Level Run Emphasis wv2",5.51244795969533
+"Cmpd 3 EC90","Nuclei Entropy wv2",5.3516216951716
+"Cmpd 3 EC90","Cells Grey Level Non uniformity wv2",-3.79246894639408
+"Cmpd 3 EC90","Cells Run Length Non uniformity wv2",4.58382744148384
+"Cmpd 3 EC90","Cells Entropy wv2",3.99087537212536
+"Cmpd 3 EC90","Cells Low Grey Level Run Emphasis wv2",-8.06075918903096
+"Cmpd 3 EC90","Nuclei Low Grey Level Run Emphasis wv2",-4.94682694824979
+"Cmpd 3 EC90","Nuclei Total Intensity wv3",6.80834848762704
+"Cmpd 3 EC90","Cells Max Intensity wv3",4.75355205348518
+"Cmpd 3 EC90","Nuclei Max Intensity wv3",1.31074811474051
+"Cmpd 3 EC90","Cells Cyto Intensity/Global Bckg wv3",12.2382616439897
+"Cmpd 3 EC90","Cells Bckg Intensity wv3",0.362290444117011
+"Cmpd 3 EC90","Cells Intensity-Bckg(Cyto) wv3",8.9679223448986
+"Cmpd 3 EC90","Cells Total Intensity (Cell) wv3",4.68576515707354
+"Cmpd 3 EC90","Cells Nuc/Cyto Intensity wv3",3.17907354044776
+"Cmpd 3 EC90","Nuclei Global Bckg Intensity wv3",-7.31434137944402
+"Cmpd 3 EC90","Cells Intensity (Cyto) wv3",8.02052636838787
+"Cmpd 3 EC90","Cells Light Flux wv3",3.5313231999841
+"Cmpd 3 EC90","Cells Intensity SD (Cyto) wv3",7.34847718622947
+"Cmpd 3 EC90","Nuclei Intensity CV wv3",10.7080936597125
+"Cmpd 3 EC90","Nuclei Skewness wv3",-3.30422358373254
+"Cmpd 3 EC90","Cells Intensity Spreading wv3",-1.62872361109426
+"Cmpd 3 EC90","Cells Skewness wv3",-4.69197513957969
+"Cmpd 3 EC90","Nuclei Kurtosis wv3",-3.42535437562667
+"Cmpd 3 EC90","Cells Kurtosis wv3",-4.97403469068108
+"Cmpd 3 EC90","Nuclei Run Length Non uniformity wv3",8.46032393730265
+"Cmpd 3 EC90","Nuclei Low Grey Level Run Emphasis wv3",-7.30520724006797
+"Cmpd 3 EC90","Cells Entropy wv3",5.28233572767351
+"Cmpd 3 EC90","Cells Low Grey Level Run Emphasis wv3",-6.45719184013731
+"Cmpd 3 EC90","Nuclei High Grey Level Run Emphasis wv3",7.55748550166431
+"Cmpd 3 EC90","Cells Energy wv3",-4.45993180376896
+"Cmpd 3 EC90","Cells Grey Level Non uniformity wv3",-7.02986709050411
+"Cmpd 3 EC90","Nuclei Entropy wv3",4.55725762881796
+"Cmpd 3 EC90","Cells Cyto Intensity/Global Bckg wv5",12.3369014023724
+"Cmpd 3 EC90","Nuclei Total Intensity-Bckg wv5",4.94190652862741
+"Cmpd 3 EC90","Cells Nuc/Cyto Intensity wv5",-0.301631671931779
+"Cmpd 3 EC90","Cells Intensity (Cell) wv5",7.76018359234977
+"Cmpd 3 EC90","Cells Bckg Intensity wv5",-1.27906454839341
+"Cmpd 3 EC90","Cells Total Intensity (Cell) wv5",7.13159119221782
+"Cmpd 3 EC90","Cells Global Bckg Intensity wv5",-9.88744587067759
+"Cmpd 3 EC90","Nuclei Max Intensity wv5",1.10142728969866
+"Cmpd 3 EC90","Cells Intensity-Bckg(Cyto) wv5",6.58470041679557
+"Cmpd 3 EC90","Cells Intensity (Cyto) wv5",6.75507890340924
+"Cmpd 3 EC90","Nuclei Intensity/Global Bckg wv5",10.5455134900719
+"Cmpd 3 EC90","Cells Light Flux wv5",-1.45239497705961
+"Cmpd 3 EC90","Cells Max Intensity wv5",-1.44379592142237
+"Cmpd 3 EC90","Nuclei Skewness wv5",1.83332124404383
+"Cmpd 3 EC90","Cells Kurtosis wv5",-4.56236734175287
+"Cmpd 3 EC90","Cells Intensity SD (Cyto) wv5",8.96918869503182
+"Cmpd 3 EC90","Cells Intensity Spreading wv5",0.958164268656421
+"Cmpd 3 EC90","Nuclei Kurtosis wv5",4.36196361731712
+"Cmpd 3 EC90","Cells Skewness wv5",0.920671167189157
+"Cmpd 3 EC90","Nuclei Intensity CV wv5",8.60260147008545
+"Cmpd 3 EC90","Cells Energy wv5",0.140478395474011
+"Cmpd 3 EC90","Nuclei Low Grey Level Run Emphasis wv5",-6.11896673471722
+"Cmpd 3 EC90","Cells Run Length Non uniformity wv5",7.57183296885792
+"Cmpd 3 EC90","Cells Grey Level Non uniformity wv5",-5.36400524978543
+"Cmpd 3 EC90","Nuclei High Grey Level Run Emphasis wv5",6.80674911711388
+"Cmpd 3 EC90","Cells Entropy wv5",3.35248285961546
+"Cmpd 3 EC90","Cells Low Grey Level Run Emphasis wv5",-5.44843389780163
+"Cmpd 3 EC90","Nuclei Entropy wv5",3.88325174659895
+"Cmpd 3 EC90","Cells Cell Count wv3",-10.9573734828518
+"Cmpd 3 EC90","Cells Compactness wv3",2.67181215834011
+"Cmpd 3 EC90","Cells Form Factor wv3",7.04086525688437
+"Cmpd 3 EC90","Cells Chord Ratio wv3",-3.98210260746566
+"Cmpd 3 EC90","Cells Major Axis wv3",-0.966885891521144
+"Cmpd 3 EC90","Cells Elongation wv3",-4.27755584137205
+"Cmpd 3 EC90","Cells Area wv3",-2.35133798159637
+"Cmpd 3 EC90","Cells Nuc/Cell Area wv3",2.15787612974029
+"Cmpd 3 EC90","Cells Cyto/Bckg Intensity wv4",7.15404258391478
+"Cmpd 3 EC90","Cells Cyto Intensity/Global Bckg wv4",7.33749308489906
+"Cmpd 3 EC90","Organelles Total Intensity wv4",14.0123874527776
+"Cmpd 3 EC90","Cells Intensity (Cell) wv4",12.4967836102999
+"Cmpd 3 EC90","Cells Nuc/Cyto Intensity wv4",7.6592974594993
+"Cmpd 3 EC90","Cells Global Bckg Intensity wv4",4.60242401516548
+"Cmpd 3 EC90","Cells Light Flux wv4",6.14946128632183
+"Cmpd 3 EC90","Cells Max Intensity wv4",2.02176672511031
+"Cmpd 3 EC90","Organelles Organelle/Cyto Intensity wv4",-1.34278571884769
+"Cmpd 3 EC90","Cells Kurtosis wv4",-3.30210667483265
+"Cmpd 3 EC90","Cells Intensity CV (Cell) wv4",-0.761117565714149
+"Cmpd 3 EC90","Cells Intensity Spreading wv4",-3.83444847997387
+"Cmpd 3 EC90","Cells Skewness wv4",-7.82814682503868
+"Cmpd 3 EC90","Organelles Intensity CV wv4",-3.7926340391415
+"Cmpd 3 EC90","Organelles Intensity Spreading wv4",2.15442271912278
+"Cmpd 3 EC90","Cells Intensity SD (Cell) wv4",15.1881818446872
+"Cmpd 3 EC90","Cells Grey Level Non uniformity wv4",-5.07350186223016
+"Cmpd 3 EC90","Cells Energy wv4",-11.1094665601662
+"Cmpd 3 EC90","Cells Low Grey Level Run Emphasis wv4",-12.7271074218909
+"Cmpd 3 EC90","Cells Run Length Non uniformity wv4",17.4926519525398
+"Cmpd 3 EC90","Cells High Grey Level Run Emphasis wv4",11.8531595780329
+"Cmpd 3 EC90","Organelles Cells with Org wv4",-9.89981117467315
+"Cmpd 3 EC90","Organelles Org per Cell wv4",-5.15703420924086
+"Cmpd 3 EC90","Organelles Total Area wv4",-1.50476830646348
+"Cmpd 3 EC90","Organelles Compactness wv4",-2.18025103741505
+"Cmpd 3 EC90","Organelles Form Factor wv4",0.870186043712407
+"Cmpd 3 EC90","Organelles Chord Ratio wv4",0.0965481403954302
+"Cmpd 3 EC90","Organelles Elongation wv4",-0.430192387700744
+"Cmpd 3 EC90","Organelles Area wv4",0.231375810535771
+"Cmpd 3 EC90","Organelles Spacing wv4",1.06031379261839
+"Cmpd 3 EC50","Nuclei Nuclei Count wv1",-9.23810940542343
+"Cmpd 3 EC50","Nuclei Major Axis wv1",-1.08046331972248
+"Cmpd 3 EC50","Nuclei Displacement wv1",4.91505257132746
+"Cmpd 3 EC50","Nuclei Minor Axis wv1",-11.8132223200665
+"Cmpd 3 EC50","Nuclei Elongation wv1",-6.00634609619326
+"Cmpd 3 EC50","Nuclei Form Factor wv1",-7.48925819616584
+"Cmpd 3 EC50","Nuclei Total Intensity-Bckg wv1",8.19855074561201
+"Cmpd 3 EC50","Nuclei Intensity wv1",17.9727072772429
+"Cmpd 3 EC50","Nuclei Max Intensity wv1",3.23296765376799
+"Cmpd 3 EC50","Nuclei Light Flux wv1",-5.10152279755861
+"Cmpd 3 EC50","Nuclei Total Intensity wv1",10.357898170639
+"Cmpd 3 EC50","Nuclei Global Bckg Intensity wv1",-1.61951099888284
+"Cmpd 3 EC50","Nuclei Intensity/Global Bckg wv1",6.53261916788653
+"Cmpd 3 EC50","Nuclei Intensity CV wv1",4.99876706062298
+"Cmpd 3 EC50","Nuclei Kurtosis wv1",-3.8354873923293
+"Cmpd 3 EC50","Nuclei Skewness wv1",-4.45449619839247
+"Cmpd 3 EC50","Nuclei Intensity SD wv1",11.531558145012
+"Cmpd 3 EC50","Nuclei Low Grey Level Run Emphasis wv1",0.411823139506631
+"Cmpd 3 EC50","Nuclei High Grey Level Run Emphasis wv1",13.7059902094562
+"Cmpd 3 EC50","Nuclei Run Length Non uniformity wv1",1.94546603822131
+"Cmpd 3 EC50","Nuclei Energy wv1",9.79674762192173
+"Cmpd 3 EC50","Nuclei Entropy wv1",-22.8808857509135
+"Cmpd 3 EC50","Nuclei Grey Level Non uniformity wv1",-18.6119865748882
+"Cmpd 3 EC50","Nuclei Global Bckg Intensity wv2",-6.36890656102613
+"Cmpd 3 EC50","Cells Intensity (Cell) wv2",11.9528966286111
+"Cmpd 3 EC50","Nuclei Intensity wv2",10.2799810672637
+"Cmpd 3 EC50","Cells Total Intensity (Cyto) wv2",7.89030652224017
+"Cmpd 3 EC50","Cells Max Intensity wv2",-0.132322674475647
+"Cmpd 3 EC50","Cells Nuc/Cyto Intensity wv2",7.29251543421473
+"Cmpd 3 EC50","Cells Intensity (Cyto) wv2",10.5531285354541
+"Cmpd 3 EC50","Cells Intensity-Bckg(Cyto) wv2",13.209105148542
+"Cmpd 3 EC50","Nuclei Intensity/Global Bckg wv2",8.41530607008933
+"Cmpd 3 EC50","Cells Bckg Intensity wv2",-1.11603426980054
+"Cmpd 3 EC50","Nuclei Total Intensity wv2",8.95956509314232
+"Cmpd 3 EC50","Cells Light Flux wv2",2.45714509023458
+"Cmpd 3 EC50","Nuclei Max Intensity wv2",-0.613236320395304
+"Cmpd 3 EC50","Nuclei Intensity CV wv2",10.1001580755394
+"Cmpd 3 EC50","Cells Intensity CV (Cyto) wv2",8.68703945275277
+"Cmpd 3 EC50","Cells Kurtosis wv2",-4.81626454613983
+"Cmpd 3 EC50","Nuclei Skewness wv2",1.31368939460147
+"Cmpd 3 EC50","Cells Intensity SD (Cell) wv2",12.0571096854994
+"Cmpd 3 EC50","Cells Skewness wv2",-1.68374777765861
+"Cmpd 3 EC50","Nuclei Kurtosis wv2",-2.20040806911955
+"Cmpd 3 EC50","Cells Energy wv2",-1.16103875681237
+"Cmpd 3 EC50","Cells High Grey Level Run Emphasis wv2",10.3249108615889
+"Cmpd 3 EC50","Nuclei Entropy wv2",4.78516570416992
+"Cmpd 3 EC50","Cells Grey Level Non uniformity wv2",-11.4340522044574
+"Cmpd 3 EC50","Cells Run Length Non uniformity wv2",5.38145486750801
+"Cmpd 3 EC50","Cells Entropy wv2",4.68924486965498
+"Cmpd 3 EC50","Cells Low Grey Level Run Emphasis wv2",-7.02559874307584
+"Cmpd 3 EC50","Nuclei Low Grey Level Run Emphasis wv2",-9.41311115190816
+"Cmpd 3 EC50","Nuclei Total Intensity wv3",9.08358651807536
+"Cmpd 3 EC50","Cells Max Intensity wv3",5.17371757113918
+"Cmpd 3 EC50","Nuclei Max Intensity wv3",2.5156119402471
+"Cmpd 3 EC50","Cells Cyto Intensity/Global Bckg wv3",10.856991689449
+"Cmpd 3 EC50","Cells Bckg Intensity wv3",0.106357958442156
+"Cmpd 3 EC50","Cells Intensity-Bckg(Cyto) wv3",19.263781927966
+"Cmpd 3 EC50","Cells Total Intensity (Cell) wv3",6.67987656005545
+"Cmpd 3 EC50","Cells Nuc/Cyto Intensity wv3",5.23273172695481
+"Cmpd 3 EC50","Nuclei Global Bckg Intensity wv3",-5.98388747626727
+"Cmpd 3 EC50","Cells Intensity (Cyto) wv3",12.5262572609808
+"Cmpd 3 EC50","Cells Light Flux wv3",1.39773124234157
+"Cmpd 3 EC50","Cells Intensity SD (Cyto) wv3",13.2055905467265
+"Cmpd 3 EC50","Nuclei Intensity CV wv3",22.7175278273941
+"Cmpd 3 EC50","Nuclei Skewness wv3",-0.537266813910012
+"Cmpd 3 EC50","Cells Intensity Spreading wv3",-8.17081663624978
+"Cmpd 3 EC50","Cells Skewness wv3",-4.1256715189207
+"Cmpd 3 EC50","Nuclei Kurtosis wv3",-1.78741149119793
+"Cmpd 3 EC50","Cells Kurtosis wv3",-4.87146759366391
+"Cmpd 3 EC50","Nuclei Run Length Non uniformity wv3",8.65067562985825
+"Cmpd 3 EC50","Nuclei Low Grey Level Run Emphasis wv3",-10.4328965190607
+"Cmpd 3 EC50","Cells Entropy wv3",6.32136880704538
+"Cmpd 3 EC50","Cells Low Grey Level Run Emphasis wv3",-6.48146661789009
+"Cmpd 3 EC50","Nuclei High Grey Level Run Emphasis wv3",12.8198062682932
+"Cmpd 3 EC50","Cells Energy wv3",-5.89719635097523
+"Cmpd 3 EC50","Cells Grey Level Non uniformity wv3",-13.2798974358672
+"Cmpd 3 EC50","Nuclei Entropy wv3",2.05944522772466
+"Cmpd 3 EC50","Cells Cyto Intensity/Global Bckg wv5",9.69343875212139
+"Cmpd 3 EC50","Nuclei Total Intensity-Bckg wv5",9.85360252862516
+"Cmpd 3 EC50","Cells Nuc/Cyto Intensity wv5",6.11787179280686
+"Cmpd 3 EC50","Cells Intensity (Cell) wv5",13.5988526270235
+"Cmpd 3 EC50","Cells Bckg Intensity wv5",-0.36470220893568
+"Cmpd 3 EC50","Cells Total Intensity (Cell) wv5",11.2699951224431
+"Cmpd 3 EC50","Cells Global Bckg Intensity wv5",-8.79335895888106
+"Cmpd 3 EC50","Nuclei Max Intensity wv5",3.83320219759762
+"Cmpd 3 EC50","Cells Intensity-Bckg(Cyto) wv5",13.0014003905118
+"Cmpd 3 EC50","Cells Intensity (Cyto) wv5",10.4672214921469
+"Cmpd 3 EC50","Nuclei Intensity/Global Bckg wv5",9.00829314531934
+"Cmpd 3 EC50","Cells Light Flux wv5",1.69595850499059
+"Cmpd 3 EC50","Cells Max Intensity wv5",0.273665876851247
+"Cmpd 3 EC50","Nuclei Skewness wv5",-2.64260164748057
+"Cmpd 3 EC50","Cells Kurtosis wv5",-5.58215939634775
+"Cmpd 3 EC50","Cells Intensity SD (Cyto) wv5",17.4408575825167
+"Cmpd 3 EC50","Cells Intensity Spreading wv5",-7.48716266892608
+"Cmpd 3 EC50","Nuclei Kurtosis wv5",0.481863599204734
+"Cmpd 3 EC50","Cells Skewness wv5",-3.15876383140101
+"Cmpd 3 EC50","Nuclei Intensity CV wv5",6.54366845000885
+"Cmpd 3 EC50","Cells Energy wv5",2.80893535742036
+"Cmpd 3 EC50","Nuclei Low Grey Level Run Emphasis wv5",-11.8824883545693
+"Cmpd 3 EC50","Cells Run Length Non uniformity wv5",7.66370690469821
+"Cmpd 3 EC50","Cells Grey Level Non uniformity wv5",-12.3850822602144
+"Cmpd 3 EC50","Nuclei High Grey Level Run Emphasis wv5",16.963315583522
+"Cmpd 3 EC50","Cells Entropy wv5",1.72597337566674
+"Cmpd 3 EC50","Cells Low Grey Level Run Emphasis wv5",-1.26998526488731
+"Cmpd 3 EC50","Nuclei Entropy wv5",-0.228347500789884
+"Cmpd 3 EC50","Cells Cell Count wv3",-9.23810940542343
+"Cmpd 3 EC50","Cells Compactness wv3",5.83593773236065
+"Cmpd 3 EC50","Cells Form Factor wv3",3.30357142058537
+"Cmpd 3 EC50","Cells Chord Ratio wv3",-7.34458159658664
+"Cmpd 3 EC50","Cells Major Axis wv3",-1.90653267071464
+"Cmpd 3 EC50","Cells Elongation wv3",-5.90994485144299
+"Cmpd 3 EC50","Cells Area wv3",-5.36724106446841
+"Cmpd 3 EC50","Cells Nuc/Cell Area wv3",-1.08906502795908
+"Cmpd 3 EC50","Cells Cyto/Bckg Intensity wv4",13.4781270668243
+"Cmpd 3 EC50","Cells Cyto Intensity/Global Bckg wv4",8.56904138503619
+"Cmpd 3 EC50","Organelles Total Intensity wv4",12.7007896059912
+"Cmpd 3 EC50","Cells Intensity (Cell) wv4",12.199054856369
+"Cmpd 3 EC50","Cells Nuc/Cyto Intensity wv4",9.80978789690966
+"Cmpd 3 EC50","Cells Global Bckg Intensity wv4",1.99774213866462
+"Cmpd 3 EC50","Cells Light Flux wv4",2.81172324885452
+"Cmpd 3 EC50","Cells Max Intensity wv4",4.04815365863113
+"Cmpd 3 EC50","Organelles Organelle/Cyto Intensity wv4",9.27246691422041
+"Cmpd 3 EC50","Cells Kurtosis wv4",-2.61126273881189
+"Cmpd 3 EC50","Cells Intensity CV (Cell) wv4",6.76621291886982
+"Cmpd 3 EC50","Cells Intensity Spreading wv4",-10.9103556942834
+"Cmpd 3 EC50","Cells Skewness wv4",-3.31347917164833
+"Cmpd 3 EC50","Organelles Intensity CV wv4",3.86160380873243
+"Cmpd 3 EC50","Organelles Intensity Spreading wv4",-6.10557308676389
+"Cmpd 3 EC50","Cells Intensity SD (Cell) wv4",19.6330715378439
+"Cmpd 3 EC50","Cells Grey Level Non uniformity wv4",-12.4616987702209
+"Cmpd 3 EC50","Cells Energy wv4",-9.42665225972239
+"Cmpd 3 EC50","Cells Low Grey Level Run Emphasis wv4",-11.3929176102302
+"Cmpd 3 EC50","Cells Run Length Non uniformity wv4",15.435052590414
+"Cmpd 3 EC50","Cells High Grey Level Run Emphasis wv4",14.4922767023065
+"Cmpd 3 EC50","Organelles Cells with Org wv4",-8.46983844944258
+"Cmpd 3 EC50","Organelles Org per Cell wv4",-11.5236943188404
+"Cmpd 3 EC50","Organelles Total Area wv4",-3.52901386508124
+"Cmpd 3 EC50","Organelles Compactness wv4",-3.94915974951681
+"Cmpd 3 EC50","Organelles Form Factor wv4",0.197409819580157
+"Cmpd 3 EC50","Organelles Chord Ratio wv4",2.71109558588745
+"Cmpd 3 EC50","Organelles Elongation wv4",2.01691819843513
+"Cmpd 3 EC50","Organelles Area wv4",2.54418176590418
+"Cmpd 3 EC50","Organelles Spacing wv4",4.86186709120101
+"Cmpd 3 EC20","Nuclei Nuclei Count wv1",-2.21756368105335
+"Cmpd 3 EC20","Nuclei Major Axis wv1",-0.563040135146488
+"Cmpd 3 EC20","Nuclei Displacement wv1",0.338030311040806
+"Cmpd 3 EC20","Nuclei Minor Axis wv1",-2.92265828824379
+"Cmpd 3 EC20","Nuclei Elongation wv1",-0.984706136710898
+"Cmpd 3 EC20","Nuclei Form Factor wv1",-0.460472434811812
+"Cmpd 3 EC20","Nuclei Total Intensity-Bckg wv1",0.399493678050713
+"Cmpd 3 EC20","Nuclei Intensity wv1",3.18074898048559
+"Cmpd 3 EC20","Nuclei Max Intensity wv1",-1.6733542120122
+"Cmpd 3 EC20","Nuclei Light Flux wv1",-0.506718412034747
+"Cmpd 3 EC20","Nuclei Total Intensity wv1",1.42508351331626
+"Cmpd 3 EC20","Nuclei Global Bckg Intensity wv1",-0.665565019632691
+"Cmpd 3 EC20","Nuclei Intensity/Global Bckg wv1",0.638570127675615
+"Cmpd 3 EC20","Nuclei Intensity CV wv1",0.368115138428967
+"Cmpd 3 EC20","Nuclei Kurtosis wv1",-0.00871641766240867
+"Cmpd 3 EC20","Nuclei Skewness wv1",0.827945119344284
+"Cmpd 3 EC20","Nuclei Intensity SD wv1",1.85983982837688
+"Cmpd 3 EC20","Nuclei Low Grey Level Run Emphasis wv1",0.901831744613858
+"Cmpd 3 EC20","Nuclei High Grey Level Run Emphasis wv1",2.0913915514677
+"Cmpd 3 EC20","Nuclei Run Length Non uniformity wv1",-0.370912610488864
+"Cmpd 3 EC20","Nuclei Energy wv1",2.96610860544297
+"Cmpd 3 EC20","Nuclei Entropy wv1",-4.97478168751608
+"Cmpd 3 EC20","Nuclei Grey Level Non uniformity wv1",-4.28469864846498
+"Cmpd 3 EC20","Nuclei Global Bckg Intensity wv2",-1.19193799448505
+"Cmpd 3 EC20","Cells Intensity (Cell) wv2",1.7837167284174
+"Cmpd 3 EC20","Nuclei Intensity wv2",1.13847043308765
+"Cmpd 3 EC20","Cells Total Intensity (Cyto) wv2",0.365896432580999
+"Cmpd 3 EC20","Cells Max Intensity wv2",0
+"Cmpd 3 EC20","Cells Nuc/Cyto Intensity wv2",-0.0298860565312523
+"Cmpd 3 EC20","Cells Intensity (Cyto) wv2",2.0194860069965
+"Cmpd 3 EC20","Cells Intensity-Bckg(Cyto) wv2",1.10776589501327
+"Cmpd 3 EC20","Nuclei Intensity/Global Bckg wv2",0.946565775129216
+"Cmpd 3 EC20","Cells Bckg Intensity wv2",-0.794895024363003
+"Cmpd 3 EC20","Nuclei Total Intensity wv2",0.752933014702144
+"Cmpd 3 EC20","Cells Light Flux wv2",-1.03832528786211
+"Cmpd 3 EC20","Nuclei Max Intensity wv2",0
+"Cmpd 3 EC20","Nuclei Intensity CV wv2",0.797037105078473
+"Cmpd 3 EC20","Cells Intensity CV (Cyto) wv2",-0.0398346339246891
+"Cmpd 3 EC20","Cells Kurtosis wv2",-0.693298283217097
+"Cmpd 3 EC20","Nuclei Skewness wv2",1.27972296411963
+"Cmpd 3 EC20","Cells Intensity SD (Cell) wv2",1.14501707243732
+"Cmpd 3 EC20","Cells Skewness wv2",-0.0736696903175899
+"Cmpd 3 EC20","Nuclei Kurtosis wv2",0.274796567898692
+"Cmpd 3 EC20","Cells Energy wv2",0.986572529683243
+"Cmpd 3 EC20","Cells High Grey Level Run Emphasis wv2",1.02666432718387
+"Cmpd 3 EC20","Nuclei Entropy wv2",0.45723698647446
+"Cmpd 3 EC20","Cells Grey Level Non uniformity wv2",-1.6232028113079
+"Cmpd 3 EC20","Cells Run Length Non uniformity wv2",0.330877546326545
+"Cmpd 3 EC20","Cells Entropy wv2",0.20212197723341
+"Cmpd 3 EC20","Cells Low Grey Level Run Emphasis wv2",-3.42558652581271
+"Cmpd 3 EC20","Nuclei Low Grey Level Run Emphasis wv2",-1.86521848508287
+"Cmpd 3 EC20","Nuclei Total Intensity wv3",0.495064369431165
+"Cmpd 3 EC20","Cells Max Intensity wv3",0.902479056784033
+"Cmpd 3 EC20","Nuclei Max Intensity wv3",-0.990706161090323
+"Cmpd 3 EC20","Cells Cyto Intensity/Global Bckg wv3",1.66304685828509
+"Cmpd 3 EC20","Cells Bckg Intensity wv3",-0.92777026372424
+"Cmpd 3 EC20","Cells Intensity-Bckg(Cyto) wv3",1.95739367631812
+"Cmpd 3 EC20","Cells Total Intensity (Cell) wv3",0.384480211638272
+"Cmpd 3 EC20","Cells Nuc/Cyto Intensity wv3",-0.423469293281954
+"Cmpd 3 EC20","Nuclei Global Bckg Intensity wv3",-0.938001017497453
+"Cmpd 3 EC20","Cells Intensity (Cyto) wv3",1.91811649470529
+"Cmpd 3 EC20","Cells Light Flux wv3",-1.61749235997318
+"Cmpd 3 EC20","Cells Intensity SD (Cyto) wv3",1.37551239078625
+"Cmpd 3 EC20","Nuclei Intensity CV wv3",2.47965582354347
+"Cmpd 3 EC20","Nuclei Skewness wv3",0.0349408157606795
+"Cmpd 3 EC20","Cells Intensity Spreading wv3",0.516098362011941
+"Cmpd 3 EC20","Cells Skewness wv3",-1.08605950883178
+"Cmpd 3 EC20","Nuclei Kurtosis wv3",-0.612033465181425
+"Cmpd 3 EC20","Cells Kurtosis wv3",-1.92071766922776
+"Cmpd 3 EC20","Nuclei Run Length Non uniformity wv3",0.563009883453396
+"Cmpd 3 EC20","Nuclei Low Grey Level Run Emphasis wv3",-1.91749555535849
+"Cmpd 3 EC20","Cells Entropy wv3",0.767879336616586
+"Cmpd 3 EC20","Cells Low Grey Level Run Emphasis wv3",-1.84130767680062
+"Cmpd 3 EC20","Nuclei High Grey Level Run Emphasis wv3",0.810782152408182
+"Cmpd 3 EC20","Cells Energy wv3",-0.712899653365087
+"Cmpd 3 EC20","Cells Grey Level Non uniformity wv3",-3.22577012291393
+"Cmpd 3 EC20","Nuclei Entropy wv3",0.0989341108310149
+"Cmpd 3 EC20","Cells Cyto Intensity/Global Bckg wv5",1.54056069608195
+"Cmpd 3 EC20","Nuclei Total Intensity-Bckg wv5",0.656026139050848
+"Cmpd 3 EC20","Cells Nuc/Cyto Intensity wv5",-0.327448372469887
+"Cmpd 3 EC20","Cells Intensity (Cell) wv5",2.23406845428458
+"Cmpd 3 EC20","Cells Bckg Intensity wv5",-0.66041041959707
+"Cmpd 3 EC20","Cells Total Intensity (Cell) wv5",0.830599931148304
+"Cmpd 3 EC20","Cells Global Bckg Intensity wv5",-2.48616507370571
+"Cmpd 3 EC20","Nuclei Max Intensity wv5",1.38347200814536
+"Cmpd 3 EC20","Cells Intensity-Bckg(Cyto) wv5",0.936225880795904
+"Cmpd 3 EC20","Cells Intensity (Cyto) wv5",2.0309100659559
+"Cmpd 3 EC20","Nuclei Intensity/Global Bckg wv5",1.0358117815513
+"Cmpd 3 EC20","Cells Light Flux wv5",-1.39451424532256
+"Cmpd 3 EC20","Cells Max Intensity wv5",-0.274680796659437
+"Cmpd 3 EC20","Nuclei Skewness wv5",0.0714311534863689
+"Cmpd 3 EC20","Cells Kurtosis wv5",-0.242797229994597
+"Cmpd 3 EC20","Cells Intensity SD (Cyto) wv5",1.76665819858153
+"Cmpd 3 EC20","Cells Intensity Spreading wv5",0.659657958697644
+"Cmpd 3 EC20","Nuclei Kurtosis wv5",-0.671032840959595
+"Cmpd 3 EC20","Cells Skewness wv5",-0.200432678106242
+"Cmpd 3 EC20","Nuclei Intensity CV wv5",0.467535862326652
+"Cmpd 3 EC20","Cells Energy wv5",0.47000837425065
+"Cmpd 3 EC20","Nuclei Low Grey Level Run Emphasis wv5",-2.6837161998464
+"Cmpd 3 EC20","Cells Run Length Non uniformity wv5",0.440259904399796
+"Cmpd 3 EC20","Cells Grey Level Non uniformity wv5",-2.06773964937065
+"Cmpd 3 EC20","Nuclei High Grey Level Run Emphasis wv5",1.36789195994928
+"Cmpd 3 EC20","Cells Entropy wv5",-0.156673935245441
+"Cmpd 3 EC20","Cells Low Grey Level Run Emphasis wv5",-1.99823599158353
+"Cmpd 3 EC20","Nuclei Entropy wv5",-0.258658107551289
+"Cmpd 3 EC20","Cells Cell Count wv3",-2.21756368105335
+"Cmpd 3 EC20","Cells Compactness wv3",1.05471988927052
+"Cmpd 3 EC20","Cells Form Factor wv3",3.25187913030349
+"Cmpd 3 EC20","Cells Chord Ratio wv3",-0.911716834525151
+"Cmpd 3 EC20","Cells Major Axis wv3",-1.08994524159687
+"Cmpd 3 EC20","Cells Elongation wv3",-0.909490837965483
+"Cmpd 3 EC20","Cells Area wv3",-1.72492955198914
+"Cmpd 3 EC20","Cells Nuc/Cell Area wv3",1.60959587755157
+"Cmpd 3 EC20","Cells Cyto/Bckg Intensity wv4",0.910629327434435
+"Cmpd 3 EC20","Cells Cyto Intensity/Global Bckg wv4",1.50879531645099
+"Cmpd 3 EC20","Organelles Total Intensity wv4",3.05562369952164
+"Cmpd 3 EC20","Cells Intensity (Cell) wv4",2.24249677692473
+"Cmpd 3 EC20","Cells Nuc/Cyto Intensity wv4",-0.233952851858295
+"Cmpd 3 EC20","Cells Global Bckg Intensity wv4",1.18287110015507
+"Cmpd 3 EC20","Cells Light Flux wv4",-1.92055081978039
+"Cmpd 3 EC20","Cells Max Intensity wv4",-0.949088075064563
+"Cmpd 3 EC20","Organelles Organelle/Cyto Intensity wv4",1.35503962312489
+"Cmpd 3 EC20","Cells Kurtosis wv4",-0.68620926820793
+"Cmpd 3 EC20","Cells Intensity CV (Cell) wv4",1.30986580761307
+"Cmpd 3 EC20","Cells Intensity Spreading wv4",0.402828911248377
+"Cmpd 3 EC20","Cells Skewness wv4",0.267342393351024
+"Cmpd 3 EC20","Organelles Intensity CV wv4",1.80530866115939
+"Cmpd 3 EC20","Organelles Intensity Spreading wv4",0.238525065116173
+"Cmpd 3 EC20","Cells Intensity SD (Cell) wv4",3.01007592610262
+"Cmpd 3 EC20","Cells Grey Level Non uniformity wv4",-0.88689030145493
+"Cmpd 3 EC20","Cells Energy wv4",-3.32295150846905
+"Cmpd 3 EC20","Cells Low Grey Level Run Emphasis wv4",-3.11385837636281
+"Cmpd 3 EC20","Cells Run Length Non uniformity wv4",4.05788393130359
+"Cmpd 3 EC20","Cells High Grey Level Run Emphasis wv4",1.63898825666137
+"Cmpd 3 EC20","Organelles Cells with Org wv4",-2.07800384318622
+"Cmpd 3 EC20","Organelles Org per Cell wv4",-4.44357509715403
+"Cmpd 3 EC20","Organelles Total Area wv4",0.222471957666724
+"Cmpd 3 EC20","Organelles Compactness wv4",-0.33706928430408
+"Cmpd 3 EC20","Organelles Form Factor wv4",-0.762970608914381
+"Cmpd 3 EC20","Organelles Chord Ratio wv4",2.2072482796795
+"Cmpd 3 EC20","Organelles Elongation wv4",2.5333228770974
+"Cmpd 3 EC20","Organelles Area wv4",2.27639351647242
+"Cmpd 3 EC20","Organelles Spacing wv4",2.19253180056482

@@ -257,5 +257,8 @@ figure/
 # macOS
 .DS_Store
 
-# Data (not redistributed; provided separately by the organisers)
-data/
+# Data: never redistributed. The datasets belong to the organisers (Enamine Ltd.)
+# and the public LINCS cache is re-downloaded by the notebook on demand.
+# Everything inside data/ is ignored except the placeholder that documents it.
+data/*
+!data/README.md
