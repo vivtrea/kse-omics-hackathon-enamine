@@ -1,0 +1,831 @@
+---
+title: "Перевірки стійкості основного завдання (4T1): п'ять незалежних контролів"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+lang: uk
+---
+
+```{r libraries, message=FALSE}
+library(ggplot2)
+
+options(width = 120, OutDec = ",")   # українська десяткова кома в підписах рисунків
+set.seed(1)
+
+# Рисунки пишуться у results/figures/ з префіксом extra- (200 dpi),
+# таблиці — у results/extra/. Усе відносно кореня репозиторію.
+dir.create(file.path("results", "extra"), showWarnings = FALSE, recursive = TRUE)
+dir.create(file.path("results", "figures"), showWarnings = FALSE, recursive = TRUE)
+knitr::opts_chunk$set(fig.path = "results/figures/extra-", dpi = 200, fig.retina = 1,
+                      message = FALSE, warning = FALSE, fig.align = "center")
+# ragg коректно малює кирилицю на будь-якій ОС; без нього — типовий пристрій knitr
+if (requireNamespace("ragg", quietly = TRUE)) knitr::opts_chunk$set(dev = "ragg_png")
+
+theme_set(theme_minimal(base_size = 11) +
+            theme(panel.grid.minor = element_blank(),
+                  plot.title = element_text(size = 10.5, hjust = 0),
+                  plot.title.position = "plot",
+                  legend.position = "bottom"))
+compound_colors <- c("DMSO" = "grey40", "Piperine" = "#1b9e77",
+                     "Cmpd 1" = "#d95f02", "Cmpd 2" = "#7570b3", "Cmpd 3" = "#e7298a")
+accent <- "#b2182b"
+```
+
+Цей ноутбук доповнює `main_task.Rmd`: він не змінює жодного числа основного
+завдання, а перевіряє п'ять місць, де висновок міг би бути артефактом. Він
+запускається окремо, з кореня репозиторію, і потребує лише сирих даних
+(`data/main-task/…`) та двох файлів, які пише `main_task.Rmd`
+(`results/main_condition_profiles.csv` — список 72 ознак команди, і
+`results/main_wells_zscore.csv` — для звірки нормалізації). Усі числа в тексті
+обчислюються тут же; жодне не набране вручну. Код кожного розділу згорнуто
+під рисунками.
+
+```{r helpers, include=FALSE}
+# Форматування з українською десятковою комою
+num <- function(x, d = 2) sub("-", "\u2212", formatC(round(x, d) + 0, format = "f", digits = d, decimal.mark = ","), fixed = TRUE)
+pct <- function(x, d = 0) paste0(num(100 * x, d), "\u00a0%")
+pval <- function(p) ifelse(p < 0.01, num(p, 4), ifelse(p < 0.1, num(p, 3), num(p, 2)))
+rng <- function(x) if (min(x) == max(x)) as.character(min(x)) else paste0(min(x), "\u2013", max(x))
+short <- function(x) sub("Piperine", "Pip", sub("Cmpd ", "C", x))
+write_extra <- function(x, name, row.names = FALSE) {
+  write.csv(x, file.path("results", "extra", name), row.names = row.names)
+}
+
+# Статистики
+rms <- function(v) sqrt(mean(v^2))
+cosine <- function(a, b) sum(a * b) / sqrt(sum(a^2) * sum(b^2))
+
+# Нормалізація — та сама, що в main_task.Rmd: медіана/MAD контролю з нижньою межею MAD
+floor_frac <- 0.1
+scale_of <- function(M) { s <- apply(M, 2, mad); z <- s == 0; s[z] <- apply(M[, z, drop = FALSE], 2, sd); s }
+robust_z <- function(M, ctrl) {
+  ce <- apply(M[ctrl, , drop = FALSE], 2, median)
+  sp <- pmax(apply(M[ctrl, , drop = FALSE], 2, mad), floor_frac * scale_of(M))
+  sweep(sweep(M, 2, ce, "-"), 2, sp, "/")
+}
+classic_z <- function(M, ctrl) {
+  sweep(sweep(M, 2, colMeans(M[ctrl, , drop = FALSE]), "-"), 2, apply(M[ctrl, , drop = FALSE], 2, sd), "/")
+}
+
+# Групи ознак: геометрія (за об'єктом) або свічення/текстура (за каналом)
+geom_pat <- "Area|Form Factor|Elongation|Compactness|Chord Ratio|Gyration|Displacement|Diameter|Perimeter|Axis|Neighbor Count|Nuclei Count|cg [XY]"
+chan_lab <- c(wv1 = "ДНК (wv1)", wv2 = "ER (wv2)", wv3 = "РНК (wv3)", wv4 = "AGP (wv4)", wv5 = "Mito (wv5)")
+feat_group <- function(f) {
+  obj <- sub(" .*", "", f)
+  wv <- regmatches(f, regexpr("wv[1-5]", f))
+  is_geom <- grepl(geom_pat, f) & !grepl("Intensity", f)
+  unname(ifelse(is_geom, paste0("Геометрія: ", c(Nuclei = "ядро", Cells = "клітина", Organelles = "органели")[obj]),
+                chan_lab[wv]))
+}
+group_levels <- c("Геометрія: ядро", "Геометрія: клітина", "Геометрія: органели", unname(chan_lab))
+```
+
+```{r load-data, include=FALSE}
+raw_data <- read.csv(
+  file.path("data", "main-task", "CP_4T1summary_by_well_raw_data_main_task.csv"),
+  check.names = FALSE, stringsAsFactors = FALSE
+)
+meta_columns <- c("Row", "Column", "WELL LABEL", "Z", "T", "Plate ID")
+count_column <- "Nuclei Nuclei Count wv1"
+feature_columns <- setdiff(names(raw_data), meta_columns)
+
+# рядок планшета -> умова (рядок = умова; чотири реплікати в колонках 2-5)
+row_to_condition <- c(B = "DMSO",
+                      C = "Piperine EC90", D = "Piperine EC50", E = "Piperine EC20",
+                      F = "Cmpd 1 EC90", G = "Cmpd 1 EC50", H = "Cmpd 1 EC20",
+                      I = "Cmpd 2 EC90", J = "Cmpd 2 EC50", O = "Cmpd 2 EC20",
+                      L = "Cmpd 3 EC90", M = "Cmpd 3 EC50", N = "Cmpd 3 EC20")
+condition_levels <- unname(row_to_condition)
+treated <- condition_levels[-1]
+cond <- factor(unname(row_to_condition[raw_data$Row]), levels = condition_levels)
+cond_chr <- as.character(cond)
+plate_column <- raw_data$Column
+well <- paste0(raw_data$Row, plate_column)
+is_control <- cond == "DMSO"
+nuclei <- raw_data[[count_column]]
+log_n <- log(nuclei)
+pct_dmso <- sapply(split(nuclei, cond), mean) / mean(nuclei[is_control]) * 100
+idx <- split(seq_len(nrow(raw_data)), cond)
+
+stopifnot(nrow(raw_data) == 52L, !anyNA(cond), all(table(cond) == 4L),
+          length(feature_columns) == 238L,
+          all(vapply(raw_data[feature_columns], is.numeric, logical(1))))
+
+# 72 ознаки, відібрані командою в main_task.Rmd
+team_features <- names(read.csv(file.path("results", "main_condition_profiles.csv"),
+                                check.names = FALSE, nrows = 1))[-1]
+stopifnot(length(team_features) == 72L, all(team_features %in% feature_columns))
+
+X_all <- as.matrix(raw_data[feature_columns]); rownames(X_all) <- well
+Z <- robust_z(X_all[, team_features], is_control)
+
+# Допоміжні функції над Z
+prof_of <- function(Zm) t(sapply(idx, function(i) apply(Zm[i, , drop = FALSE], 2, median)))
+rep_r <- function(Zk) { r <- cor(t(Zk)); median(r[upper.tri(r)]) }
+# PC-відстань, як у команди: PCA на 52 лунках, PC до 80 % дисперсії, діагональний Махаланобіс від DMSO
+pca_fit <- function(Zm) {
+  p <- prcomp(Zm, center = TRUE, scale. = FALSE)
+  k <- which(cumsum(p$sdev^2) / sum(p$sdev^2) >= 0.8)[1]
+  sc <- p$x[, 1:k, drop = FALSE]
+  list(p = p, k = k, c0 = colMeans(sc[is_control, , drop = FALSE]), s0 = apply(sc[is_control, , drop = FALSE], 2, sd))
+}
+pc_dist <- function(fit, prof) {
+  s <- sweep(matrix(prof, nrow = 1), 2, fit$p$center, "-") %*% fit$p$rotation[, 1:fit$k, drop = FALSE]
+  sqrt(mean(((s - fit$c0) / fit$s0)^2))
+}
+
+# Звірка з тим, що записав main_task.Rmd: наша Z і профілі мають збігатися
+team_z <- read.csv(file.path("results", "main_wells_zscore.csv"), check.names = FALSE)
+team_prof <- read.csv(file.path("results", "main_condition_profiles.csv"), check.names = FALSE, row.names = 1)
+P <- prof_of(Z)
+z_diff <- max(abs(as.matrix(team_z[match(well, team_z$well), team_features]) - Z))
+prof_diff <- max(abs(as.matrix(team_prof[match(treated, rownames(team_prof)), team_features]) - P[treated, ]))
+stopifnot(z_diff < 1e-8, prof_diff < 1e-8)
+```
+
+Нормалізацію команди відтворено: найбільша розбіжність нашої матриці z
+з `results/main_wells_zscore.csv` — `r format(z_diff, digits = 2)`, профілів
+умов — `r format(prof_diff, digits = 2)`. Тобто розбіжності нижче — це різні
+запитання до тих самих чисел, а не різні обчислення.
+
+```{r density-compute, include=FALSE}
+## ---- 1. Щільність клітин ------------------------------------------------
+group_of <- feat_group(team_features)
+center_by <- function(v, g) v - ave(v, g)
+log_n_within <- center_by(log_n, cond_chr)
+
+# (а) R² кожної ознаки на log(к-сть ядер): по всіх лунках і всередині умов
+r2_mat <- t(sapply(team_features, function(f) {
+  x <- Z[, f]; xw <- center_by(x, cond_chr); fit <- lm(x ~ log_n)
+  c(R2_total = summary(fit)$r.squared, slope_total = unname(coef(fit)[2]),
+    R2_within = cor(xw, log_n_within)^2, slope_within = sum(xw * log_n_within) / sum(log_n_within^2),
+    R2_dmso_only = cor(x[is_control], log_n[is_control])^2)
+}))
+r2_df <- data.frame(feature = team_features, group = group_of, round(r2_mat, 4), row.names = NULL)
+summarise_group <- function(s, label) {
+  data.frame(group = label, n = nrow(s), median_R2_total = median(s$R2_total), mean_R2_total = mean(s$R2_total),
+             n_R2_total_gt_0.5 = sum(s$R2_total > 0.5), median_R2_within = median(s$R2_within))
+}
+r2_by_group <- rbind(do.call(rbind, lapply(group_levels, function(g) summarise_group(r2_df[r2_df$group == g, ], g))),
+                     summarise_group(r2_df, "Усі 72"))
+r2_by_group_out <- r2_by_group
+r2_by_group_out[3:4] <- lapply(r2_by_group_out[3:4], round, 3); r2_by_group_out$median_R2_within <- round(r2_by_group_out$median_R2_within, 3)
+
+# частка «енергії» профілів (Σz² по 12 умовах), що знімає лінійна залежність від log(count)
+log_n_shift <- log_n - median(log_n[is_control])
+energy <- sum(P[treated, ]^2)
+Z_res_total  <- Z - outer(log_n_shift, r2_mat[, "slope_total"])    # нахил із усіх 52 лунок (вбирає й дозовий ефект)
+Z_res_within <- Z - outer(log_n_shift, r2_mat[, "slope_within"])   # нахил лише з варіації всередині умов
+P_res_total <- prof_of(Z_res_total); P_res_within <- prof_of(Z_res_within)
+share <- c(upper_total_slope = 1 - sum(P_res_total[treated, ]^2) / energy,
+           within_slope = 1 - sum(P_res_within[treated, ]^2) / energy)
+
+# (б) однакова втрата клітин, різні сполуки: точна перестановка 8 лунок (C(8,4) = 70)
+cmp_metrics <- function(Zm, a, b) {
+  pa <- apply(Zm[a, , drop = FALSE], 2, median); pb <- apply(Zm[b, , drop = FALSE], 2, median)
+  big <- abs(pa) > 1 | abs(pb) > 1
+  c(r = cor(pa, pb), cos = cosine(pa, pb), sign_agree = mean(sign(pa[big]) == sign(pb[big])), rms_diff = rms(pa - pb))
+}
+combs <- combn(8, 4)
+pair_test <- function(Zm, A, B) {
+  w <- c(idx[[A]], idx[[B]])
+  obs <- cmp_metrics(Zm, idx[[A]], idx[[B]])
+  null <- t(apply(combs, 2, function(s) cmp_metrics(Zm, w[s], w[-s])))
+  loo <- t(sapply(seq_len(8), function(j) cmp_metrics(Zm, setdiff(idx[[A]], w[j]), setdiff(idx[[B]], w[j]))))
+  c(obs, p_rmsdiff = mean(null[, "rms_diff"] >= obs["rms_diff"] - 1e-12),
+    p_r_low = mean(null[, "r"] <= obs["r"] + 1e-12), null_r_median = median(null[, "r"]),
+    loo_r_min = min(loo[, "r"]), loo_r_max = max(loo[, "r"]),
+    pct_cells_A = unname(pct_dmso[A]), pct_cells_B = unname(pct_dmso[B]))
+}
+pair_row <- function(p, type) {
+  o <- pair_test(Z, p[1], p[2]); o2 <- pair_test(Z_res_total, p[1], p[2]); o3 <- pair_test(Z_res_within, p[1], p[2])
+  data.frame(A = p[1], B = p[2], t(round(o, 4)), resid_r = round(unname(o2["r"]), 4),
+             resid_rms_diff = round(unname(o2["rms_diff"]), 3), resid_p_rmsdiff = round(unname(o2["p_rmsdiff"]), 4),
+             resid_r_within = round(unname(o3["r"]), 4), type = type)
+}
+matched_pairs <- list(c("Cmpd 1 EC90", "Cmpd 2 EC50"), c("Cmpd 1 EC90", "Cmpd 3 EC50"),
+                      c("Cmpd 2 EC50", "Cmpd 3 EC50"), c("Piperine EC90", "Cmpd 2 EC20"))
+ref_pairs <- list(c("Cmpd 1 EC90", "Cmpd 1 EC50"), c("Cmpd 2 EC90", "Cmpd 2 EC50"), c("Piperine EC90", "Piperine EC50"))
+pairs_df <- rbind(do.call(rbind, lapply(matched_pairs, pair_row, type = "однакова втрата клітин, різні сполуки")),
+                  do.call(rbind, lapply(ref_pairs, pair_row, type = "та сама сполука, різні дози (довідка)")))
+get_pair <- function(A, B) pairs_df[pairs_df$A == A & pairs_df$B == B, ]
+
+# які ознаки розрізняють пари (топ-8 за різницею медіан)
+disc_df <- do.call(rbind, lapply(matched_pairs, function(p) {
+  d <- P[p[1], ] - P[p[2], ]; o <- order(-abs(d))[1:8]
+  data.frame(A = p[1], B = p[2], feature = team_features[o], group = group_of[o],
+             z_A = round(P[p[1], o], 2), z_B = round(P[p[2], o], 2), diff = round(d[o], 2))
+}))
+feat_z <- function(cn, f) P[cn, f]
+
+# (в) сила ефекту до/після вилучення log(count)
+strength <- data.frame(condition = treated, pct_cells = round(pct_dmso[treated], 1),
+                       rms_raw = round(apply(P[treated, ], 1, rms), 2),
+                       rms_resid_totalslope = round(apply(P_res_total[treated, ], 1, rms), 2),
+                       rms_resid_withinslope = round(apply(P_res_within[treated, ], 1, rms), 2))
+strength$share_removed_total <- round(1 - strength$rms_resid_totalslope^2 / strength$rms_raw^2, 3)
+
+write_extra(r2_df, "t1a_r2_logcount_by_feature.csv")
+write_extra(r2_by_group_out, "t1a_r2_by_group.csv")
+write_extra(pairs_df, "t1b_matched_cellloss_pairs.csv")
+write_extra(disc_df, "t1b_discriminating_features.csv")
+write_extra(strength, "t1c_strength_after_count_removal.csv")
+write_extra(data.frame(estimate = names(share), share_of_profile_energy_explained = round(share, 4)),
+            "t1c_share_explained_by_logcount.csv")
+write_extra(round(cor(t(P[treated, ])), 3), "t1c_profile_r_raw.csv", row.names = TRUE)
+write_extra(round(cor(t(P_res_total[treated, ])), 3), "t1c_profile_r_after_removal.csv", row.names = TRUE)
+
+p_a <- get_pair("Cmpd 1 EC90", "Cmpd 3 EC50"); p_b <- get_pair("Cmpd 2 EC50", "Cmpd 3 EC50")
+p_c <- get_pair("Cmpd 1 EC90", "Cmpd 2 EC50"); p_c2 <- get_pair("Cmpd 2 EC90", "Cmpd 2 EC50")
+agp_median <- r2_by_group$median_R2_total[r2_by_group$group == "AGP (wv4)"]
+sx <- strength[strength$condition == "Cmpd 2 EC90", ]
+resid_all <- c(p_a$resid_r, p_b$resid_r); resid_in <- c(p_a$resid_r_within, p_b$resid_r_within)
+```
+
+## 1. Щільність клітин як конфаундер
+
+**Перевірено:** чи не зводиться сигнал до того, що від сполуки гине частина клітин, — для цього ми порівняли кожну з 72 ознак із кількістю ядер у лунці й окремо порівняли профілі умов з однаковою втратою клітин. **Знайдено:** регресія на щільність клітин знімає `r num(100 * min(share), 0)`–`r pct(max(share), 0)` «енергії» профілів залежно від нахилу (усередині умов — `r pct(share["within_slope"], 1)`, по всіх 52 лунках — `r pct(share["upper_total_slope"], 1)`), а при однаковій втраті клітин профілі різних сполук схожі лише наполовину (r = `r num(p_a$r)` і `r num(p_b$r)`, перестановковий p = `r pval(p_a$p_rmsdiff)`) і після вилучення щільності r падає до `r num(min(resid_all))`–`r num(max(resid_in))` (найнижче — для нахилу з 52 лунок, `r num(min(resid_in))`–`r num(max(resid_in))` — для нахилу всередині умов), причому найменше від щільності залежать AGP-ознаки (медіана R² = `r num(agp_median)`). **Як читати рисунки:** на першому кожна точка — одна ознака, чим правіше, тим більше її варіації пояснює кількість ядер; на другому суцільний кружок — сила ефекту як є, порожній — після вилучення залежності від щільності (нахил із 52 лунок).
+
+Метод: для кожної ознаки R² регресії z на log(кількість ядер) по 52 лунках і
+окремо всередині умов (обидві змінні центровано за умовою, щоб прибрати
+тривіальний зв'язок «сильніша умова — менше клітин»). Частку профілів, яку знімає
+регресія, даємо для двох нахилів, бо вони чесно окреслюють відповідь: нахил із
+усіх 52 лунок вбирає і справжній дозовий ефект сполук, нахил лише з варіації
+всередині умов його не містить.
+
+```{r density-fig-r2, echo=FALSE, fig.width=7, fig.height=4.2}
+d1 <- data.frame(group = factor(r2_df$group, levels = rev(group_levels)),
+                 total = r2_df$R2_total, within = r2_df$R2_within)
+med1 <- data.frame(group = factor(group_levels, levels = rev(group_levels)),
+                   med = sapply(group_levels, function(g) median(d1$total[d1$group == g])))
+ggplot(d1, aes(y = group)) +
+  geom_point(aes(x = total, colour = "усі лунки"), shape = 16, size = 1.8, alpha = 0.75,
+             position = position_jitter(height = 0.16, width = 0, seed = 1)) +
+  geom_point(aes(x = within, colour = "всередині умов"), shape = 4, size = 1.6,
+             position = position_nudge(y = 0.34)) +
+  geom_point(data = med1, aes(x = med), shape = 124, size = 6, colour = "black") +
+  scale_colour_manual(NULL, breaks = c("усі лунки", "всередині умов"),
+                      values = c("усі лунки" = "grey35", "всередині умов" = accent),
+                      guide = guide_legend(override.aes = list(shape = c(16, 4)))) +
+  scale_x_continuous(limits = c(0, 1), expand = expansion(mult = c(0.01, 0.02))) +
+  labs(x = "R² ознаки на log(кількість ядер); чорна риска — медіана групи", y = NULL,
+       title = "Скільки варіації ознаки пояснює щільність клітин")
+```
+
+```{r density-fig-strength, echo=FALSE, fig.width=7, fig.height=4.4}
+d2 <- strength
+d2$compound <- sub(" EC[0-9]+$", "", d2$condition)
+d2$dose <- sub(".* ", "", d2$condition)
+d2$hj <- ifelse(d2$compound %in% c("Piperine", "Cmpd 3"), 1.35, -0.35)
+ggplot(d2, aes(x = pct_cells, colour = compound)) +
+  geom_segment(aes(xend = pct_cells, y = rms_raw, yend = rms_resid_totalslope), colour = "grey75") +
+  geom_point(aes(y = rms_raw), shape = 16, size = 2.4) +
+  geom_point(aes(y = rms_resid_totalslope), shape = 1, size = 2.4, stroke = 0.9) +
+  geom_text(aes(y = rms_raw, label = dose, hjust = hj), size = 2.8, show.legend = FALSE) +
+  scale_colour_manual(NULL, values = compound_colors[c("Piperine", "Cmpd 1", "Cmpd 2", "Cmpd 3")]) +
+  scale_x_continuous(limits = c(0, 118)) +
+  labs(x = "Ядер, % від DMSO", y = "Сила ефекту, RMS z",
+       title = "Сила ефекту до (●) і після (○) вилучення залежності від log(кількість ядер)")
+```
+
+```{r density-tab, echo=FALSE}
+tab1 <- data.frame(
+  `Пара` = paste(pairs_df$A, "vs", pairs_df$B),
+  `Ядер, %` = paste0(num(pairs_df$pct_cells_A, 0), " / ", num(pairs_df$pct_cells_B, 0)),
+  `r` = num(pairs_df$r), `Збіг знаків` = pct(pairs_df$sign_agree),
+  `p (перест.)` = pval(pairs_df$p_rmsdiff),
+  `r після вилучення (нахил 52 лунки)` = num(pairs_df$resid_r),
+  `r після вилучення (нахил усередині умов)` = num(pairs_df$resid_r_within),
+  `Тип` = pairs_df$type, check.names = FALSE)
+knitr::kable(tab1, align = "lrrrrrrl", row.names = FALSE,
+             caption = "Порівняння профілів умов: перші чотири рядки — однакова втрата клітин; решта — довідка (та сама сполука)")
+```
+
+- Медіанний R² по 72 ознаках — `r num(median(r2_df$R2_total))`; у `r sum(r2_df$R2_total > 0.5)` із 72 ознак log(кількість ядер) пояснює понад половину варіації. Найвищі медіани — ER (`r num(r2_by_group$median_R2_total[r2_by_group$group == "ER (wv2)"])`) і ДНК (`r num(r2_by_group$median_R2_total[r2_by_group$group == "ДНК (wv1)"])`), найнижча — AGP (`r num(agp_median)`).
+- Найбільше втрачає Cmpd 2 EC90: RMS z `r num(sx$rms_raw, 1)` → `r num(sx$rms_resid_totalslope, 1)` (−`r pct(sx$share_removed_total, 1)` енергії); для Piperine EC20 це лише `r pct(strength$share_removed_total[strength$condition == "Piperine EC20"], 1)`.
+- Дві умови з майже однаковою втратою клітин (Cmpd 1 EC90 і Cmpd 3 EC50: `r num(p_a$pct_cells_A, 1)` і `r num(p_a$pct_cells_B, 1)` % ядер) мають r = `r num(p_a$r)`; те саме для Cmpd 2 EC50 і Cmpd 3 EC50 (r = `r num(p_b$r)`, p = `r pval(p_b$p_rmsdiff)`). Cmpd 1 EC90 і Cmpd 2 EC50 — r = `r num(p_c$r)` при нуль-медіані `r num(p_c$null_r_median)`: дуже схожі, хоча формально відмінні (p = `r pval(p_c$p_r_low)`).
+- Найсильніше розрізняють пари AGP-інтенсивності й Mito-співвідношення: `Cells Intensity (Cell) wv4` — z = `r num(feat_z("Piperine EC90", "Cells Intensity (Cell) wv4"), 1)` у Piperine EC90 проти `r num(feat_z("Cmpd 2 EC20", "Cells Intensity (Cell) wv4"), 1)` у Cmpd 2 EC20; `Cells Nuc/Cyto Intensity wv5` — `r num(feat_z("Cmpd 1 EC90", "Cells Nuc/Cyto Intensity wv5"), 1)` у Cmpd 1 EC90 проти `r num(feat_z("Cmpd 2 EC50", "Cells Nuc/Cyto Intensity wv5"), 2)` у Cmpd 2 EC50.
+- **Висновок:** приблизно третина–половина сигналу (`r num(100 * min(share), 0)`–`r pct(max(share), 0)` залежно від нахилу) — наслідок втрати клітин, але «просто смертю» все не пояснюється. **Обмеження:** регресія на всіх лунках вилучає і справжній дозовий ефект, тому ми показуємо дві оцінки, а не одну.
+
+<details><summary>Код розділу 1</summary>
+
+```{r density-code, ref.label=c("density-compute", "density-fig-r2", "density-fig-strength", "density-tab"), eval=FALSE, echo=TRUE}
+```
+
+</details>
+
+```{r layout-compute, include=FALSE}
+## ---- 2. Розкладка планшета ----------------------------------------------
+colf <- factor(plate_column, levels = 2:5)
+# залишок лунки від середнього її умови (так умова виключена за побудовою)
+z_within <- Z - do.call(rbind, lapply(seq_len(nrow(Z)), function(i) colMeans(Z[cond_chr == cond_chr[i], , drop = FALSE])))
+col_med <- t(sapply(2:5, function(cc) apply(z_within[plate_column == cc, , drop = FALSE], 2, median)))
+rownames(col_med) <- paste0("col", 2:5)
+col_eff <- data.frame(column = 2:5, median_resid_all72 = round(apply(col_med, 1, median), 3),
+                      mean_resid = round(rowMeans(col_med), 3), rms_resid = round(apply(col_med, 1, rms), 3))
+r2_col <- sapply(team_features, function(f) summary(lm(z_within[, f] ~ colf))$r.squared)
+
+# Колонковий ефект залежить від вибору статистики. Беремо п'ять статистик на залишках лунок після центрування
+# за умовою (по кожній ознаці) і спільні 10000 перестановок міток колонок усередині умов.
+cond_int <- as.integer(cond)
+wm_mean <- apply(z_within, 1, median)                # медіана z у лунці після центрування
+col_stats <- function(zw, cols, wm) {
+  cm <- t(sapply(2:5, function(k) apply(zw[cols == k, , drop = FALSE], 2, median)))
+  cmed <- apply(cm, 1, median)                        # колонковий ефект: медіана залишків по ознаках
+  Mx <- matrix(NA_real_, 13, 4); Mx[cbind(cond_int, cols - 1L)] <- wm
+  gm <- tapply(wm, cols, mean); ng <- table(cols)
+  f_between <- sum(ng * (gm - mean(wm))^2) / 3
+  f_within <- sum((wm - gm[as.character(cols)])^2) / (length(wm) - 4)
+  c(median_abs_colresid = median(abs(cmed)), sumsq_colresid = sum(cmed^2),
+    friedman_chisq = unname(friedman.test(Mx)$statistic), max_abs_colresid = max(abs(cmed)),
+    F_wellmedians = f_between / f_within)
+}
+obs_stats <- col_stats(z_within, plate_column, wm_mean)
+set.seed(1)
+perm_stats <- replicate(10000, {
+  ccv <- plate_column
+  for (i in idx) ccv[i] <- sample(ccv[i])
+  col_stats(z_within, ccv, wm_mean)
+})
+p_variants <- data.frame(statistic = names(obs_stats), observed = round(obs_stats, 4), p_perm = rowMeans(perm_stats >= obs_stats))
+p_col <- p_variants$p_perm[1]
+perm_range <- range(p_variants$p_perm)
+
+# Friedman із блоками-умовами проти наївного Kruskal без блокування
+well_med_raw <- apply(Z, 1, median); well_med_res <- apply(z_within, 1, median)
+set_cell <- function(v) { M <- matrix(NA, 13, 4, dimnames = list(condition_levels, paste0("col", 2:5)))
+  M[cbind(cond_chr, paste0("col", plate_column))] <- v; M }
+M_res <- set_cell(well_med_res)
+fr <- friedman.test(M_res); kr_naive <- kruskal.test(well_med_raw, colf); kr_res <- kruskal.test(well_med_res, colf)
+fr_rms <- friedman.test(set_cell(apply(Z, 1, rms)))
+fr_raw <- friedman.test(set_cell(well_med_raw)); fr_range <- range(fr$p.value, fr_raw$p.value)
+col_eff$median_well_median_z <- round(apply(M_res, 2, median), 3)
+col_tests <- data.frame(test = c("перестановка міток колонок усередині умов (10000)", "Friedman (блоки = умови), медіана z у лунці",
+                                 "Kruskal на залишках після центрування за умовою", "наївний Kruskal без блокування",
+                                 "Friedman на силі лунки (RMS z)", "Friedman без центрування (медіана z лунки)"),
+                        p = round(c(p_col, fr$p.value, kr_res$p.value, kr_naive$p.value, fr_rms$p.value, fr_raw$p.value), 4))
+
+# чи змінює корекція за колонкою висновки: віднімаємо медіану залишків колонки по кожній ознаці
+Z_colcorr <- Z - col_med[paste0("col", plate_column), ]
+P_cc <- prof_of(Z_colcorr)
+fit0 <- pca_fit(Z); fit_cc <- pca_fit(Z_colcorr)
+col_concl <- data.frame(condition = treated,
+                        rms_raw = round(apply(P[treated, ], 1, rms), 2), rms_colcorr = round(apply(P_cc[treated, ], 1, rms), 2),
+                        pcd_raw = round(sapply(treated, function(k) pc_dist(fit0, P[k, ])), 2),
+                        pcd_colcorr = round(sapply(treated, function(k) pc_dist(fit_cc, P_cc[k, ])), 2),
+                        repro_raw = round(sapply(treated, function(k) rep_r(Z[cond_chr == k, ])), 3),
+                        repro_colcorr = round(sapply(treated, function(k) rep_r(Z_colcorr[cond_chr == k, ])), 3))
+col_concl$rank_raw <- rank(-col_concl$rms_raw); col_concl$rank_colcorr <- rank(-col_concl$rms_colcorr)
+rho_col <- cor(col_concl$rms_raw, col_concl$rms_colcorr, method = "spearman")
+n_rep_before <- sum(col_concl$repro_raw >= 0.64); n_rep_after <- sum(col_concl$repro_colcorr >= 0.64)
+
+# Cmpd 2 EC20 (рядок O): чи узгоджена його сила з токсичністю
+r_c2 <- c(EC20_vs_EC50 = cor(P["Cmpd 2 EC20", ], P["Cmpd 2 EC50", ]), EC20_vs_EC90 = cor(P["Cmpd 2 EC20", ], P["Cmpd 2 EC90", ]),
+          EC50_vs_EC90 = cor(P["Cmpd 2 EC50", ], P["Cmpd 2 EC90", ]))
+r_all <- sort(sapply(setdiff(treated, "Cmpd 2 EC20"), function(k) cor(P["Cmpd 2 EC20", ], P[k, ])), decreasing = TRUE)
+d_o <- data.frame(cond = treated, pct = pct_dmso[treated], rms = apply(P[treated, ], 1, rms))
+m_o <- lm(rms ~ pct, data = d_o[d_o$cond != "Cmpd 2 EC20", ])
+pred_o <- predict(m_o, newdata = data.frame(pct = pct_dmso[["Cmpd 2 EC20"]]), interval = "prediction", level = 0.95)
+rms_o <- d_o$rms[d_o$cond == "Cmpd 2 EC20"]
+std_resid_o <- (rms_o - pred_o[1]) / summary(m_o)$sigma
+repro72 <- sapply(treated, function(k) rep_r(Z[cond_chr == k, ]))
+dmso_wells <- Z[is_control, ]
+r_O_dmso <- sapply(1:4, function(i) cor(P["Cmpd 2 EC20", ], dmso_wells[i, ]))
+team_metrics <- read.csv(file.path("results", "main_metrics.csv"), check.names = FALSE)
+repro_team_o <- team_metrics$replicate_correlation[team_metrics$condition == "Cmpd 2 EC20"]
+row_O <- data.frame(
+  metric = c("r з Cmpd 2 EC50", "r з Cmpd 2 EC90", "r EC50 з EC90", "найбільший r з іншою сполукою", "сполука цього r",
+             "r реплік усередині Cmpd 2 EC20 (72 ознаки)", "медіана r реплік по 12 умовах (72 ознаки)", "RMS z",
+             "прогноз RMS z за % ядер", "95% інтервал передбачення", "макс |r| з окремою лункою DMSO",
+             "r реплік Cmpd 2 EC20 у results/main_metrics.csv"),
+  # sprintf, а не c(числа, рядки): при OutDec = "," друге дало б кому в CSV
+  value = c(sprintf("%.3f", r_c2), sprintf("%.3f", r_all[[1]]), names(r_all)[1], sprintf("%.3f", repro72[["Cmpd 2 EC20"]]),
+            sprintf("%.3f", median(repro72)), sprintf("%.2f", rms_o), sprintf("%.2f", pred_o[1]),
+            sprintf("[%.2f; %.2f]", pred_o[2], pred_o[3]), sprintf("%.3f", max(abs(r_O_dmso))), sprintf("%.3f", repro_team_o)))
+r_with_o <- data.frame(condition = names(r_all), r_with_Cmpd2_EC20 = round(r_all, 3), pct_cells = round(pct_dmso[names(r_all)], 1))
+repro_tab <- data.frame(condition = condition_levels,
+                        repro_pearson = round(sapply(condition_levels, function(k) rep_r(Z[cond_chr == k, ])), 3),
+                        repro_spearman = round(sapply(condition_levels, function(k) { r <- cor(t(Z[cond_chr == k, ]), method = "spearman"); median(r[upper.tri(r)]) }), 3),
+                        pct_cells = round(pct_dmso[condition_levels], 1))
+layout_wells <- data.frame(well = well, condition = cond_chr, column = plate_column, rms_z = round(apply(Z, 1, rms), 3))
+
+write_extra(col_eff, "t2i_column_effect.csv")
+write_extra(col_tests, "t2i_column_tests.csv")
+write_extra(p_variants, "t2i_column_test_variants.csv")
+write_extra(data.frame(feature = team_features, group = group_of, R2_column_after_condition = round(r2_col, 3))[order(-r2_col), ],
+            "t2i_column_R2_by_feature.csv")
+write_extra(col_concl, "t2i_conclusions_after_column_correction.csv")
+write_extra(row_O, "t2ii_cmpd2_ec20_row_O.csv")
+write_extra(r_with_o, "t2ii_r_with_cmpd2_ec20.csv")
+write_extra(repro_tab, "t2ii_replicate_correlation_recomputed.csv")
+write_extra(layout_wells, "t2_layout_fig_data.csv")
+col_res <- col_eff$median_well_median_z
+```
+
+## 2. Рядок = умова: колонки планшета і лунка Cmpd 2 EC20
+
+**Перевірено:** чи не створює розкладка планшета хибний сигнал — для цього ми перевірили колонки 2–5 (усередині кожної умови) і окремо лунку Cmpd 2 EC20 з рядка O. **Знайдено:** колонковий градієнт є, але малий — не більше `r num(max(abs(col_res)))` z при силі умов від `r num(min(col_concl$rms_raw), 0)` до `r num(max(col_concl$rms_raw), 0)` z (Friedman p = `r pval(fr_range[1])`–`r pval(fr_range[2])` залежно від центрування, наївний тест без блокування p = `r pval(kr_naive$p.value)`) — і не змінює порядок умов (Spearman = `r num(rho_col, 3)`), а для лунки Cmpd 2 EC20 тест не має потужності: фактична сила `r num(rms_o)` при прогнозі за втратою клітин `r num(pred_o[1])` (95 % інтервал [`r num(pred_o[2])`; `r num(pred_o[3])`]) не відрізняє артефакт від його відсутності. **Як читати рисунки:** на першому кожна лінія з'єднує чотири лунки однієї умови (зсув медіани z лунки від середнього її умови) — якби колонка щось робила, лінії йшли б разом угору або вниз; на другому кожна точка — одна умова: по вертикалі її подібність профілю до Cmpd 2 EC20, по горизонталі втрата клітин.
+
+Обмеження дизайну, яке цим не усунути: рядок дорівнює умові, тож рядкові
+ефекти принципово невідрізнимі від ефектів сполук; ми можемо лише показати,
+що колонковий градієнт малий, а для лунки O тест не має потужності: її сила
+вкладається в широкий інтервал прогнозу. Статистика — медіана z у лунці після
+центрування за умовою; для колонок — Friedman із блоками-умовами та наївний
+Kruskal без блокування. Перестановковий p міток колонок усередині умов (10000)
+залежить від вибору статистики (`r pval(perm_range[1])`–`r pval(perm_range[2])`
+за `r nrow(p_variants)` статистиками, таблиця `t2i_column_test_variants.csv`), тому
+спираємося на Friedman. Корекція — віднімання медіани залишків колонки по
+кожній ознаці.
+
+```{r layout-fig-columns, echo=FALSE, fig.width=6.5, fig.height=4}
+d_col <- data.frame(column = colf, cond = cond_chr, v = well_med_res)
+ggplot(d_col, aes(column, v)) +
+  geom_boxplot(outlier.shape = NA, colour = "grey55", fill = NA, width = 0.55) +
+  geom_line(aes(group = cond), colour = "#4C72B0", alpha = 0.4) +
+  geom_point(size = 1.1, colour = "grey20", position = position_jitter(width = 0.05, height = 0, seed = 1)) +
+  labs(x = "Колонка планшета", y = "Медіана z у лунці (центровано за умовою)",
+       title = sprintf("Колонки: Friedman p = %s\u2013%s (залежно від центрування); наївно p = %s",
+                       pval(fr_range[1]), pval(fr_range[2]), pval(kr_naive$p.value)))
+```
+
+```{r layout-fig-rowO, echo=FALSE, fig.width=6.5, fig.height=4.2}
+d_o2 <- data.frame(condition = names(r_all), r = r_all, pct = pct_dmso[names(r_all)],
+                   same = grepl("Cmpd 2", names(r_all)), stringsAsFactors = FALSE)
+d_o2$hj <- ifelse(d_o2$condition %in% c("Piperine EC20", "Cmpd 3 EC20", "Cmpd 1 EC20", "Cmpd 1 EC90"), 1.2, -0.15)
+ggplot(d_o2, aes(pct, r)) +
+  geom_hline(yintercept = 0, colour = "grey85") +
+  geom_point(aes(colour = same), size = 2.2, show.legend = FALSE) +
+  geom_text(aes(label = short(condition), hjust = hj), size = 2.7, colour = "grey25") +
+  scale_colour_manual(values = c("TRUE" = unname(compound_colors["Cmpd 2"]), "FALSE" = "grey40")) +
+  scale_x_continuous(limits = c(0, 135)) +
+  labs(x = "Ядер, % від DMSO", y = "r профілю з Cmpd 2 EC20",
+       title = "Подібність профілів до Cmpd 2 EC20 (фіолетовий — та сама сполука)")
+```
+
+```{r layout-tab, echo=FALSE}
+rep_cmp <- data.frame(
+  `Умова` = c("Cmpd 2 EC20", "Cmpd 1 EC20", "Piperine EC20", "Cmpd 3 EC20"),
+  `r реплік, 72 ознаки` = num(repro72[c("Cmpd 2 EC20", "Cmpd 1 EC20", "Piperine EC20", "Cmpd 3 EC20")], 3),
+  `r реплік у main_metrics.csv` = num(team_metrics$replicate_correlation[match(c("Cmpd 2 EC20", "Cmpd 1 EC20", "Piperine EC20", "Cmpd 3 EC20"), team_metrics$condition)], 3),
+  check.names = FALSE)
+knitr::kable(rep_cmp, align = "lrr", row.names = FALSE,
+             caption = "Відтворюваність реплік EC20 залежить від того, на якому наборі ознак її рахувати")
+```
+
+- Залишки по колонках 2→5: `r paste(num(col_res), collapse = " / ")` z. Жодна ознака не має R²(колонка | умова) вище `r num(max(r2_col))`.
+- Корекція за колонкою нічого не змінює: Spearman рангів сили до/після = `r num(rho_col, 3)`; умов із відтворюваністю ≥ 0,64 — `r n_rep_before` → `r n_rep_after`.
+- Cmpd 2 EC20: репліки узгоджені (r = `r num(repro72[["Cmpd 2 EC20"]], 3)` на 72 ознаках; медіана по 12 умовах `r num(median(repro72), 3)`), вище, ніж у Cmpd 1 EC20 (`r num(repro72[["Cmpd 1 EC20"]])`), Piperine EC20 (`r num(repro72[["Piperine EC20"]])`) і Cmpd 3 EC20 (`r num(repro72[["Cmpd 3 EC20"]])`). У `results/main_metrics.csv` для неї стоїть `r num(repro_team_o, 3)`, бо команда рахує цей показник на наборі ознак після кореляційного фільтра, але до відбору за відтворюваністю ознак (`Z_prefilter` у `main_task.Rmd`). Висновок про «неузгоджені репліки» тримається лише на виборі набору (див. також розділ 5).
+- Подібність до Cmpd 2 EC20: з Cmpd 2 EC50 r = `r num(r_c2[["EC20_vs_EC50"]])`, з Cmpd 2 EC90 r = `r num(r_c2[["EC20_vs_EC90"]])`, а найбільша — з `r names(r_all)[1]` (r = `r num(r_all[[1]])`).
+- **Висновок:** позиційний градієнт по колонках існує, але малий і не пояснює різниці між умовами; для рядка O тест не має потужності (прогноз `r num(pred_o[1])`, інтервал `r num(pred_o[2], 1)`–`r num(pred_o[3], 1)`, факт `r num(rms_o)`), тож ні артефакт, ні його відсутність не доведено.
+
+<details><summary>Код розділу 2</summary>
+
+```{r layout-code, ref.label=c("layout-compute", "layout-fig-columns", "layout-fig-rowO", "layout-tab"), eval=FALSE, echo=TRUE}
+```
+
+</details>
+
+```{r dose-compute, include=FALSE}
+## ---- 3. Доза з інтервалами ----------------------------------------------
+fit_dose <- pca_fit(Z)
+loo_strength <- function(k) {
+  sapply(idx[[k]], function(j) {
+    pr <- apply(Z[setdiff(idx[[k]], j), , drop = FALSE], 2, median)
+    c(rms = rms(pr), pcd = pc_dist(fit_dose, pr))
+  })
+}
+dose_tab <- do.call(rbind, lapply(treated, function(k) {
+  L <- loo_strength(k); pr <- P[k, ]
+  data.frame(condition = k, compound = sub(" EC[0-9]+$", "", k), dose = sub(".* ", "", k), pct_cells = round(pct_dmso[[k]], 1),
+             rms = round(rms(pr), 2), rms_loo_min = round(min(L["rms", ]), 2), rms_loo_max = round(max(L["rms", ]), 2),
+             pcd = round(pc_dist(fit_dose, pr), 2), pcd_loo_min = round(min(L["pcd", ]), 2), pcd_loo_max = round(max(L["pcd", ]), 2))
+}))
+rownames(dose_tab) <- NULL
+
+# точний перестановковий тест для пари умов: 35 розбиттів + дзеркальні = 70 призначень
+combs35 <- combn(8, 4)[, 1:35, drop = FALSE]
+pair_diff <- function(A, B, stat) {
+  w <- c(idx[[A]], idx[[B]])
+  f <- function(i, j) {
+    pa <- apply(Z[i, , drop = FALSE], 2, median); pb <- apply(Z[j, , drop = FALSE], 2, median)
+    if (stat == "rms") rms(pa) - rms(pb) else pc_dist(fit_dose, pa) - pc_dist(fit_dose, pb)
+  }
+  obs <- f(idx[[A]], idx[[B]])
+  null <- apply(combs35, 2, function(s) f(w[s], w[-s])); null <- c(null, -null)
+  c(obs = obs, p_two_sided = mean(abs(null) >= abs(obs) - 1e-12), p_one_sided = mean(null >= obs - 1e-12),
+    null_max_abs = max(abs(null)))
+}
+dose_pairs <- list(c("Cmpd 3 EC50", "Cmpd 3 EC90"), c("Cmpd 3 EC50", "Cmpd 3 EC20"), c("Piperine EC90", "Piperine EC50"),
+                   c("Cmpd 1 EC90", "Cmpd 1 EC50"), c("Cmpd 2 EC90", "Cmpd 2 EC50"), c("Cmpd 2 EC50", "Cmpd 2 EC20"))
+perm_df <- do.call(rbind, lapply(dose_pairs, function(p) data.frame(
+  A = p[1], B = p[2], t(round(pair_diff(p[1], p[2], "rms"), 4)), t(round(pair_diff(p[1], p[2], "pcd"), 4)))))
+names(perm_df) <- c("A", "B", "rms_diff", "p_two_sided_rms", "p_one_sided_rms", "null_max_abs_rms",
+                    "pcd_diff", "p_two_sided_pcd", "p_one_sided_pcd", "null_max_abs_pcd")
+get_perm <- function(A, B) perm_df[perm_df$A == A & perm_df$B == B, ]
+p_min_two <- 2 / choose(8, 4); p_min_one <- 1 / choose(8, 4)
+
+# монотонність, напрямок профілю, розкид лунок Cmpd 3
+mono <- do.call(rbind, lapply(c("Piperine", "Cmpd 1", "Cmpd 2", "Cmpd 3"), function(cm) {
+  k <- paste(cm, c("EC20", "EC50", "EC90"))
+  data.frame(compound = cm, rms_EC20 = round(rms(P[k[1], ]), 2), rms_EC50 = round(rms(P[k[2], ]), 2), rms_EC90 = round(rms(P[k[3], ]), 2),
+             monotone = all(diff(sapply(k, function(x) rms(P[x, ]))) > 0),
+             pct_EC20 = round(pct_dmso[[k[1]]], 1), pct_EC50 = round(pct_dmso[[k[2]]], 1), pct_EC90 = round(pct_dmso[[k[3]]], 1))
+}))
+ec90 <- treated[grepl("EC90", treated)]; other90 <- setdiff(ec90, "Cmpd 3 EC90")
+dir_tab <- data.frame(
+  pair = c("Cmpd 3 EC90 vs EC50", paste("Cmpd 3 EC90 vs", other90), paste("Cmpd 3 EC50 vs", other90)),
+  r = round(c(cor(P["Cmpd 3 EC90", ], P["Cmpd 3 EC50", ]), sapply(other90, function(k) cor(P["Cmpd 3 EC90", ], P[k, ])),
+              sapply(other90, function(k) cor(P["Cmpd 3 EC50", ], P[k, ]))), 3))
+c3_wells <- do.call(rbind, lapply(c("Cmpd 3 EC90", "Cmpd 3 EC50"), function(k)
+  data.frame(condition = k, well = well[idx[[k]]], count = nuclei[idx[[k]]], rms_z_well = round(apply(Z[idx[[k]], ], 1, rms), 2))))
+
+write_extra(dose_tab, "t3_dose_strength_loo.csv")
+write_extra(perm_df, "t3_pairwise_permutation.csv")
+write_extra(mono, "t3_monotonicity.csv")
+write_extra(dir_tab, "t3_cmpd3_direction.csv")
+write_extra(c3_wells, "t3_cmpd3_wells.csv")
+
+dose_row <- function(k) dose_tab[dose_tab$condition == k, ]
+c3_perm <- get_perm("Cmpd 3 EC50", "Cmpd 3 EC90"); c2_perm <- get_perm("Cmpd 2 EC50", "Cmpd 2 EC20")
+c3_90 <- c3_wells[c3_wells$condition == "Cmpd 3 EC90", ]
+r_c3_dir <- dir_tab$r[dir_tab$pair == "Cmpd 3 EC90 vs EC50"]
+```
+
+## 3. Дозова залежність з інтервалами
+
+**Перевірено:** наскільки надійно сила ефекту зростає з дозою — до кожної умови додано інтервали (вилучення по одній лунці з чотирьох) і точний перестановковий тест для сусідніх доз. **Знайдено:** у Piperine, Cmpd 1 і Cmpd 2 сила зростає з дозою, а у Cmpd 3 EC50 сильніша за EC90 (`r num(dose_row("Cmpd 3 EC50")$rms)` проти `r num(dose_row("Cmpd 3 EC90")$rms)` RMS z), проте точний тест на 4 проти 4 лунок за RMS z дає лише p = `r pval(c3_perm$p_two_sided_rms)` (за PC-відстанню p = `r pval(c3_perm$p_two_sided_pcd)`, мінімально можливе), тому ми фіксуємо спостереження, а не доводимо ефект. **Як читати рисунок:** точка — сила умови, вуса — найменше й найбільше значення після вилучення однієї лунки, форма точки — доза, колір — сполука; зліва міра RMS z, справа PC-відстань.
+
+Метод: сила — RMS z і PC-відстань профілю (діагональний Махаланобіс у просторі
+PC до 80 % дисперсії, як у команди). Невизначеність — leave-one-well-out
+(чотири профілі по трьох лунках). Пари умов порівнюємо точним перестановковим
+тестом: усі C(8,4) = 70 призначень лунок двом умовам, статистика — різниця
+сили. Для двобічного тесту мінімально можливе p = 2/70 = `r pval(p_min_two)`,
+для однобічного — 1/70 = `r pval(p_min_one)`; сильнішу довіру 4 реплікати
+дати не можуть — це межа дизайну, а не сила ефекту.
+
+```{r dose-fig, echo=FALSE, fig.width=8.5, fig.height=4.2}
+dose_long <- rbind(
+  data.frame(measure = "RMS z", dose_tab[c("compound", "dose", "pct_cells")], value = dose_tab$rms, lo = dose_tab$rms_loo_min, hi = dose_tab$rms_loo_max),
+  data.frame(measure = "PC-відстань", dose_tab[c("compound", "dose", "pct_cells")], value = dose_tab$pcd, lo = dose_tab$pcd_loo_min, hi = dose_tab$pcd_loo_max))
+dose_long$measure <- factor(dose_long$measure, levels = c("RMS z", "PC-відстань"))
+dose_long$compound <- factor(dose_long$compound, levels = c("Piperine", "Cmpd 1", "Cmpd 2", "Cmpd 3"))
+dose_long$dose <- factor(dose_long$dose, levels = c("EC90", "EC50", "EC20"))
+ggplot(dose_long, aes(pct_cells, value, colour = compound)) +
+  geom_errorbar(aes(ymin = lo, ymax = hi), width = 1.6, colour = "grey60") +
+  geom_line(aes(group = compound), linewidth = 0.6) +
+  geom_point(aes(shape = dose), size = 2.6) +
+  facet_wrap(~measure, scales = "free_y") +
+  scale_shape_manual("Доза", values = c(EC90 = 16, EC50 = 17, EC20 = 15)) +
+  scale_colour_manual(NULL, values = compound_colors[c("Piperine", "Cmpd 1", "Cmpd 2", "Cmpd 3")]) +
+  scale_x_continuous(limits = c(0, 118)) +
+  scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.1))) +
+  labs(x = "Ядер, % від DMSO", y = "Сила ефекту", title = "Сила ефекту проти втрати клітин; вуса — leave-one-well-out")
+```
+
+```{r dose-tab, echo=FALSE}
+fmt_ci <- function(v, lo, hi, d = 2) sprintf("%s [%s–%s]", num(v, d), num(lo, d), num(hi, d))
+dtab <- data.frame(
+  `Умова` = dose_tab$condition, `Ядер, %` = num(dose_tab$pct_cells, 1),
+  `RMS z [LOO]` = fmt_ci(dose_tab$rms, dose_tab$rms_loo_min, dose_tab$rms_loo_max),
+  `PC-відстань [LOO]` = fmt_ci(dose_tab$pcd, dose_tab$pcd_loo_min, dose_tab$pcd_loo_max, 1), check.names = FALSE)
+knitr::kable(dtab, align = "lrrr", row.names = FALSE, caption = "Сила ефекту з інтервалами leave-one-well-out")
+ptab <- data.frame(
+  `Пара` = paste(perm_df$A, "−", perm_df$B), `Δ RMS z` = num(perm_df$rms_diff), `p (двобічний)` = pval(perm_df$p_two_sided_rms),
+  `Δ PC-відстані` = num(perm_df$pcd_diff), `p (двобічний) ` = pval(perm_df$p_two_sided_pcd), check.names = FALSE)
+knitr::kable(ptab, align = "lrrrr", row.names = FALSE, caption = "Точний перестановковий тест для сусідніх доз (70 призначень)")
+```
+
+- Немонотонність Cmpd 3: різниця RMS z EC50 − EC90 = +`r num(c3_perm$rms_diff)`, двобічний p = `r pval(c3_perm$p_two_sided_rms)` (максимум нуль-розподілу `r num(c3_perm$null_max_abs_rms)` більший за спостережену різницю) — за RMS z **не доведена**. За PC-відстанню різниця +`r num(c3_perm$pcd_diff)` дорівнює максимуму нуль-розподілу, p = `r pval(c3_perm$p_two_sided_pcd)` — мінімально можливому. Тобто міри розходяться.
+- LOO-інтервали Cmpd 3 EC50 (`r num(dose_row("Cmpd 3 EC50")$rms_loo_min)`–`r num(dose_row("Cmpd 3 EC50")$rms_loo_max)`) і EC90 (`r num(dose_row("Cmpd 3 EC90")$rms_loo_min)`–`r num(dose_row("Cmpd 3 EC90")$rms_loo_max)`) не перетинаються, але це не тест.
+- Дві сусідні дози Cmpd 2 (EC50 і EC20) за силою нерозрізнимі: різниця `r num(c2_perm$rms_diff)`, p = `r pval(c2_perm$p_two_sided_rms)`.
+- Напрямок: Cmpd 3 EC90 і EC50 — r = `r num(r_c3_dir)` (та сама відповідь, слабша); Cmpd 3 EC50 ближча до Piperine EC90 (r = `r num(dir_tab$r[dir_tab$pair == "Cmpd 3 EC50 vs Piperine EC90"], 3)`), ніж Cmpd 3 EC90 до будь-якого іншого EC90 (`r num(min(dir_tab$r[grepl("^Cmpd 3 EC90 vs .*EC90$", dir_tab$pair) & dir_tab$pair != "Cmpd 3 EC90 vs EC50"]))`–`r num(max(dir_tab$r[grepl("^Cmpd 3 EC90 vs .*EC90$", dir_tab$pair) & dir_tab$pair != "Cmpd 3 EC90 vs EC50"]))`).
+- Дози неоднорідні між репліками: у Cmpd 3 EC90 лунки мають `r paste(c3_90$count, collapse = " / ")` ядер, і найтоксичніша лунка (`r c3_90$well[which.min(c3_90$count)]`) має найбільший RMS z (`r num(max(c3_90$rms_z_well), 1)`). Гіпотеза «відбір вцілілих» узгоджена з цим, але на рівні лунок не перевірена.
+- **Висновок:** немонотонність Cmpd 3 — спостереження, а не доведений ефект (n = 4 на умову).
+
+<details><summary>Код розділу 3</summary>
+
+```{r dose-code, ref.label=c("dose-compute", "dose-fig", "dose-tab"), eval=FALSE, echo=TRUE}
+```
+
+</details>
+
+```{r signature-compute, include=FALSE}
+## ---- 4. Сигнатури за каналами -------------------------------------------
+key <- treated[grepl("EC90|EC50", treated)]
+top10 <- do.call(rbind, lapply(key, function(k) {
+  pr <- P[k, ]; o <- order(-abs(pr))[1:10]
+  L <- sapply(idx[[k]], function(j) apply(Z[setdiff(idx[[k]], j), , drop = FALSE], 2, median))
+  data.frame(condition = k, rank = 1:10, feature = team_features[o], group = group_of[o], z = round(pr[o], 1),
+             loo_min = round(apply(L[o, ], 1, min), 1), loo_max = round(apply(L[o, ], 1, max), 1))
+}))
+group_summary <- do.call(rbind, lapply(treated, function(k) data.frame(
+  condition = k, group = group_levels,
+  mean_signed_z = round(sapply(group_levels, function(g) mean(P[k, group_of == g])), 2),
+  mean_abs_z = round(sapply(group_levels, function(g) mean(abs(P[k, group_of == g]))), 2),
+  n_feat = sapply(group_levels, function(g) sum(group_of == g)))))
+rownames(group_summary) <- NULL
+
+# спільне ядро: |z| > 3 у всіх чотирьох EC90; специфічні: рівно в одній
+core <- team_features[apply(abs(P[ec90, ]) > 3, 2, all)]
+core_sign <- sapply(core, function(f) { s <- sign(P[ec90, f]); if (all(s == s[1])) s[1] else 0 })
+core_tab <- data.frame(feature = core, group = group_of[match(core, team_features)], same_sign = core_sign != 0,
+                       sign = core_sign, t(round(P[ec90, core], 1)), row.names = NULL)
+spec_i <- colSums(abs(P[ec90, ]) > 3) == 1
+spec_tab <- data.frame(feature = team_features[spec_i], group = group_of[spec_i],
+                       only_in = ec90[apply(abs(P[ec90, spec_i, drop = FALSE]) > 3, 2, which)],
+                       z = round(apply(P[ec90, spec_i, drop = FALSE], 2, function(v) v[which.max(abs(v))]), 1), row.names = NULL)
+M_sig <- sapply(group_levels, function(g) sapply(treated, function(k) mean(P[k, group_of == g])))
+
+write_extra(top10, "t4_top10_features.csv")
+write_extra(group_summary, "t4_group_summary.csv")
+write_extra(core_tab, "t4_core_response.csv")
+write_extra(spec_tab, "t4_compound_specific_features.csv")
+write_extra(round(M_sig, 2), "t4_channel_by_condition_fig_data.csv", row.names = TRUE)
+
+n_core <- length(core); n_core_same <- sum(core_sign != 0); n_spec <- sum(spec_i)
+n_spec_c2 <- sum(spec_tab$only_in == "Cmpd 2 EC90")
+sign_by_group <- aggregate(sign ~ group, core_tab, function(v) sprintf("+%d / −%d", sum(v > 0), sum(v < 0)))
+nuc_geom <- M_sig[, "Геометрія: ядро"]
+agp_neg <- names(which(M_sig[, "AGP (wv4)"] < 0)); agp_top <- names(which.max(M_sig[, "AGP (wv4)"]))
+```
+
+## 4. Що саме змінюється: сигнатури за каналами
+
+**Перевірено:** які саме ознаки й канали змінюються при найсильніших дозах і чи однакова ця зміна у різних сполук. **Знайдено:** є велике спільне ядро — `r n_core` ознак із |z| > 3 в усіх чотирьох EC90, з них `r n_core_same` із однаковим знаком, — і дуже тонкий специфічний шар, лише `r n_spec` ознак зі сильною зміною в одній умові (`r n_spec_c2` із них у Cmpd 2 EC90), але розподіл сили за каналами різний: максимум Mito у Cmpd 2 EC90 (+`r num(M_sig["Cmpd 2 EC90", "Mito (wv5)"], 1)` середнього z) і AGP у Piperine EC90 (+`r num(M_sig["Piperine EC90", "AGP (wv4)"], 1)`). **Як читати рисунок:** рядки — групи ознак, стовпці — умови, число й колір — середній z зі знаком у групі (червоний — вище за DMSO, синій — нижче).
+
+Метод: профіль умови — медіана z чотирьох лунок по 72 ознаках; групи — геометрія
+за об'єктом (ядро, клітина, органели) і свічення/текстура за каналом. Знак важливий:
+середній модуль |z| ховає напрямок зміни, який і є головною інтерпретаційною
+інформацією.
+
+```{r signature-fig, echo=FALSE, fig.width=8, fig.height=4.6}
+hm <- data.frame(condition = factor(rep(rownames(M_sig), times = ncol(M_sig)), levels = treated),
+                 group = factor(rep(colnames(M_sig), each = nrow(M_sig)), levels = rev(group_levels)),
+                 z = as.vector(M_sig))
+lim <- max(abs(hm$z))
+ggplot(hm, aes(condition, group, fill = z)) +
+  geom_tile(colour = "white", linewidth = 0.6) +
+  geom_text(aes(label = num(z, 1), colour = abs(z) > 0.55 * lim), size = 2.7, show.legend = FALSE) +
+  scale_colour_manual(values = c("TRUE" = "white", "FALSE" = "grey20")) +
+  scale_fill_gradient2(low = "#2166AC", mid = "white", high = "#B2182B", limits = c(-lim, lim), name = "середній z") +
+  labs(x = NULL, y = NULL, title = "Середній знаковий z за групами ознак (72 ознаки, медіана 4 лунок)") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1), panel.grid = element_blank(),
+        legend.key.width = grid::unit(1.4, "cm"))
+```
+
+```{r signature-tab, echo=FALSE}
+spec_show <- data.frame(`Ознака` = spec_tab$feature, `Група` = spec_tab$group, `Умова` = spec_tab$only_in,
+                        `z` = num(spec_tab$z, 1), check.names = FALSE)
+knitr::kable(spec_show, align = "lllr", row.names = FALSE, caption = "Ознаки, що мають |z| > 3 рівно в одній умові EC90")
+sg <- data.frame(`Група` = sign_by_group$group, `Знаки у спільному ядрі` = sign_by_group$sign, check.names = FALSE)
+knitr::kable(sg, align = "ll", row.names = FALSE, caption = "Спільне ядро: скільки ознак зростає (+) і зменшується (−) у всіх чотирьох EC90")
+```
+
+- Спільне ядро: `r n_core` ознак, з них `r n_core_same` з однаковим знаком у всіх чотирьох EC90. Напрямок: ДНК-інтенсивності (`Nuclei Total Intensity wv1`, `Nuclei Intensity CV wv1`) ростуть, `Nuclei Grey Level Non uniformity wv1` падає; Mito-ознаки — `r sum(core_tab$group == "Mito (wv5)" & core_tab$sign > 0)` зі знаком + і `r sum(core_tab$group == "Mito (wv5)" & core_tab$sign < 0)` зі знаком −; AGP-ознаки — `r sum(core_tab$group == "AGP (wv4)" & core_tab$sign < 0)` зі знаком − і жодна зі знаком +.
+- Ознаки геометрії ядра, що потрапили у спільне ядро (`r sum(core_tab$group == "Геометрія: ядро")`), мають **різний** знак у різних сполук; тож твердження «ядро зменшується в усіх» спирається на середній z групи (падає в усіх `r sum(nuc_geom < 0)` із 12 умов, від `r num(max(nuc_geom), 1)` до `r num(min(nuc_geom), 1)`; найсильніше — `r names(which.min(nuc_geom))`), а не на окремі ознаки ядра.
+- Канали: Cmpd 2 EC90 — Mito +`r num(M_sig["Cmpd 2 EC90", "Mito (wv5)"], 1)`, ДНК +`r num(M_sig["Cmpd 2 EC90", "ДНК (wv1)"], 1)`, РНК +`r num(M_sig["Cmpd 2 EC90", "РНК (wv3)"], 1)`; Cmpd 3 EC50 — ER +`r num(M_sig["Cmpd 3 EC50", "ER (wv2)"], 1)`, Mito +`r num(M_sig["Cmpd 3 EC50", "Mito (wv5)"], 1)`; AGP найбільший у `r agp_top` (+`r num(max(M_sig[, "AGP (wv4)"]), 1)`); від'ємний середній AGP — у `r paste0(agp_neg, " (", num(M_sig[agp_neg, "AGP (wv4)"], 1), ")", collapse = ", ")`.
+- Найсильніші окремі ознаки: Cmpd 2 EC90 `Nuclei Intensity/Global Bckg wv5` = `r num(P["Cmpd 2 EC90", "Nuclei Intensity/Global Bckg wv5"], 1)`, `Cells Nuc/Cyto Intensity wv5` = `r num(P["Cmpd 2 EC90", "Cells Nuc/Cyto Intensity wv5"], 1)`, `Nuclei Form Factor wv1` = `r num(P["Cmpd 2 EC90", "Nuclei Form Factor wv1"], 1)`; Piperine EC90 `Cells Intensity (Cell) wv4` = `r num(P["Piperine EC90", "Cells Intensity (Cell) wv4"], 1)`; Cmpd 1 EC90 `Nuclei Diameter wv1` = `r num(P["Cmpd 1 EC90", "Nuclei Diameter wv1"], 1)`; Cmpd 3 EC50 `Nuclei Total Intensity wv1` = `r num(P["Cmpd 3 EC50", "Nuclei Total Intensity wv1"], 1)`.
+- **Висновок:** відповідь має велике спільне ядро і дуже тонкий специфічний шар; однак «відповідь не специфічна для органели» — надто сильне твердження: розподіл сили за каналами різний.
+
+<details><summary>Код розділу 4</summary>
+
+```{r signature-code, ref.label=c("signature-compute", "signature-fig", "signature-tab"), eval=FALSE, echo=TRUE}
+```
+
+</details>
+
+```{r sensitivity-compute, include=FALSE}
+## ---- 5. Чутливість пайплайна --------------------------------------------
+var_ok <- apply(X_all, 2, var) > 0
+cv_ctrl <- 100 * apply(X_all[is_control, ], 2, sd) / abs(colMeans(X_all[is_control, ]))
+base_ok <- var_ok & is.finite(cv_ctrl) & cv_ctrl >= 0.1
+greedy <- function(R, ord) {
+  keep <- rep(TRUE, nrow(R))
+  for (a in seq_along(ord)) { i <- ord[a]; if (!keep[i]) next
+    later <- ord[-seq_len(a)]; keep[later[keep[later] & R[i, later] > 0.95]] <- FALSE }
+  keep
+}
+f_warm <- names(base_ok)[base_ok]
+f_warm <- f_warm[greedy(abs(cor(X_all[, f_warm])), seq_along(f_warm))]            # правило warm-up
+is_pos <- grepl("\\bcg [XY]\\b|Major Axis Angle", names(var_ok))
+f_nocorr <- names(base_ok)[base_ok & !is_pos]                                      # без кореляційного фільтра
+f_greedy <- f_nocorr[greedy(abs(cor(X_all[, f_nocorr])), seq_along(f_nocorr))]     # 0,95 у вихідному порядку
+sets <- list(`72 (команда)` = team_features, `108 (warm-up)` = f_warm, `усі 238 числових` = names(var_ok)[var_ok],
+             `без корел. фільтра (CV+позиційні)` = f_nocorr, `жадібний фільтр 0,95 у вихідному порядку` = f_greedy)
+norms <- list(`робастний z (медіана/MAD, межа 10 %)` = robust_z, `класичний z (середнє/sd)` = classic_z)
+
+variants <- list()
+for (nn in names(norms)) for (sn in names(sets)) {
+  Zs <- norms[[nn]](X_all[, sets[[sn]], drop = FALSE], is_control)
+  Zs <- Zs[, apply(Zs, 2, function(v) all(is.finite(v))), drop = FALSE]
+  st <- apply(prof_of(Zs)[treated, ], 1, rms)
+  rr <- sapply(condition_levels, function(k) rep_r(Zs[cond_chr == k, , drop = FALSE]))
+  # поріг із нуля: 95-й процентиль медіанної попарної r для випадкових четвірок лунок із різних умов
+  set.seed(1)
+  null_r <- replicate(2000, { rows <- sample(52, 4)
+    if (anyDuplicated(cond_chr[rows])) return(NA_real_)
+    r <- cor(t(Zs[rows, , drop = FALSE])); median(r[upper.tri(r)]) })
+  variants[[paste(nn, sn, sep = " | ")]] <- list(st = st, rr = rr[treated], thr = quantile(null_r[!is.na(null_r)], 0.95), n = ncol(Zs))
+}
+ref_st <- variants[[paste(names(norms)[1], "72 (команда)", sep = " | ")]]$st
+sens <- do.call(rbind, lapply(names(variants), function(nm) {
+  r <- variants[[nm]]
+  data.frame(variant = nm, n_features = r$n, spearman_vs_team = round(cor(r$st, ref_st, method = "spearman"), 3),
+             n_signal_r0.8 = sum(r$rr >= 0.8), n_signal_r0.64 = sum(r$rr >= 0.64), null_threshold = round(unname(r$thr), 3), n_signal_null_thr = sum(r$rr > r$thr),
+             top_condition = treated[which.max(r$st)], rms_max = round(max(r$st), 2),
+             cmpd3_nonmonotone = unname(r$st["Cmpd 3 EC50"] > r$st["Cmpd 3 EC90"]))
+}))
+rownames(sens) <- NULL
+ranks <- sapply(variants, function(r) rank(-r$st))
+rr_mat <- sapply(variants, function(r) round(r$rr, 3))
+
+write_extra(sens, "t5_sensitivity.csv")
+write_extra(data.frame(condition = rownames(ranks), ranks, check.names = FALSE), "t5_rank_matrix.csv")
+write_extra(data.frame(condition = treated, rr_mat, check.names = FALSE), "t5_replicate_correlation_matrix.csv")
+
+norm_short <- c("робастний z", "класичний z")
+set_short <- c("72 (команда)", "108 (warm-up)", "238 усі", "227 без фільтра", "104 жадібний")
+sens$norm <- rep(norm_short, each = 5); sens$set <- rep(set_short, times = 2)
+sens$label <- factor(paste(sens$norm, "·", sens$set), levels = rev(paste(sens$norm, "·", sens$set)))
+sens_spread <- range(sens$n_signal_null_thr)
+warm_row <- sens[sens$norm == "робастний z" & sens$set == "108 (warm-up)", ]
+n_team_rep <- sum(team_metrics$replicating[team_metrics$condition != "DMSO 0.1%"] == "так")
+```
+
+## 5. Чутливість пайплайна до нормалізації й набору ознак
+
+**Перевірено:** чи тримаються висновки, якщо змінити нормалізацію (робастний або класичний z) і набір ознак (5 варіантів) — разом `r nrow(sens)` варіантів. **Знайдено:** порядок умов за силою стійкий (Spearman проти нашого базового варіанта `r num(min(sens$spearman_vs_team[-1]), 3)`–`r num(max(sens$spearman_vs_team[-1]), 3)` для решти `r nrow(sens) - 1` варіантів; 1,000 — базовий сам із собою), немонотонність Cmpd 3 є у `r sum(sens$cmpd3_nonmonotone)` із `r nrow(sens)` варіантів, а хитким є лише рішення «є сигнал чи нема» для слабких умов — число умов із відтворюваним сигналом із 12: `r rng(sens$n_signal_null_thr)` за порогом із нуля, `r rng(sens$n_signal_r0.8)` за порогом 0,8 і `r rng(sens$n_signal_r0.64)` за порогом 0,64. **Як читати рисунок:** кожен рядок — один варіант аналізу; ліворуч — наскільки порядок умов збігається з нашим (чим ближче до 1, тим краще), посередині — скільки умов із 12 мають сигнал за порогом із нуля, праворуч — сам поріг (він залежить від набору ознак, тому «0,64» не універсальне).
+
+Метод: дві нормалізації × п'ять наборів: 72 ознаки команди; 108 за правилом
+warm-up; усі числові; без кореляційного фільтра (але без постійних і
+позиційних); жадібний фільтр 0,95 у вихідному порядку колонок. Для кожного
+варіанта — ранги умов за силою (RMS z), відтворюваність реплік і поріг із
+нуля: 95-й процентиль медіанної кореляції 2000 випадкових четвірок лунок із
+різних умов.
+
+```{r sensitivity-fig, echo=FALSE, fig.width=9, fig.height=4.2}
+sens_long <- rbind(
+  data.frame(label = sens$label, norm = sens$norm, panel = "Spearman рангів сили vs команда", value = sens$spearman_vs_team),
+  data.frame(label = sens$label, norm = sens$norm, panel = "Умов із сигналом (з 12)", value = sens$n_signal_null_thr),
+  data.frame(label = sens$label, norm = sens$norm, panel = "Поріг кореляції із нуля", value = sens$null_threshold))
+sens_long$panel <- factor(sens_long$panel, levels = unique(sens_long$panel))
+blank_rng <- data.frame(label = sens$label[1], panel = factor(rep(levels(sens_long$panel), each = 2), levels = levels(sens_long$panel)),
+                        value = c(0.9, 1, 0, 12, 0.5, 1))
+ggplot(sens_long, aes(value, label, colour = norm)) +
+  geom_blank(data = blank_rng, aes(value, label), inherit.aes = FALSE) +
+  geom_point(size = 2.4) +
+  facet_wrap(~panel, scales = "free_x") +
+  scale_colour_manual(NULL, values = c("робастний z" = unname(compound_colors["Piperine"]), "класичний z" = accent)) +
+  scale_y_discrete(limits = levels(sens$label)) +
+  scale_x_continuous(expand = expansion(mult = 0.03)) +
+  labs(x = NULL, y = NULL, title = "Десять варіантів аналізу: нормалізація × набір ознак")
+```
+
+```{r sensitivity-tab, echo=FALSE}
+stab <- data.frame(`Варіант` = as.character(sens$label), `Ознак` = sens$n_features, `Spearman` = num(sens$spearman_vs_team, 3),
+                   `Умов із r ≥ 0,8` = sens$n_signal_r0.8, `Умов із r ≥ 0,64` = sens$n_signal_r0.64, `Поріг із нуля` = num(sens$null_threshold, 3),
+                   `Умов за порогом із нуля` = sens$n_signal_null_thr, `Cmpd 3: EC50 > EC90` = ifelse(sens$cmpd3_nonmonotone, "так", "ні"),
+                   check.names = FALSE)
+knitr::kable(stab, align = "lrrrrrrr", row.names = FALSE, caption = "Чутливість висновків (повна таблиця — results/extra/t5_sensitivity.csv)")
+rep_o <- data.frame(`Набір ознак` = c("72 (команда), post-filter", "108 (warm-up)", "main_metrics.csv (набір до відбору за репліками)"),
+                    `r реплік Cmpd 2 EC20` = num(c(repro72[["Cmpd 2 EC20"]], rr_mat["Cmpd 2 EC20", 2], repro_team_o), 3), check.names = FALSE)
+knitr::kable(rep_o, align = "lr", row.names = FALSE, caption = "Відтворюваність Cmpd 2 EC20 при різних наборах ознак (робастний z)")
+```
+
+- Spearman рангів сили проти базового варіанта: `r num(min(sens$spearman_vs_team[-1]), 3)`–`r num(max(sens$spearman_vs_team[-1]), 3)` для `r nrow(sens) - 1` інших варіантів; Cmpd 3 EC50 сильніша за EC90 у `r sum(sens$cmpd3_nonmonotone)` із `r nrow(sens)`; найсильніша умова завжди `r paste(unique(sens$top_condition), collapse = ", ")`.
+- Поріг із нуля: від `r num(min(sens$null_threshold), 2)` (`r as.character(sens$label[which.min(sens$null_threshold)])`) до `r num(max(sens$null_threshold), 2)` (`r as.character(sens$label[which.max(sens$null_threshold)])`); для warm-up-набору з робастним z — `r num(warm_row$null_threshold, 2)`. Один поріг для всіх наборів брати не можна.
+- Умов із сигналом за порогом із нуля: `r paste(unique(sens$n_signal_null_thr[sens$set == "72 (команда)"]), collapse = " / ")` із 12 на нашому наборі (для обох нормалізацій) і `r paste(unique(sens$n_signal_null_thr[sens$set != "72 (команда)"]), collapse = " / ")` на всіх `r sum(sens$set != "72 (команда)" & sens$norm == "робастний z")` альтернативних наборах. У `results/main_metrics.csv` команда має `r n_team_rep` із 12 (поріг із нуля на наборі до відбору за репліками), а за фіксованим порогом 0,8 — `r sens$n_signal_r0.8[1]` на наборі 72 і `r paste(unique(sens$n_signal_r0.8[sens$set != "72 (команда)"]), collapse = " / ")` на альтернативних. Підсумок: `r rng(sens$n_signal_null_thr)` за порогом із нуля, `r rng(sens$n_signal_r0.8)` за 0,8, `r rng(sens$n_signal_r0.64)` за 0,64 — число «сигнальних» умов залежить від набору ознак і порога, тому його варто подавати діапазоном.
+- Відтворюваність Cmpd 2 EC20 — `r num(repro_team_o, 2)` (набір `main_metrics.csv`), `r num(rr_mat["Cmpd 2 EC20", 2], 2)` (108 ознак) або `r num(repro72[["Cmpd 2 EC20"]], 2)` (72 ознаки): залежно від набору це слабка умова або добре відтворювана.
+- **Висновок:** ранги й немонотонність стійкі; хитким є рішення «сигнал / не сигнал» для EC20 — воно змінюється на 1–2 умови залежно від набору ознак.
+
+<details><summary>Код розділу 5</summary>
+
+```{r sensitivity-code, ref.label=c("sensitivity-compute", "sensitivity-fig", "sensitivity-tab"), eval=FALSE, echo=TRUE}
+```
+
+</details>
+
+## 6. Підсумок і обмеження
+
+
+- **Токсичність — головна вісь.** `r num(100 * min(share), 0)`–`r pct(max(share), 0)` енергії профілів знімається регресією на log(кількість ядер); специфіка сполуки — залишок, який ми показуємо окремо (розділ 1).
+- **Рядок = умова.** Рядкового артефакту не знайдено, але цей дизайн не міг би його показати; колонковий градієнт малий (до `r num(max(abs(col_res)))` z) і не змінює рангів; Friedman p = `r pval(fr_range[1])`–`r pval(fr_range[2])` (розділ 2).
+- **Cmpd 2 EC20: тест не має потужності.** Сила `r num(rms_o)` при прогнозі `r num(pred_o[1])` (інтервал `r num(pred_o[2], 1)`–`r num(pred_o[3], 1)`); відтворюваність `r num(repro_team_o, 2)` чи `r num(repro72[["Cmpd 2 EC20"]], 2)` залежить від набору ознак, тож обережніше вважати її слабкою умовою (розділи 2, 5).
+- **Немонотонність Cmpd 3 не доведена.** p = `r pval(c3_perm$p_two_sided_rms)` за RMS z і `r pval(c3_perm$p_two_sided_pcd)` за PC-відстанню; спостереження стабільне в `r sum(sens$cmpd3_nonmonotone)` із `r nrow(sens)` варіантів (розділи 3, 5).
+- **Межа точного тесту.** Із 4 реплік двобічне p не може бути меншим за `r pval(p_min_two)` (однобічне — `r pval(p_min_one)`); це межа дизайну, а не сила ефекту.
+- **Поріг відтворюваності не універсальний:** `r num(min(sens$null_threshold), 2)`–`r num(max(sens$null_threshold), 2)` залежно від набору й нормалізації (розділ 5).
+- **Канальні сигнатури є,** хоч сполуки й близькі за ядром відповіді: напрямок по каналах різний, і AGP найменше пов'язаний зі щільністю (медіана R² = `r num(agp_median)`) — головний кандидат на специфіку (розділи 1, 4).
+
+Не перевірено: нуль для percent replicating зі збереженням розкладки (у дизайні
+немає четвірок лунок одного рядка з різних умов); гіпотеза «відбір вцілілих»
+(потрібні дані рівня клітин); класифікація сполук лишилась як у `main_task.Rmd`.
+
+### Файли, які записав цей ноутбук
+
+```{r outputs, echo=FALSE}
+extra_csv <- sort(list.files(file.path("results", "extra")))
+extra_png <- sort(list.files(file.path("results", "figures"), pattern = "^extra-.*\\.png$"))
+cat(sprintf("results/extra/ — %d таблиць:\n  %s\n\nresults/figures/ — %d рисунків:\n  %s\n",
+            length(extra_csv), paste(extra_csv, collapse = "\n  "), length(extra_png), paste(extra_png, collapse = "\n  ")))
+```

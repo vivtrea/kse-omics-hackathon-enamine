@@ -1,0 +1,29 @@
+"feature","group","same_sign","sign","Piperine.EC90","Cmpd.1.EC90","Cmpd.2.EC90","Cmpd.3.EC90"
+"Nuclei Form Factor wv1","Геометрія: ядро",FALSE,0,-8.9,4.3,-52,-37
+"Nuclei Diameter wv1","Геометрія: ядро",FALSE,0,-18.8,-29.6,-11.8,6.8
+"Nuclei Total Intensity wv1","ДНК (wv1)",TRUE,1,20.3,4.5,48.4,14.5
+"Nuclei Intensity CV wv1","ДНК (wv1)",TRUE,1,9.5,22.5,37.7,8.3
+"Nuclei Light Flux wv1","ДНК (wv1)",TRUE,-1,-3.6,-4.6,-6.6,-3.4
+"Nuclei Energy wv1","ДНК (wv1)",TRUE,1,12.3,15,17.8,8.8
+"Nuclei Grey Level Non uniformity wv1","ДНК (wv1)",TRUE,-1,-20,-20.6,-31.5,-5.2
+"Nuclei Run Length Non uniformity wv1","ДНК (wv1)",FALSE,0,-4.4,-5.2,4.9,6.3
+"Nuclei Low Grey Level Run Emphasis wv2","ER (wv2)",TRUE,-1,-7.9,-8.2,-9.2,-5.8
+"Nuclei Global Bckg Intensity wv3","РНК (wv3)",TRUE,-1,-5.2,-14.7,-19.2,-11.6
+"Nuclei Intensity CV wv5","Mito (wv5)",TRUE,1,7.2,5.4,29,8.9
+"Nuclei Intensity/Global Bckg wv5","Mito (wv5)",TRUE,1,9.8,22.6,78.8,18.6
+"Cells Form Factor wv3","Геометрія: клітина",TRUE,1,15.8,26.2,26.6,15.7
+"Cells Compactness wv3","Геометрія: клітина",TRUE,1,7.6,8.5,6.7,4.5
+"Cells Chord Ratio wv3","Геометрія: клітина",TRUE,-1,-5.8,-4.9,-4.3,-3.8
+"Cells Intensity (Cyto) wv3","РНК (wv3)",TRUE,1,9.7,4.2,8.2,7.2
+"Cells Intensity (Cell) wv2","ER (wv2)",TRUE,1,11.5,12.6,15.1,12.6
+"Cells Intensity (Cyto) wv2","ER (wv2)",TRUE,1,9.7,11,7.3,13.2
+"Cells Total Intensity (Cyto) wv2","ER (wv2)",TRUE,1,4.9,5.9,4.6,15.7
+"Cells Total Intensity-Bckg (Cyto) wv2","ER (wv2)",TRUE,1,10.4,14.2,17.2,13.5
+"Cells Cyto/Bckg Intensity wv2","ER (wv2)",TRUE,1,11.6,16.7,17.7,7.7
+"Cells Low Grey Level Run Emphasis wv2","ER (wv2)",FALSE,0,-5.1,-4.2,3.5,-6.6
+"Cells Skewness wv4","AGP (wv4)",TRUE,-1,-12.8,-14.3,-5,-8.3
+"Cells Grey Level Non uniformity wv4","AGP (wv4)",TRUE,-1,-25.7,-12.6,-29.4,-9
+"Cells Low Grey Level Run Emphasis wv4","AGP (wv4)",TRUE,-1,-9.6,-3.8,-4.9,-8.3
+"Cells Intensity (Cyto) wv5","Mito (wv5)",TRUE,1,9.7,7.7,9.3,10.6
+"Cells Low Grey Level Run Emphasis wv5","Mito (wv5)",FALSE,0,-4.9,-3.1,9.7,-10.4
+"Organelles Neighbor Count wv4","Геометрія: органели",TRUE,-1,-3.2,-7.7,-7.9,-5

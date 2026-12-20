@@ -1,0 +1,81 @@
+"condition","rank","feature","group","z","loo_min","loo_max"
+"Piperine EC90",1,"Cells Intensity (Cell) wv4","AGP (wv4)",31.6,30.5,32.8
+"Piperine EC90",2,"Organelles Total Intensity wv4","AGP (wv4)",30.6,30.3,30.9
+"Piperine EC90",3,"Cells Grey Level Non uniformity wv4","AGP (wv4)",-25.7,-27.1,-24.4
+"Piperine EC90",4,"Cells Entropy wv4","AGP (wv4)",21.8,20.8,22.8
+"Piperine EC90",5,"Nuclei Total Intensity wv1","ДНК (wv1)",20.3,15.6,24.9
+"Piperine EC90",6,"Nuclei Grey Level Non uniformity wv1","ДНК (wv1)",-20,-20.1,-19.9
+"Piperine EC90",7,"Nuclei Intensity CV wv3","РНК (wv3)",19.4,18.4,20.4
+"Piperine EC90",8,"Nuclei Diameter wv1","Геометрія: ядро",-18.8,-22.3,-15.3
+"Piperine EC90",9,"Nuclei Minor Axis wv1","Геометрія: ядро",-16.3,-16.9,-15.8
+"Piperine EC90",10,"Cells Form Factor wv3","Геометрія: клітина",15.8,15.6,15.9
+"Piperine EC50",1,"Cells Form Factor wv3","Геометрія: клітина",14.1,13.2,15.1
+"Piperine EC50",2,"Nuclei Diameter wv1","Геометрія: ядро",-11.9,-12,-11.8
+"Piperine EC50",3,"Nuclei Intensity CV wv3","РНК (wv3)",11.8,11.4,12.2
+"Piperine EC50",4,"Cells Grey Level Non uniformity wv4","AGP (wv4)",-11.6,-12.6,-10.7
+"Piperine EC50",5,"Nuclei Minor Axis wv1","Геометрія: ядро",-10.9,-11.6,-10.2
+"Piperine EC50",6,"Nuclei Grey Level Non uniformity wv1","ДНК (wv1)",-10.8,-11.8,-9.9
+"Piperine EC50",7,"Organelles Organelle/Cyto Intensity wv4","AGP (wv4)",10.2,10,10.3
+"Piperine EC50",8,"Cells Entropy wv4","AGP (wv4)",9.3,9,9.7
+"Piperine EC50",9,"Nuclei Total Intensity wv1","ДНК (wv1)",8.2,5.8,10.5
+"Piperine EC50",10,"Cells Cyto/Bckg Intensity wv2","ER (wv2)",7.6,7.4,7.9
+"Cmpd 1 EC90",1,"Nuclei Diameter wv1","Геометрія: ядро",-29.6,-30.4,-28.8
+"Cmpd 1 EC90",2,"Cells Form Factor wv3","Геометрія: клітина",26.2,25.2,27.3
+"Cmpd 1 EC90",3,"Nuclei Intensity/Global Bckg wv5","Mito (wv5)",22.6,22.2,23.1
+"Cmpd 1 EC90",4,"Nuclei Intensity CV wv1","ДНК (wv1)",22.5,22.1,22.9
+"Cmpd 1 EC90",5,"Nuclei Grey Level Non uniformity wv1","ДНК (wv1)",-20.6,-20.6,-20.5
+"Cmpd 1 EC90",6,"Nuclei Minor Axis wv1","Геометрія: ядро",-20.1,-20.5,-19.7
+"Cmpd 1 EC90",7,"Cells Cyto/Bckg Intensity wv2","ER (wv2)",16.7,15.7,17.6
+"Cmpd 1 EC90",8,"Nuclei Energy wv1","ДНК (wv1)",15,14.9,15.1
+"Cmpd 1 EC90",9,"Nuclei Global Bckg Intensity wv3","РНК (wv3)",-14.7,-14.7,-14.6
+"Cmpd 1 EC90",10,"Cells Skewness wv4","AGP (wv4)",-14.3,-14.4,-14.3
+"Cmpd 1 EC50",1,"Nuclei Intensity CV wv3","РНК (wv3)",14.4,14.1,14.8
+"Cmpd 1 EC50",2,"Nuclei Diameter wv1","Геометрія: ядро",-13.8,-14.1,-13.4
+"Cmpd 1 EC50",3,"Cells Entropy wv4","AGP (wv4)",13.1,12.9,13.3
+"Cmpd 1 EC50",4,"Cells Energy wv3","РНК (wv3)",-12.3,-16.1,-8.5
+"Cmpd 1 EC50",5,"Organelles Organelle/Cyto Intensity wv4","AGP (wv4)",11.5,10.9,12.2
+"Cmpd 1 EC50",6,"Organelles Total Intensity wv4","AGP (wv4)",10.5,10.1,10.9
+"Cmpd 1 EC50",7,"Nuclei Form Factor wv1","Геометрія: ядро",8.9,8.2,9.6
+"Cmpd 1 EC50",8,"Nuclei Grey Level Non uniformity wv1","ДНК (wv1)",-8.7,-8.8,-8.5
+"Cmpd 1 EC50",9,"Cells Intensity (Cell) wv4","AGP (wv4)",8.2,8,8.4
+"Cmpd 1 EC50",10,"Cells Grey Level Non uniformity wv4","AGP (wv4)",-8,-9.9,-6
+"Cmpd 2 EC90",1,"Nuclei Intensity/Global Bckg wv5","Mito (wv5)",78.8,75.6,82.1
+"Cmpd 2 EC90",2,"Cells Nuc/Cyto Intensity wv5","Mito (wv5)",70.7,67,74.3
+"Cmpd 2 EC90",3,"Nuclei Form Factor wv1","Геометрія: ядро",-52,-59.4,-44.6
+"Cmpd 2 EC90",4,"Nuclei Total Intensity wv1","ДНК (wv1)",48.4,42.8,54.1
+"Cmpd 2 EC90",5,"Nuclei Intensity CV wv1","ДНК (wv1)",37.7,36.1,39.3
+"Cmpd 2 EC90",6,"Cells Light Flux wv3","РНК (wv3)",32.5,31.9,33
+"Cmpd 2 EC90",7,"Nuclei Grey Level Non uniformity wv1","ДНК (wv1)",-31.5,-32.6,-30.3
+"Cmpd 2 EC90",8,"Cells Grey Level Non uniformity wv4","AGP (wv4)",-29.4,-32.6,-26.3
+"Cmpd 2 EC90",9,"Nuclei Intensity CV wv5","Mito (wv5)",29,27.6,30.4
+"Cmpd 2 EC90",10,"Cells Light Flux wv4","AGP (wv4)",27.4,25.7,29.2
+"Cmpd 2 EC50",1,"Nuclei Diameter wv1","Геометрія: ядро",-21,-21,-20.9
+"Cmpd 2 EC50",2,"Cells Form Factor wv3","Геометрія: клітина",20.1,19.9,20.2
+"Cmpd 2 EC50",3,"Nuclei Intensity/Global Bckg wv5","Mito (wv5)",17.9,15.9,19.9
+"Cmpd 2 EC50",4,"Nuclei Minor Axis wv1","Геометрія: ядро",-16.9,-17.6,-16.2
+"Cmpd 2 EC50",5,"Nuclei Grey Level Non uniformity wv1","ДНК (wv1)",-15.6,-16.1,-15.1
+"Cmpd 2 EC50",6,"Organelles Organelle/Cyto Intensity wv4","AGP (wv4)",-15.1,-15.3,-15
+"Cmpd 2 EC50",7,"Nuclei Intensity CV wv1","ДНК (wv1)",15,14.7,15.3
+"Cmpd 2 EC50",8,"Nuclei Energy wv1","ДНК (wv1)",13.7,13.3,14.1
+"Cmpd 2 EC50",9,"Nuclei Global Bckg Intensity wv3","РНК (wv3)",-13.7,-14.3,-13
+"Cmpd 2 EC50",10,"Cells Total Intensity-Bckg (Cyto) wv2","ER (wv2)",11.9,11.7,12.2
+"Cmpd 3 EC90",1,"Nuclei Form Factor wv1","Геометрія: ядро",-37,-37.9,-36.2
+"Cmpd 3 EC90",2,"Nuclei Intensity/Global Bckg wv5","Mito (wv5)",18.6,15.9,21.3
+"Cmpd 3 EC90",3,"Organelles Total Intensity wv4","AGP (wv4)",16.9,16.9,17
+"Cmpd 3 EC90",4,"Cells Entropy wv4","AGP (wv4)",15.7,15,16.5
+"Cmpd 3 EC90",5,"Cells Form Factor wv3","Геометрія: клітина",15.7,15.7,15.7
+"Cmpd 3 EC90",6,"Cells Total Intensity (Cyto) wv2","ER (wv2)",15.7,13.8,17.6
+"Cmpd 3 EC90",7,"Nuclei Total Intensity wv1","ДНК (wv1)",14.5,13.5,15.5
+"Cmpd 3 EC90",8,"Nuclei Intensity CV wv3","РНК (wv3)",14.4,13.5,15.4
+"Cmpd 3 EC90",9,"Cells Intensity (Cell) wv4","AGP (wv4)",13.8,13.7,14
+"Cmpd 3 EC90",10,"Cells Energy wv3","РНК (wv3)",-13.7,-14.9,-12.5
+"Cmpd 3 EC50",1,"Nuclei Total Intensity wv1","ДНК (wv1)",40.9,37.8,43.9
+"Cmpd 3 EC50",2,"Nuclei Form Factor wv1","Геометрія: ядро",-37.3,-39,-35.5
+"Cmpd 3 EC50",3,"Nuclei Intensity CV wv3","РНК (wv3)",30.6,29.7,31.5
+"Cmpd 3 EC50",4,"Cells Nuc/Cyto Intensity wv5","Mito (wv5)",22.5,21.7,23.3
+"Cmpd 3 EC50",5,"Cells Grey Level Non uniformity wv4","AGP (wv4)",-22.2,-23.2,-21.1
+"Cmpd 3 EC50",6,"Cells Total Intensity-Bckg (Cyto) wv2","ER (wv2)",20.8,20.2,21.5
+"Cmpd 3 EC50",7,"Organelles Organelle/Cyto Intensity wv4","AGP (wv4)",19.7,16.3,23.2
+"Cmpd 3 EC50",8,"Cells Intensity (Cell) wv2","ER (wv2)",19.5,16.5,22.4
+"Cmpd 3 EC50",9,"Cells Total Intensity (Cyto) wv2","ER (wv2)",18.2,15.8,20.7
+"Cmpd 3 EC50",10,"Cells Energy wv3","РНК (wv3)",-18.1,-19.8,-16.4
