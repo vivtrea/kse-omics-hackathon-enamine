@@ -308,10 +308,10 @@ knitr::kable(aggregate(feature ~ heldout_dose + variant, feature_audit, length),
 
 ## 8. Необов'язковий експорт і відтворюваність
 
-Встановіть `export_results <- TRUE`, щоб зберегти окремі таблиці. Основні таблиці попереднього аналізу не перезаписуються.
+Прапорець `export_results <- TRUE` (за замовчуванням увімкнено) зберігає окремі таблиці в `results/compound_discrimination/`. Основні таблиці попереднього аналізу не перезаписуються.
 
 ```{r export}
-export_results <- FALSE
+export_results <- TRUE
 if (export_results) {
   destination <- "results/compound_discrimination"
   dir.create(destination, recursive = TRUE, showWarnings = FALSE)
