@@ -1,5 +1,4 @@
-var h0=parseInt((location.hash||"").slice(1),10);go(isNaN(h0)?0:h0-1);
-  window.addEventListener("hashchange",function(){var n=parseInt((location.hash||"").slice(1),10);if(!isNaN(n)&&n-1!==cur)go(n-1)});<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="uk">
 <head>
 <meta charset="utf-8">
@@ -382,6 +381,7 @@ var CORE=5;
   var sx=null;document.addEventListener("touchstart",function(e){sx=e.touches[0].clientX},{passive:true});
   document.addEventListener("touchend",function(e){if(sx===null)return;var dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)go(cur+(dx<0?1:-1));sx=null},{passive:true});
   var h0=parseInt((location.hash||"").slice(1),10);go(isNaN(h0)?0:h0-1);
+  window.addEventListener("hashchange",function(){var n=parseInt((location.hash||"").slice(1),10);if(!isNaN(n)&&n-1!==cur)go(n-1)});
 })();
 </script>
 </body>
