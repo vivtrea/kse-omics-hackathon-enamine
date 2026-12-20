@@ -356,7 +356,7 @@ Cytomining wiki радить дивитись на теплові карти п�
 блоковий дизайн (13 блоків × 4 колонки), і перевіряти треба критерієм
 Фрідмана або на залишках після вилучення медіани умови.
 
-```{r layout-check, fig.width=6, fig.height=3}
+```{r layout-check, fig.width=6, fig.height=3, fig.cap=paste0("Позиційний ефект колонки: розподіл медіани z лунки за колонками планшета 2–5 (по одній лунці кожної з ", nlevels(wells$condition), " умов у колонці).")}
 well_median_z <- apply(Z, 1, median)
 column_test <- kruskal.test(well_median_z ~ factor(wells$plate_column))
 
@@ -831,7 +831,7 @@ Warm-up використовує поріг 0,8 — домовленість. Р
 Тест рахується на наборі ознак **до** фільтра (д*) з розділу 2: інакше ознаки
 відбирались би за тією самою величиною, яку перевіряє тест.
 
-```{r percent-replicating, fig.width=6.5, fig.height=4}
+```{r percent-replicating, fig.width=6.5, fig.height=4, fig.cap=paste0("Відтворюваність реплікатів: нуль-розподіл медіани попарних кореляцій випадкових четвірок лунок із різних умов (гістограма) і значення для кожної з ", sum(metrics$compound != "DMSO"), " умов зі сполуками (точки); пунктир — 95-й процентиль нуля, крапкова лінія — поріг 0,8 із warm-up.")}
 Z_prefilter <- robust_z(feature_matrix[, features_after_correlation], is_control)
 
 median_pairwise <- function(rows, Zmat) {
@@ -931,7 +931,7 @@ dose_trend <- metrics %>%
 print(as.data.frame(dose_trend), digits = 3, row.names = FALSE)
 ```
 
-```{r plot-dose, fig.width=7, fig.height=4}
+```{r plot-dose, fig.width=7, fig.height=4, fig.cap=paste0("Залежність двох мір ефекту — RMS z і PC-відстані — від концентрації (EC20, EC50, EC90) для ", length(setdiff(unique(as.character(metrics$compound)), "DMSO")), " сполук.")}
 metrics %>%
   filter(compound != "DMSO") %>%
   select(compound, dose, `RMS z` = rms_z, `PC-відстань` = pc_distance) %>%
@@ -1003,7 +1003,7 @@ cat(sprintf("Медіанна зміна величини після вилуч�
 вимірювання. Це відповідає на питання «що саме змінилось», а не лише
 «наскільки сильно».
 
-```{r structure-summary, fig.width=8, fig.height=4.5}
+```{r structure-summary, fig.width=8, fig.height=4.5, fig.cap=paste0("Середній модуль z профілю за клітинними структурами для кожної з ", length(setdiff(as.character(condition_map$condition), "DMSO 0.1%")), " умов, крім DMSO (теплова карта).")}
 profile_long <- as.data.frame(profiles) %>%
   tibble::rownames_to_column("condition") %>%
   pivot_longer(-condition, names_to = "feature", values_to = "z") %>%
@@ -1051,7 +1051,7 @@ as.data.frame(top_features) %>% print(digits = 3, row.names = FALSE)
 Чи збігаються відповіді різних сполук: кореляція профілів між собою та
 частка спільних ознак у топ-20 за |z|.
 
-```{r profile-similarity, fig.width=6.5, fig.height=5}
+```{r profile-similarity, fig.width=6.5, fig.height=5, fig.cap=paste0("Парна кореляція Пірсона профілів між ", sum(rownames(profiles) != "DMSO 0.1%"), " умовами зі сполуками (теплова карта, r від −1 до 1).")}
 treated_profiles <- profiles[rownames(profiles) != "DMSO 0.1%", ]
 profile_correlation <- cor(t(treated_profiles))
 
@@ -1467,7 +1467,7 @@ cat(sprintf("Нуль (перемішані мітки): медіана %.1f%%, 
 cat(sprintf("p = %.3f\n", null_p))
 ```
 
-```{r classification-plot, fig.width=7.5, fig.height=4.5}
+```{r classification-plot, fig.width=7.5, fig.height=4.5, fig.cap="Точність класифікації сполук для десяти моделей за трьома схемами перевірки (leave-one-well-out, leave-one-condition-out, leave-one-dose-out); крапкова лінія — наївні 25 %, пунктир — 95-й процентиль нуля."}
 cat("Матриця плутанини найкращої моделі (рядки — правда):\n")
 print(table(`правда` = labels,
             `передбачення` = run_scheme(schemes$`leave-one-dose-out`,
@@ -1825,7 +1825,7 @@ PCA на рівні лунок: кожна точка — лунка, колір
 на дві далекі точки та згусток. Медіана по чотирьох реплікатах цей ефект
 прибирає, а профіль умови й так є одиницею аналізу.
 
-```{r pca-plot, fig.width=7, fig.height=5}
+```{r pca-plot, fig.width=7, fig.height=5, fig.cap=paste0("PCA профілів ", nrow(profiles), " умов: положення кожної умови в площині перших двох головних компонент (колір — сполука, форма — доза).")}
 profile_pca <- prcomp(profiles)
 profile_variance <- profile_pca$sdev^2 / sum(profile_pca$sdev^2)
 
@@ -1861,7 +1861,7 @@ as.data.frame(profile_pca$x[, 1:2]) %>%
 ефекту, ніж тому, яка саме це сполука. Тому PCA супроводжується тепловою
 картою профілів нижче.
 
-```{r heatmap, fig.width=8.5, fig.height=5}
+```{r heatmap, fig.width=8.5, fig.height=5, fig.cap=paste0("Теплова карта профілів ", nrow(profiles), " умов (рядки) за ", ncol(profiles), " ознаками (стовпці), впорядкованими кластеризацією; колір — z, обмежений діапазоном ±10.")}
 feature_order <- colnames(profiles)[hclust(dist(t(profiles)))$order]
 condition_order <- rownames(profiles)[hclust(dist(profiles))$order]
 
@@ -1884,7 +1884,7 @@ profile_long %>%
 точки) із кількома значеннями ключового параметра і з фіксованим зерном, тобто
 в найсприятливіших умовах.
 
-```{r tsne-umap, fig.width=9, fig.height=6, message=FALSE, warning=FALSE}
+```{r tsne-umap, fig.width=9, fig.height=6, message=FALSE, warning=FALSE, fig.cap=paste0("t-SNE і UMAP на рівні ", nrow(Z), " лунок при чотирьох значеннях параметра сусідства (perplexity для t-SNE, n_neighbors для UMAP) з одним зерном; колір — сполука, форма — доза.")}
 library(Rtsne)
 library(umap)
 

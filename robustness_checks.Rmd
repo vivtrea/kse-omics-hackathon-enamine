@@ -254,7 +254,7 @@ resid_all <- c(p_a$resid_r, p_b$resid_r); resid_in <- c(p_a$resid_r_within, p_b$
 усіх 52 лунок вбирає і справжній дозовий ефект сполук, нахил лише з варіації
 всередині умов його не містить.
 
-```{r density-fig-r2, echo=FALSE, fig.width=7, fig.height=4.2}
+```{r density-fig-r2, echo=FALSE, fig.width=7, fig.height=4.2, fig.cap=paste0("Частка варіації (R²), яку пояснює log(кількість ядер), для кожної з ", nrow(r2_df), " ознак: усі лунки (точки) проти варіації всередині умов (хрестики); чорна риска — медіана групи ознак.")}
 d1 <- data.frame(group = factor(r2_df$group, levels = rev(group_levels)),
                  total = r2_df$R2_total, within = r2_df$R2_within)
 med1 <- data.frame(group = factor(group_levels, levels = rev(group_levels)),
@@ -273,7 +273,7 @@ ggplot(d1, aes(y = group)) +
        title = "Скільки варіації ознаки пояснює щільність клітин")
 ```
 
-```{r density-fig-strength, echo=FALSE, fig.width=7, fig.height=4.4}
+```{r density-fig-strength, echo=FALSE, fig.width=7, fig.height=4.4, fig.cap=paste0("Сила ефекту (RMS z) для ", nrow(strength), " умов до (заповнені точки) і після (порожні кола) вилучення залежності від log(кількість ядер); горизонтальна вісь — кількість ядер у відсотках від DMSO.")}
 d2 <- strength
 d2$compound <- sub(" EC[0-9]+$", "", d2$condition)
 d2$dose <- sub(".* ", "", d2$condition)
@@ -438,7 +438,7 @@ Kruskal без блокування. Перестановковий p міток
 спираємося на Friedman. Корекція — віднімання медіани залишків колонки по
 кожній ознаці.
 
-```{r layout-fig-columns, echo=FALSE, fig.width=6.5, fig.height=4}
+```{r layout-fig-columns, echo=FALSE, fig.width=6.5, fig.height=4, fig.cap=paste0("Медіана z лунки (центрована за умовою) за колонками планшета для ", length(unique(cond_chr)), " умов; лінії з'єднують лунки однієї умови.")}
 d_col <- data.frame(column = colf, cond = cond_chr, v = well_med_res)
 ggplot(d_col, aes(column, v)) +
   geom_boxplot(outlier.shape = NA, colour = "grey55", fill = NA, width = 0.55) +
@@ -449,7 +449,7 @@ ggplot(d_col, aes(column, v)) +
                        pval(fr_range[1]), pval(fr_range[2]), pval(kr_naive$p.value)))
 ```
 
-```{r layout-fig-rowO, echo=FALSE, fig.width=6.5, fig.height=4.2}
+```{r layout-fig-rowO, echo=FALSE, fig.width=6.5, fig.height=4.2, fig.cap=paste0("Кореляція профілю кожної з ", length(r_all), " інших умов із профілем Cmpd 2 EC20 залежно від кількості ядер у відсотках від DMSO.")}
 d_o2 <- data.frame(condition = names(r_all), r = r_all, pct = pct_dmso[names(r_all)],
                    same = grepl("Cmpd 2", names(r_all)), stringsAsFactors = FALSE)
 d_o2$hj <- ifelse(d_o2$condition %in% c("Piperine EC20", "Cmpd 3 EC20", "Cmpd 1 EC20", "Cmpd 1 EC90"), 1.2, -0.15)
@@ -564,7 +564,7 @@ PC до 80 % дисперсії, як у команди). Невизначені
 для однобічного — 1/70 = `r pval(p_min_one)`; сильнішу довіру 4 реплікати
 дати не можуть — це межа дизайну, а не сила ефекту.
 
-```{r dose-fig, echo=FALSE, fig.width=8.5, fig.height=4.2}
+```{r dose-fig, echo=FALSE, fig.width=8.5, fig.height=4.2, fig.cap="Сила ефекту (RMS z і PC-відстань) проти кількості ядер у відсотках від DMSO для чотирьох сполук за трьома дозами; вуса — діапазон при вилученні однієї лунки (leave-one-well-out)."}
 dose_long <- rbind(
   data.frame(measure = "RMS z", dose_tab[c("compound", "dose", "pct_cells")], value = dose_tab$rms, lo = dose_tab$rms_loo_min, hi = dose_tab$rms_loo_max),
   data.frame(measure = "PC-відстань", dose_tab[c("compound", "dose", "pct_cells")], value = dose_tab$pcd, lo = dose_tab$pcd_loo_min, hi = dose_tab$pcd_loo_max))
@@ -659,7 +659,7 @@ agp_neg <- names(which(M_sig[, "AGP (wv4)"] < 0)); agp_top <- names(which.max(M_
 середній модуль |z| ховає напрямок зміни, який і є головною інтерпретаційною
 інформацією.
 
-```{r signature-fig, echo=FALSE, fig.width=8, fig.height=4.6}
+```{r signature-fig, echo=FALSE, fig.width=8, fig.height=4.6, fig.cap=paste0("Середній знаковий z за ", ncol(M_sig), " групами ознак для ", nrow(M_sig), " умов зі сполуками (теплова карта); профіль умови — медіана z чотирьох лунок по 72 ознаках.")}
 hm <- data.frame(condition = factor(rep(rownames(M_sig), times = ncol(M_sig)), levels = treated),
                  group = factor(rep(colnames(M_sig), each = nrow(M_sig)), levels = rev(group_levels)),
                  z = as.vector(M_sig))
@@ -764,7 +764,7 @@ warm-up; усі числові; без кореляційного фільтра
 нуля: 95-й процентиль медіанної кореляції 2000 випадкових четвірок лунок із
 різних умов.
 
-```{r sensitivity-fig, echo=FALSE, fig.width=9, fig.height=4.2}
+```{r sensitivity-fig, echo=FALSE, fig.width=9, fig.height=4.2, fig.cap=paste0("Три міри для ", nrow(sens), " варіантів аналізу (нормалізація × набір ознак): Spearman рангів сили порівняно з командою, кількість умов із сигналом (з 12) та поріг кореляції з нуля; колір — робастний або класичний z.")}
 sens_long <- rbind(
   data.frame(label = sens$label, norm = sens$norm, panel = "Spearman рангів сили vs команда", value = sens$spearman_vs_team),
   data.frame(label = sens$label, norm = sens$norm, panel = "Умов із сигналом (з 12)", value = sens$n_signal_null_thr),

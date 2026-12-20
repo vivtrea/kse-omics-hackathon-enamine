@@ -170,7 +170,7 @@ row_k <- n_distinct(min_row$Row) == 1
 
 Аналізуються лише 20 лунок H14–L17: 11 DMSO, по 3 лунки EC20/EC50/EC80. Лунки колонки 18 і решта планшета в аналіз не входять. Усі 19 ознак IN Carta лишаються в таблицях; два лічильники, що збігаються з кількістю ядер (r > 0.999), позначені як дублі й не входять у сімейство множинних порівнянь.
 
-```{r fig-design, fig.width = 4.2, fig.height = 3.6}
+```{r fig-design, fig.width = 4.2, fig.height = 3.6, fig.cap=paste0("Розкладка ", nrow(w), " лунок H14–L17 за дозами: кожна доза займає одну колонку планшета, тож доза й позиція не розділяються.")}
 ggplot(w, aes(factor(Column), fct_rev(Row), fill = dose)) +
   geom_tile(colour = "white", linewidth = 1.5) +
   geom_text(family = FONT, aes(label = dose, colour = dose %in% c("EC50", "EC80")), size = 3.2) +
@@ -198,7 +198,7 @@ excl <- fm %>% filter(!use_for_evidence) %>%
 * **Виключені з доказів:** `r paste0(excl$label, " (", excl$why, ")", collapse = "; ")`. Вони лишаються в повній таблиці.
 * **Позиційні тренди в DMSO.** Жоден лінійний тренд за колонкою не проходить BH-поріг (мінімальне q = `r num(min(pos$q_col), 2)`). Для ефекту ряду мінімальне q = `r num(min(pos$q_row), 2)` (`r fm$label[match(pos$feature[which.min(pos$q_row)], fm$feature)]`) — на межі; ця ознака й так виключена з доказів за CV. Сильних позиційних артефактів у контролі не видно, але при n = 11 потужність мала: відсутність значущості не доводить відсутність ефекту, а ряд K виявляє себе нижче (розділ 4).
 
-```{r fig-platemaps, fig.width = 9, fig.height = 3.6}
+```{r fig-platemaps, fig.width = 9, fig.height = 3.6, fig.cap="Планшетні карти z відносно DMSO для чотирьох ключових ознак (шкала обрізана на ±8); цифри в клітинках — доза EC, %, DMSO без підпису."}
 pk <- c("Nuclei Nuclei Count wv1", "Cells Area wv5", "Nuclei Area wv1", "Nuclei Intensity wv1")
 Z <- sweep(sweep(X, 2, colMeans(X[ctrl, ]), "-"), 2, apply(X[ctrl, ], 2, sd), "/")
 bind_cols(select(w, Row, Column, dose), as_tibble(Z[, pk])) %>%
@@ -218,7 +218,7 @@ bind_cols(select(w, Row, Column, dose), as_tibble(Z[, pk])) %>%
 
 Ефект виражено як z = (середнє обробки − середнє DMSO) / SD DMSO, тобто в одиницях розкиду контролю. Це міра величини, а не p-value.
 
-```{r fig-heatmap, fig.width = 8, fig.height = 8.2}
+```{r fig-heatmap, fig.width = 8, fig.height = 8.2, fig.cap="Профіль X: z (в одиницях SD DMSO) усіх 19 ознак і 5 похідних при трьох дозах (EC20, EC50, EC80); числа показано лише для модуля z не менше 2, шкала обрізана на ±10."}
 res %>%
   mutate(label = fct_rev(factor(label, fm$label)), zc = pmax(pmin(z, 10), -10),
          txt = if_else(abs(z) >= 2, num(z), ""), dim = !use_for_evidence) %>%
@@ -233,7 +233,7 @@ res %>%
   theme(panel.grid = element_blank(), strip.text.y = element_text(angle = 0, hjust = 0), legend.key.width = unit(1.4, "cm"))
 ```
 
-```{r fig-wells, fig.width = 9, fig.height = 6.2}
+```{r fig-wells, fig.width = 9, fig.height = 6.2, fig.cap="Зміна шести ключових ознак у відсотках від середнього DMSO в окремих лунках за дозами; сіра смуга — розмах 11 лунок DMSO, ромб і лінія — середнє та 95 % ДІ (n = 3)."}
 key <- c("Nuclei Nuclei Count wv1", "Cells Area wv5", "Nuclei Area wv1",
          "Nuclei Intensity wv1", "Organelles 1 Org per Cell wv3", "Organelles Org per Cell wv4")
 lab_key <- fm$label[match(key, fm$feature)]
@@ -278,7 +278,7 @@ kr %>% transmute(label, dose, cell = paste0(fmt(pct), " % (z ", num(z), ")")) %>
 
 # Кількість клітин
 
-```{r fig-count, fig.width = 9, fig.height = 4.2}
+```{r fig-count, fig.width = 9, fig.height = 4.2, fig.cap="Кількість ядер проти площі клітини (ліворуч) і площа ядра проти середньої інтенсивності ДНК (праворуч) у лунках; сірі криві — сталий добуток, рівний DMSO ±5 %."}
 iso <- function(xv, yv, xr, k = c(.95, 1, 1.05)) {
   k0 <- mean(xv[ctrl] * yv[ctrl])
   crossing(f = k, x = seq(xr[1], xr[2], length.out = 200)) %>% mutate(y = k0 * f / x, main = f == 1)
@@ -322,7 +322,7 @@ p1 + p2 + plot_layout(guides = "collect") & theme(legend.position = "top")
 
 # Наскільки стійкий ефект EC80
 
-```{r fig-robust, fig.width = 9, fig.height = 5.4}
+```{r fig-robust, fig.width = 9, fig.height = 5.4, fig.cap="Чутливість z при EC80 до вибору контролю та методу (п'ять варіантів) для шести ключових ознак; блакитна смуга — розмах z при вилученні однієї лунки."}
 meth <- c(z = "усі 11 DMSO (mean/SD)", z_robust = "медіана/MAD", z_c14 = "DMSO колонки 14 (n = 5)",
           z_hl = "DMSO рядів H/L, кол. 15–17 (n = 6)", z_dens = "поправка на щільність")
 rob <- res %>% filter(dose == "EC80", feature %in% key) %>% mutate(label = factor(label, lab_key))
@@ -383,7 +383,7 @@ evidence <- expect %>% left_join(obs, by = "key") %>% mutate(verdict = case_when
 arrow <- function(x) c("↓", "0", "↑")[x + 2]
 ```
 
-```{r fig-evidence, fig.width = 9, fig.height = 4.4}
+```{r fig-evidence, fig.width = 9, fig.height = 4.4, fig.cap=paste0("Спостережене при EC80 проти гіпотетичних очікувань для ", length(cls), " класів механізмів за ", length(keys), " ключовими ознаками (теплова карта з вердиктами); це опис, а не класифікатор.")}
 crossing(class = names(cls), key = names(keys)) %>%
   left_join(evidence, by = c("class", "key")) %>%
   left_join(transmute(obs, key, obs2 = observed), by = "key") %>%
