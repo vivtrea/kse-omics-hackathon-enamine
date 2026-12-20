@@ -18,7 +18,9 @@ set.seed(1)
 
 # Рисунки пишуться у results/figures/ як окремі файли-результати,
 # а не лише вбудовуються в HTML.
-knitr::opts_chunk$set(fig.path = "results/figures/")
+# dpi = 200 для слайдів і друку; fig.retina = 1, щоб rmarkdown (html_document
+# за замовчуванням ставить retina = 2) не подвоїв роздільність ще раз.
+knitr::opts_chunk$set(fig.path = "results/figures/", dpi = 200, fig.retina = 1)
 
 theme_set(theme_minimal(base_size = 11))
 compound_colors <- c("DMSO" = "grey40", "Piperine" = "#1b9e77",
@@ -275,10 +277,9 @@ form factor — близько 1), тому один поріг для всіх 
 **відносна до масштабу самої ознаки**: MAD контролю не може бути меншим за 10 %
 від MAD цієї ж ознаки по всіх 52 лунках.
 
-Без межі максимальний |z| сягає 4010: одна ознака з випадково малим розкидом
-у чотирьох контрольних лунках забирає 99 % дисперсії PCA й робить решту
-аналізу безглуздою. З межею максимум — близько 134, що відповідає класичній
-z-нормалізації (144).
+Без межі одна ознака з випадково малим розкидом у чотирьох контрольних
+лунках дає гігантський |z| і домінує в PCA, роблячи решту аналізу безглуздою;
+числа для цього набору ознак — одразу під кодом.
 
 ```{r normalisation}
 X <- feature_matrix[, selected_features, drop = FALSE]
@@ -322,7 +323,22 @@ floor_binds <- sum(apply(X[is_control, ], 2, mad) < mad_floor_fraction * feature
 cat(sprintf("Межа MAD спрацювала для %d ознак із %d\n", floor_binds, ncol(X)))
 cat(sprintf("Макс |z| робастна: %.1f, класична: %.1f\n",
             max(abs(Z)), max(abs(Z_classic))))
+
+# Для порівняння: той самий z без нижньої межі MAD. Для ознак із нульовим MAD
+# контролю z не визначений, їх пропущено.
+control_mad <- apply(X[is_control, ], 2, mad)
+Z_no_floor <- sweep(sweep(X, 2, apply(X[is_control, ], 2, median), "-"), 2,
+                    control_mad, "/")[, control_mad > 0, drop = FALSE]
+max_z_no_floor <- max(abs(Z_no_floor))
+pc1_share_no_floor <- summary(prcomp(Z_no_floor))$importance[2, 1]
 ```
+
+Без нижньої межі максимальний |z| на цьому наборі сягає
+`r sprintf("%.0f", max_z_no_floor)` (для `r sum(control_mad == 0)` ознак із
+нульовим MAD контролю z не визначений, їх пропущено), а перша головна
+компонента z-матриці лунок бере `r sprintf("%.0f", 100 * pc1_share_no_floor)` %
+дисперсії. З межею максимум — `r sprintf("%.0f", max(abs(Z)))`;
+класична z-нормалізація дає `r sprintf("%.0f", max(abs(Z_classic)))`.
 
 ### Позиційні ефекти
 
@@ -599,6 +615,10 @@ colnames(metric_values) <- names(metric_columns)
 
 agreement <- cor(metric_values, method = "spearman")
 metric_agreement <- agreement[upper.tri(agreement)]
+# Чотири міри без PC-відстані (її розглянуто окремо в тексті нижче)
+non_pc_measures <- setdiff(rownames(agreement), "PC-відстань")
+non_pc_agreement <- agreement[non_pc_measures, non_pc_measures][
+  upper.tri(agreement[non_pc_measures, non_pc_measures])]
 cat("Spearman між мірами:\n"); print(round(agreement, 2))
 
 # відновлення відомого порядку доз усередині сполуки
@@ -625,7 +645,7 @@ data.frame(
 ```
 
 **Результат перевірки — міра тут не має значення.** Чотири з п'яти мір
-ранжують умови практично однаково (Spearman 0,97–1,00), і це не тавтологія:
+ранжують умови практично однаково (Spearman `r sprintf("%.2f\u2013%.2f", min(non_pc_agreement), max(non_pc_agreement))`), і це не тавтологія:
 вони рахують різні речі — амплітуду ($L_2$), стійку амплітуду ($L_1$), широту
 відповіді (частка ознак) і відстань із урахуванням розкиду реплікатів
 (енергетична). Збіг означає, що в цих даних умова, яка зсунулась далеко,
@@ -681,17 +701,21 @@ sweep_rows <- function(correlation_cutoffs, replicate_cutoffs) {
   }, correlation_cutoffs, replicate_cutoffs))
 }
 
-rbind(
+threshold_sweep <- rbind(
   sweep_rows(c(0.80, 0.90, 0.95, 0.99), rep(replicate_cutoff, 4)),
   sweep_rows(rep(0.95, 5), c(-1, 0.4, 0.5, 0.7, 0.8))
-) %>% print(digits = 3, row.names = FALSE)
+)
+print(threshold_sweep, digits = 3, row.names = FALSE)
 ```
 
-Ранжування умов не змінюється ні від одного з порогів (Spearman ≥ 0,97 у всіх
-комбінаціях), хоча кількість ознак коливається в кілька разів. Єдине, що
+Ранжування умов практично не змінюється ні від одного з порогів (Spearman з
+основним набором ≥ `r sprintf("%.2f", min(threshold_sweep[["Spearman з основним"]]))`
+у всіх комбінаціях), хоча кількість ознак коливається від
+`r min(threshold_sweep[["ознак"]])` до `r max(threshold_sweep[["ознак"]])`. Єдине, що
 справді важливо, — **чи застосовано фільтр (д\*) взагалі**: рядок із порогом
-−1 (фільтр вимкнено) має максимальний |z| близько 134 проти
-`r sprintf("%.0f", max(abs(Z)))` з фільтром. Різницю дає одна ознака
+−1 (фільтр вимкнено) має максимальний |z|
+`r sprintf("%.0f", threshold_sweep[["макс |z|"]][threshold_sweep[["кор. реплік"]] == -1])`
+проти `r sprintf("%.0f", max(abs(Z)))` з фільтром. Різницю дає одна ознака
 (`Nuclei Energy wv5`) з майже нульовим розкидом у контролі й поодинокими
 викидами в лунках: саме такі ознаки фільтр реплік і відсікає. Конкретне
 значення порога в діапазоні 0,4–0,8 на результат не впливає.
@@ -848,8 +872,16 @@ ggplot(data.frame(r = null_correlations), aes(r)) +
 ```
 
 ```{r reproducibility-table}
+# Для порівняння (лише для таблиці, у metrics не записується): та сама
+# кореляція реплік на `ncol(Z)` відібраних ознаках, а не до фільтра (д*).
+replicate_correlation_selected <- vapply(
+  as.character(metrics$condition),
+  function(cond) median_pairwise(condition_wells[[cond]], Z), numeric(1))
+
 metrics %>%
+  mutate(rep_selected = replicate_correlation_selected[as.character(condition)]) %>%
   select(`Умова` = condition, `Кор. реплік` = replicate_correlation,
+         `Кор. реплік, відібрані ознаки` = rep_selected,
          `> нуля` = replicating, `p (перестановки)` = p_permutation) %>%
   as.data.frame() %>% print(digits = 2, row.names = FALSE)
 ```
@@ -858,9 +890,23 @@ metrics %>%
 (на узгодженості реплікатів) — дають однакову відповідь для
 `r sum((metrics$p_permutation <= 0.05) == (metrics$replicating == "так"), na.rm = TRUE)`
 з 12 умов. Емпіричний поріг (`r sprintf("%.2f", null_threshold)`) помітно нижчий
-за 0,8 із warm-up: на 93 ознаках випадкові четвірки лунок корелюють у медіані
+за 0,8 із warm-up: на `r length(features_after_correlation)` ознаках випадкові четвірки лунок корелюють у медіані
 лише на `r sprintf("%.2f", median(null_correlations))`, тож 0,8 — поріг
 надмірно суворий і відкидає реальні, хоч і слабкі, сигнали.
+
+> **Примітка про набір ознак.** Стовпець `Кор. реплік` (і
+> `replicate_correlation` у `main_metrics.csv`) рахується на наборі **до**
+> фільтра (д\*) (ознак: `r length(features_after_correlation)`), а не на
+> `r ncol(Z)` відібраних: поріг із нуля побудовано на тому самому наборі, а
+> відбір ознак за цією ж величиною зробив би тест замкненим. Від набору
+> залежить і значення окремих умов. Приклад — **Cmpd 2 EC20**:
+> `r sprintf("%.2f", metrics$replicate_correlation[metrics$condition == "Cmpd 2 EC20"])`
+> на `r length(features_after_correlation)` ознаках проти
+> `r sprintf("%.2f", replicate_correlation_selected[["Cmpd 2 EC20"]])`
+> на `r ncol(Z)` відібраних (останній стовпець таблиці вище; поріг із нуля для
+> нього не перераховувався, тож із `r sprintf("%.2f", null_threshold)` його
+> порівнювати не можна). Отже, вердикт «репліки неузгоджені» для цієї умови
+> залежить від вибору набору ознак і не є стійким.
 
 ## 7. Залежність від концентрації
 
@@ -1236,12 +1282,23 @@ comparison <- data.frame(
   check.names = FALSE
 )
 print(comparison, digits = 3, row.names = FALSE)
+
+# Зведення для тексту нижче: перенавчений у фолді мінус пайплайн на всіх лунках
+leak_diff <- comparison[["перенавчений у фолді, %"]] -
+  comparison[["пайплайн на всіх лунках, %"]]
+leak_up   <- sum(leak_diff >  1e-9)
+leak_down <- sum(leak_diff < -1e-9)
+leak_same <- length(leak_diff) - leak_up - leak_down
+leak_well_step <- 100 / length(labels)   # вага однієї лунки в точності, %
 ```
 
-Перенавчання пайплайна у фолді точність **не знизило**: для восьми моделей із
-десяти вона трохи зросла, для однієї впала, для двох не змінилась. Різниця
-всюди в межах кількох лунок (одна лунка = 2,1 %), тобто в межах шуму. Причина
-не в тому, що витоку не було, а в тому, що він не того роду: Причина в тому, що відбір ознак і нормалізація не
+Перенавчання пайплайна у фолді точність не знизило в цілому: із
+`r nrow(comparison)` моделей вона зросла для `r leak_up`, впала для
+`r leak_down`, не змінилась для `r leak_same`. Найбільша зміна —
+`r sprintf("%.1f", max(abs(leak_diff)))` п. п., тобто
+`r sprintf("%.0f", max(abs(leak_diff)) / leak_well_step)` лунок (одна лунка =
+`r sprintf("%.1f", leak_well_step)` %), у межах шуму. Причина не в тому, що
+витоку не було, а в тому, що він не того роду: відбір ознак і нормалізація не
 бачать міток класів — вони однакові для всіх чотирьох сполук, тож не можуть
 створити різницю між ними. Для **нуль-розподілу** нижче це теж важливо: він
 користується тими самими фолдами, тому будь-який залишковий витік входить і в
@@ -1344,9 +1401,10 @@ data.frame(`Представлення` = names(representation_accuracy),
 одну умову на кожну концентрацію, і нуль має це відтворювати. Вільна
 перестановка породжувала б «сполуку» з трьох умов EC90, яка при вилученні EC90
 не має в навчанні жодної лунки й отримує 0 % автоматично — такий нуль
-занижений, а p через це завищено оптимістичне (перевірено прямо: вільна
-перестановка дає 95-й процентиль 44 % і p = 0,22, стратифікована — 52 % і
-p = 0,39).
+занижений, а p через це завищено оптимістичне (одноразова перевірка під час
+розробки, у цьому ноутбуці не відтворюється: вільна перестановка давала 95-й
+процентиль 44 % і p = 0,22; значення стратифікованого нуля — у висновку
+цього розділу нижче).
 
 Простір перебору має збігатися зі спостереженим, інакше p зміщене. Повний
 перебір усіх десяти моделей у 200 перестановках нереальний за часом (бустинг,
@@ -1381,7 +1439,8 @@ stopifnot(max(observed_search[c(fast_models, names(representation_accuracy))]) =
 # умову на кожну дозу, як у справжньому плануванні. Вільна перестановка
 # породжує «сполуки» з трьох EC90, які в leave-one-dose-out лишаються взагалі
 # без навчальних лунок; такий нуль занижений (перевірено: 95-й процентиль
-# 44 % проти 52 % і p = 0,22 проти 0,39).
+# 44 % проти значення стратифікованого нуля нижче, p = 0,22 проти null_p;
+# одноразова перевірка під час розробки).
 condition_dose_level <- as.character(doses)[match(condition_names,
                                                   as.character(well_condition))]
 stopifnot(all(table(condition_dose_level) == nlevels(labels)))
@@ -1457,8 +1516,9 @@ leave-one-dose-out такої пастки немає: там із навчан�
 середньої схеми — це пряме вимірювання того, що профіль кодує силу ефекту, а
 не ідентичність сполуки.
 
-**Висновок розділу.** Найкраще з усього перебраного (9 моделей × 5
-представлень) — `r sprintf("%.0f %%", 100 * observed_best)` за чесної схеми.
+**Висновок розділу.** Найкраще з усього перебраного (`r length(classifiers)` моделей на
+базовому z-профілі та `r length(representation_accuracy)` представлень профілю
+з Nearest Centroid) — `r sprintf("%.0f %%", 100 * observed_best)` за чесної схеми.
 Формально вище наївних 25 %, але **статистично не відрізнити від
 випадкового**: p = `r sprintf("%.2f", null_p)`. З поправкою на перебір
 представлень випадковий максимум сягає
@@ -1568,7 +1628,7 @@ cat(sprintf("Медіанна кореляція реплікатів: %.3f на
             median(within_dose), ncol(Z_prefilter),
             median(within_dose_filtered), ncol(Z)))
 
-data.frame(
+ratio_table <- data.frame(
   `Доза` = levels(doses),
   `між сполуками (r)` = sapply(levels(doses), function(d)
     round(median(pair_table$r[pair_table$same_dose &
@@ -1577,14 +1637,16 @@ data.frame(
     round(median(within_dose[condition_dose[names(within_dose)] == d]), 2)),
   check.names = FALSE
 ) %>%
-  mutate(`відношення` = round(`між сполуками (r)` / `між реплікатами однієї умови (r)`, 2)) %>%
-  print(row.names = FALSE)
+  mutate(`відношення` = round(`між сполуками (r)` / `між реплікатами однієї умови (r)`, 2))
+print(ratio_table, row.names = FALSE)
+ratio_ec20 <- ratio_table[["відношення"]][ratio_table[["Доза"]] == "EC20"]
+ratio_higher_doses <- ratio_table[["відношення"]][ratio_table[["Доза"]] != "EC20"]
 ```
 
 Стовпець «відношення» — це частка відтворюваного сигналу, яка є **спільною для
-різних сполук**. На EC20 вона дорівнює одиниці: усе, що відтворюється, є
+різних сполук**. На EC20 вона дорівнює `r sprintf("%.2f", ratio_ec20)`: усе, що відтворюється, є
 спільним, тобто специфічного для сполуки не лишається взагалі. На EC50 і EC90
-вона близько 0,66 — тобто дві третини відтворюваної відповіді спільні для всіх
+вона `r sprintf("%.2f\u2013%.2f", min(ratio_higher_doses), max(ratio_higher_doses))` — тобто близько двох третин відтворюваної відповіді спільні для всіх
 чотирьох сполук, і лише третина потенційно специфічна. Цієї третини
 недостатньо, щоб перебити сусідство за силою.
 
@@ -1773,7 +1835,8 @@ as.data.frame(profile_pca$x[, 1:2]) %>%
               mutate(condition = as.character(condition)), by = "condition") %>%
   ggplot(aes(PC1, PC2, colour = compound, shape = dose)) +
   geom_point(size = 3.5) +
-  geom_text(aes(label = condition), vjust = -1, size = 3, show.legend = FALSE) +
+  ggrepel::geom_text_repel(aes(label = condition), size = 3, show.legend = FALSE,
+                           max.overlaps = Inf, min.segment.length = 0.2, seed = 1) +
   scale_colour_manual(values = compound_colors, name = NULL) +
   scale_shape_manual(values = c(`0.1%` = 15, EC20 = 1, EC50 = 17, EC90 = 19),
                      name = NULL) +
@@ -1927,6 +1990,9 @@ write.csv(
              compound = as.character(wells$compound), dose = as.character(wells$dose),
              nuclei_count = wells$nuclei_count, Z, check.names = FALSE),
   file.path("results", "main_wells_zscore.csv"), row.names = FALSE)
+
+# Версії R і пакетів, з якими отримано результати
+writeLines(capture.output(sessionInfo()), file.path("results", "sessionInfo.txt"))
 ```
 
 ## 14. Висновки
@@ -1969,7 +2035,9 @@ fidelity_range  <- range(fidelity$`Найближчий сусід — та са
    відносно емпіричного порога `r sprintf("%.2f", null_threshold)` (95-й процентиль
    нуль-розподілу), а не 0,8 із warm-up. Два тести розходяться у двох умовах, і
    розходження змістовне: **Cmpd 2 EC20** має велику величину ефекту, але
-   неузгоджені репліки (кор. `r sprintf("%.2f", metrics$replicate_correlation[metrics$condition == "Cmpd 2 EC20"])`),
+   неузгоджені репліки (кор. `r sprintf("%.2f", metrics$replicate_correlation[metrics$condition == "Cmpd 2 EC20"])`
+   на наборі до фільтра (д\*); **примітка:** на `r ncol(Z)` відібраних ознаках —
+   `r sprintf("%.2f", replicate_correlation_selected[["Cmpd 2 EC20"]])`, див. розділ 6),
    **Cmpd 3 EC20** — навпаки, слабкий, але узгоджений між лунками сигнал.
    Перший тест питає «чи великий зсув», другий — «чи той самий зсув у всіх
    чотирьох лунках»; для слабких умов ці питання не збігаються.

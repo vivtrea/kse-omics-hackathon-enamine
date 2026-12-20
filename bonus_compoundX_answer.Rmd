@@ -19,8 +19,15 @@ set.seed(42)
 FONT <- c("DejaVu Sans", "Segoe UI", "Arial", "Liberation Sans", "Helvetica") %>%
   keep(~ .x %in% systemfonts::system_fonts()$family) %>% first()
 if (is.na(FONT)) FONT <- ""
+# На macOS без XQuartz capabilities("cairo") каже TRUE, але cairo.so не
+# завантажується (render падає на «dev.control() called without an open
+# graphics device»). Тому cairo вибираємо лише коли він справді працює, інакше
+# лишається стандартний пристрій системи (getOption("bitmapType")).
+cairo_png_works <- tryCatch({
+  grDevices::png(tempfile(fileext = ".png"), type = "cairo"); grDevices::dev.off(); TRUE
+}, warning = function(w) FALSE, error = function(e) FALSE)
 knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, fig.align = "center", dpi = 150,
-                      dev = "png", dev.args = list(type = if (capabilities("cairo")) "cairo" else "Xlib"))
+                      dev = "png", dev.args = list(type = if (cairo_png_works) "cairo" else getOption("bitmapType")))
 
 INK <- "#191919"; INK2 <- "#666666"; GRID <- "#e7e7e7"; AXIS <- "#c2c2c2"
 COL <- c(DMSO = "#9c9c9c", EC20 = "#84b9f3", EC50 = "#257de0", EC80 = "#0f4a96")

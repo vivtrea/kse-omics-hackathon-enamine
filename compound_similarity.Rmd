@@ -33,8 +33,7 @@ set.seed(2026)
 options(width = 120)
 candidates <- c(
   "data/main-task/CP_4T1summary_by_well_raw_data_main_task.csv",
-  "CP_4T1summary_by_well_raw_data_main_task.csv",
-  "CP_4T1summary_by_well_raw_data_main_task(3).csv"
+  "CP_4T1summary_by_well_raw_data_main_task.csv"
 )
 path <- candidates[file.exists(candidates)][1]
 if (is.na(path)) stop("Не знайдено CSV. Вкажіть шлях у candidates.")
@@ -335,7 +334,7 @@ if (any(consistent)) {
 ## 8. Необов'язковий експорт
 
 ```{r export}
-export_results <- FALSE
+export_results <- TRUE
 if (export_results) {
   outdir <- "results/compound_similarity"
   dir.create(outdir, recursive = TRUE, showWarnings = FALSE)

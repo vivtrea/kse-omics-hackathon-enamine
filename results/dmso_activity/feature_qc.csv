@@ -1,0 +1,239 @@
+"feature","finite","variable","positional","keep"
+"Nuclei Nuclei Count wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Area wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Form Factor wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Elongation wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Compactness wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Chord Ratio wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Gyration Radius wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Displacement wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Diameter wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Perimeter wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Total Intensity wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity CV wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Light Flux wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Global Bckg Intensity wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity-Bckg wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Total Intensity-Bckg wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity/Global Bckg wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity SD wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Max Intensity wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei cg X wv1",TRUE,TRUE,TRUE,FALSE
+"Nuclei cg Y wv1",TRUE,TRUE,TRUE,FALSE
+"Nuclei Major Axis wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Minor Axis wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Major Axis Angle wv1",TRUE,TRUE,TRUE,FALSE
+"Nuclei Skewness wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Kurtosis wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Energy wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Entropy wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Grey Level Non uniformity wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei High Grey Level Run Emphasis wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Low Grey Level Run Emphasis wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Run Length Non uniformity wv1",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Total Intensity wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity CV wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Light Flux wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Global Bckg Intensity wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity-Bckg wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Total Intensity-Bckg wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity/Global Bckg wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity SD wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Max Intensity wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Skewness wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Kurtosis wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Energy wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Entropy wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Grey Level Non uniformity wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei High Grey Level Run Emphasis wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Low Grey Level Run Emphasis wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Run Length Non uniformity wv2",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Total Intensity wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity CV wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Light Flux wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Global Bckg Intensity wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity-Bckg wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Total Intensity-Bckg wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity/Global Bckg wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity SD wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Max Intensity wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Skewness wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Kurtosis wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Energy wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Entropy wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Grey Level Non uniformity wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei High Grey Level Run Emphasis wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Low Grey Level Run Emphasis wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Run Length Non uniformity wv3",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Total Intensity wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity CV wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Light Flux wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Global Bckg Intensity wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity-Bckg wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Total Intensity-Bckg wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity/Global Bckg wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Intensity SD wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Max Intensity wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Skewness wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Kurtosis wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Energy wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Entropy wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Grey Level Non uniformity wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei High Grey Level Run Emphasis wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Low Grey Level Run Emphasis wv5",TRUE,TRUE,FALSE,TRUE
+"Nuclei Run Length Non uniformity wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Cell Count wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Area wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Form Factor wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Elongation wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Compactness wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Chord Ratio wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Gyration Radius wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Nuc/Cell Area wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Diameter wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Perimeter wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity (Cell) wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity (Cyto) wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity (Cell) wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity (Cyto) wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity CV (Cell) wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity CV (Cyto) wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity Spreading wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Light Flux wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Bckg Intensity wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Global Bckg Intensity wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Nuc/Cyto Intensity wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity-Bckg (Cell) wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity-Bckg(Cyto) wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity-Bckg (Cell) wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity-Bckg (Cyto) wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Cell/Bckg Intensity wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Cyto/Bckg Intensity wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Cyto Intensity/Global Bckg wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity SD (Cell) wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity SD (Cyto) wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Max Intensity wv3",TRUE,TRUE,FALSE,TRUE
+"Cells cg X wv3",TRUE,TRUE,TRUE,FALSE
+"Cells cg Y wv3",TRUE,TRUE,TRUE,FALSE
+"Cells Major Axis wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Minor Axis wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Major Axis Angle wv3",TRUE,TRUE,TRUE,FALSE
+"Cells Skewness wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Kurtosis wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Energy wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Entropy wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Grey Level Non uniformity wv3",TRUE,TRUE,FALSE,TRUE
+"Cells High Grey Level Run Emphasis wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Low Grey Level Run Emphasis wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Run Length Non uniformity wv3",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity (Cell) wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity (Cyto) wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity (Cell) wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity (Cyto) wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity CV (Cell) wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity CV (Cyto) wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity Spreading wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Light Flux wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Bckg Intensity wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Global Bckg Intensity wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Nuc/Cyto Intensity wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity-Bckg (Cell) wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity-Bckg(Cyto) wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity-Bckg (Cell) wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity-Bckg (Cyto) wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Cell/Bckg Intensity wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Cyto/Bckg Intensity wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Cyto Intensity/Global Bckg wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity SD (Cell) wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity SD (Cyto) wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Max Intensity wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Skewness wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Kurtosis wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Energy wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Entropy wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Grey Level Non uniformity wv2",TRUE,TRUE,FALSE,TRUE
+"Cells High Grey Level Run Emphasis wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Low Grey Level Run Emphasis wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Run Length Non uniformity wv2",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity (Cell) wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity (Cyto) wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity (Cell) wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity (Cyto) wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity CV (Cell) wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity CV (Cyto) wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity Spreading wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Light Flux wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Bckg Intensity wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Global Bckg Intensity wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Nuc/Cyto Intensity wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity-Bckg (Cell) wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity-Bckg(Cyto) wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity-Bckg (Cell) wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity-Bckg (Cyto) wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Cell/Bckg Intensity wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Cyto/Bckg Intensity wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Cyto Intensity/Global Bckg wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity SD (Cell) wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity SD (Cyto) wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Max Intensity wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Skewness wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Kurtosis wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Energy wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Entropy wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Grey Level Non uniformity wv4",TRUE,TRUE,FALSE,TRUE
+"Cells High Grey Level Run Emphasis wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Low Grey Level Run Emphasis wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Run Length Non uniformity wv4",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity (Cell) wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity (Cyto) wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity (Cell) wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity (Cyto) wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity CV (Cell) wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity CV (Cyto) wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity Spreading wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Light Flux wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Bckg Intensity wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Global Bckg Intensity wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Nuc/Cyto Intensity wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity-Bckg (Cell) wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity-Bckg(Cyto) wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity-Bckg (Cell) wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Total Intensity-Bckg (Cyto) wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Cell/Bckg Intensity wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Cyto/Bckg Intensity wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Cyto Intensity/Global Bckg wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity SD (Cell) wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Intensity SD (Cyto) wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Max Intensity wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Skewness wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Kurtosis wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Energy wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Entropy wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Grey Level Non uniformity wv5",TRUE,TRUE,FALSE,TRUE
+"Cells High Grey Level Run Emphasis wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Low Grey Level Run Emphasis wv5",TRUE,TRUE,FALSE,TRUE
+"Cells Run Length Non uniformity wv5",TRUE,TRUE,FALSE,TRUE
+"Organelles Cells with Org wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Org per Cell wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Area wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Total Area wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Form Factor wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Elongation wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Compactness wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Chord Ratio wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Gyration Radius wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Intensity wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Total Intensity wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Intensity CV wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Organelle/Cyto Intensity wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Organelle/Bckg Intensity wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Intensity/Global Bckg wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Intensity Spreading wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Intensity-Bckg wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Total Intensity-Bckg wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Spacing wv4",TRUE,TRUE,FALSE,TRUE
+"Organelles Neighbor Count wv4",TRUE,TRUE,FALSE,TRUE

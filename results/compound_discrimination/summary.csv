@@ -1,0 +1,17 @@
+"variant","model","accuracy","balanced_accuracy","correct_wells"
+"asinh","condition_median",0.25,0.25,12
+"asinh","nearest_well",0.25,0.25,12
+"asinh","ridge_multinomial",0.3125,0.3125,15
+"asinh","shrinkage_lda",0.3125,0.3125,15
+"full","condition_median",0.25,0.25,12
+"full","nearest_well",0.1875,0.1875,9
+"full","ridge_multinomial",0.1875,0.1875,9
+"full","shrinkage_lda",0.333333333333333,0.333333333333333,16
+"no_count","condition_median",0.25,0.25,12
+"no_count","nearest_well",0.208333333333333,0.208333333333333,10
+"no_count","ridge_multinomial",0.208333333333333,0.208333333333333,10
+"no_count","shrinkage_lda",0.333333333333333,0.333333333333333,16
+"specific30","condition_median",0.291666666666667,0.291666666666667,14
+"specific30","nearest_well",0.291666666666667,0.291666666666667,14
+"specific30","ridge_multinomial",0.25,0.25,12
+"specific30","shrinkage_lda",0.333333333333333,0.333333333333333,16
