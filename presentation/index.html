@@ -32,7 +32,7 @@ p{margin:0}
 .muted{color:var(--muted)}
 .mono{font-family:var(--mono)}
 .foot{position:absolute;left:120px;right:120px;bottom:44px;display:flex;justify-content:space-between;font:400 20px/1 var(--mono);color:var(--muted)}
-.dark .foot{color:#6f7d89}
+.dark .foot{color:#8d9aa6}
 .bar{position:absolute;left:0;bottom:0;height:5px;background:var(--ink);width:0;transition:width .5s ease}
 .dark ~ .bar{background:#fff}
 /* анімації входу: базове правило = кінцевий вигляд */
@@ -59,7 +59,7 @@ p{margin:0}
 .ch small{display:block;font-size:20px;color:#8d9aa6;margin-top:4px}
 #heroFig{margin:0 0 18px;display:none}
 #heroFig img{width:100%;height:300px;object-fit:cover;display:block;filter:brightness(1.7) contrast(1.08)}
-#heroFig figcaption,#pepFig figcaption{font:400 18px/1.4 var(--mono);color:#6f7d89;margin-top:8px}
+#heroFig figcaption,#pepFig figcaption{font:400 18px/1.4 var(--mono);color:#8d9aa6;margin-top:8px}
 #pepFig{margin:0;display:none;align-items:center;gap:22px}
 #pepFig img{width:260px;height:170px;object-fit:cover;display:block;flex:none}
 .ch div{padding:12px 20px!important}
@@ -166,7 +166,7 @@ table.t td{padding:16px 16px 16px 0;border-bottom:1px solid var(--line);vertical
     </div>
     <svg id="doseChart" viewBox="0 0 1100 640" width="1100" height="640" aria-label="Відстань профілю від контролю проти втрати клітин для 12 умов"></svg>
   </div>
-  <div class="foot"><span>Тест: точний перестановковий (70 розподілів) за RMS z, поправка на 12 умов. Рядок = умова, тож «ефект є», а не «причина — сполука»</span><span>порожнє коло: p ≥ 0,05</span></div>
+  <div class="foot"><span>Тест: перестановковий (70 розподілів), RMS z, поправка на 12 умов. Рядок = умова: «ефект є», не «причина — сполука»</span><span>порожнє коло: p ≥ 0,05</span></div>
 </section>
 
 <!-- 4 -->
@@ -254,7 +254,7 @@ table.t td{padding:16px 16px 16px 0;border-bottom:1px solid var(--line);vertical
     <tr><td><b>D</b> Aurora / PLK</td><td>кількість ↓, площі ↑ (більші клітини й ядра, ендоредуплікація)</td><td>прометафазна затримка дає ДНК-яскраві клітини (гіпотеза, не виміряно); через 24 год описано й більші ядра</td><td>pH3, мультиядерність</td></tr>
     <tr><td><b>E</b> синтез білка / mTOR</td><td>кількість ↓ сумісна; зміни РНК-каналу неспецифічні (ядерця змінює й C)</td><td>рапаміцин зменшує клітини, у X більші; для прямих інгібіторів трансляції даних не знайдено</td><td>pS6K, p4EBP1</td></tr>
   </tbody></table>
-  <p class="up" style="--d:500;font:400 19px/1.5 var(--mono);color:#6f7d89;margin-top:22px;max-width:1500px">A — антимітотичні (мікротрубочки); B — HDAC (знімають ацетильні групи з гістонів); C — топоізомерази (розрізають і зшивають ДНК); D — Aurora/PLK (кінази поділу клітини); E — mTOR (регулятор синтезу білка). Первинну літературу перевірено вибірково: Gustafsdottir, Ljosa, Bojko переглянуто за ключовими словами; Fingar, Zasadil, Lenart, Ueda, Sutherland лише анотації. «Підтверджено» означає, що напрям збігається, а не що клас доведено. Усі ознаки X неспецифічні, а +16 % площі скромні проти кількаразового збільшення для класів C і D.</p>
+  <p class="up" style="--d:500;font:400 19px/1.5 var(--mono);color:var(--muted);margin-top:22px;max-width:1500px">A — антимітотичні (мікротрубочки); B — HDAC (знімають ацетильні групи з гістонів); C — топоізомерази (розрізають і зшивають ДНК); D — Aurora/PLK (кінази поділу клітини); E — mTOR (регулятор синтезу білка). Первинну літературу перевірено вибірково: Gustafsdottir, Ljosa, Bojko переглянуто за ключовими словами; Fingar, Zasadil, Lenart, Ueda, Sutherland лише анотації. «Підтверджено» означає, що напрям збігається, а не що клас доведено. Усі ознаки X неспецифічні, а +16 % площі скромні проти кількаразового збільшення для класів C і D.</p>
 </section>
 
 <!-- A5 -->
@@ -335,7 +335,7 @@ var CORE=5;
     var c3=c.filter(function(d){return d.name==="Cmpd 3 EC50"})[0];
     var ax=xs(100-c3.pct),ay=ys(c3.rms);
     svg("line",{x1:ax,x2:ax-60,y1:ay-14,y2:ay-70,stroke:"#3d73e0","stroke-width":2,class:"fade",style:"--d:2000"},S);
-    txt(S,ax-66,ay-80,"EC50 сильніше за EC90 (p = 0,20)",{"font-size":22,fill:"#3d73e0","text-anchor":"middle",class:"fade",style:"--d:2000"});
+    txt(S,ax-66,ay-80,"EC50 сильніше за EC90 (p = 0,20)",{"font-size":22,fill:"#2f5fd0","text-anchor":"middle",class:"fade",style:"--d:2000"});
     /* S4 теплова карта */
     var h=DATA.structure,HS=document.getElementById("heat"),cols=["Piperine EC90","Cmpd 1 EC90","Cmpd 2 EC90","Cmpd 3 EC90","Piperine EC50","Cmpd 1 EC50","Cmpd 2 EC50","Cmpd 3 EC50"];
     var rowsO=["Ядро (DNA)","ЕР (ER)","Ядерця/РНК (RNA)","Мембрана/Гольджі/актин (AGP)","Мітохондрії (Mito)","геометрія: Nuclei","геометрія: Cells","геометрія: Organelles"];
