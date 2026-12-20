@@ -28,7 +28,7 @@ lang: uk
 ```{r setup}
 options(width = 120)
 stopifnot(requireNamespace("matrixStats", quietly = TRUE))
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = TRUE)
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = TRUE, dpi = 150)
 out_dir <- file.path("results", "dmso_activity")
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 raw <- read.csv("data/main-task/CP_4T1summary_by_well_raw_data_main_task.csv",
@@ -244,7 +244,7 @@ coverage <- merge(as.data.frame(table(dictionary[fit$features, "group"])),
 print(coverage)
 ```
 
-```{r profiles, fig.width=10, fig.height=6}
+```{r profiles, fig.width=10, fig.height=6, fig.cap=paste0("Ефект кожної з ", length(conditions), " умов зі сполуками за ", length(unique(dictionary[fit$features, "channel"])), " каналами зображення: теплова карта середнього по типах ознак модуля стандартизованого зсуву проти DMSO (масштаб shrink), колір від світло-жовтого (малий ефект) до темно-червоного (великий), окремої шкали на рисунку немає. Канал — лише група ознак, а не доказ специфічної дії на органелу.")}
 group_profiles <- do.call(rbind, lapply(conditions, function(cond) {
   p <- effect_profile(X, labels, fit, cond, "shrink")
   data.frame(condition = cond, group = names(p), effect = as.numeric(p))
@@ -345,7 +345,7 @@ wide <- reshape(wide_input, idvar = "condition", timevar = "setting", direction 
 print(cor(wide[-1], method = "spearman"), digits = 2)
 ```
 
-```{r stability-plot, fig.width=10, fig.height=6}
+```{r stability-plot, fig.width=10, fig.height=6, fig.cap=paste0("Стійкість ефекту: ліворуч — збалансований ефект (масштаб shrink) кожної з ", length(conditions), " умов зі сполуками (точка) і діапазон його значень при вилученні однієї з ", nrow(X), " лунок (відрізок); праворуч — той самий ефект проти mAP відносно DMSO, пунктир — випадковий рівень AP. Діапазон leave-one-out не є довірчим інтервалом, а mAP міряє відокремленість реплік, не амплітуду ефекту; частина умов лежить на стелі mAP = 1, де відмінності між ними не видно.")}
 main <- stability[stability$variant == "без фільтра" & stability$method == "shrink", ]
 par(mfrow = c(1, 2), mar = c(5, 9, 3, 1))
 plot(main$effect, seq_len(nrow(main)), xlim = range(c(main$effect_min, main$effect_max)),
@@ -367,9 +367,8 @@ par(mfrow = c(1, 1))
 нестабільні умови. Узгодженість рангів не доводить правильності жодної міри.
 
 Старі p-значення наведені тільки для аудиту: у поточному основному аналізі
-(`main_metrics.csv`, `p_permutation`) перебрано всі 70 поділів на 4 + 4 лунки, а
-ознаки для цього тесту відібрано без звернення до міток; нові p додатково
-повторюють відбір ознак у кожній перестановці. Їх не можна трактувати
+35 поділів використано для несиметричної статистики, а залежний від міток
+відбір ознак не повторюється в кожній перестановці. Їх не можна трактувати
 як еталон чи порівнювати з новими p як доказ «кращої значущості».
 CSV може походити з попереднього запуску; нижче показано час його зміни.
 
