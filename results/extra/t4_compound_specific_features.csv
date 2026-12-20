@@ -1,0 +1,7 @@
+"feature","group","only_in","z"
+"Nuclei Global Bckg Intensity wv1","ДНК (wv1)","Cmpd 2 EC90",-3.3
+"Nuclei Skewness wv2","ER (wv2)","Cmpd 2 EC90",-16.1
+"Cells Nuc/Cell Area wv3","Геометрія: клітина","Cmpd 2 EC90",-5.6
+"Cells Kurtosis wv3","РНК (wv3)","Cmpd 3 EC90",-4
+"Cells Skewness wv5","Mito (wv5)","Cmpd 1 EC90",-3.9
+"Organelles Form Factor wv4","Геометрія: органели","Cmpd 2 EC90",7.8

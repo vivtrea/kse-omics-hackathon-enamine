@@ -1,0 +1,6 @@
+"statistic","observed","p_perm"
+"median_abs_colresid",0.2527,0.002
+"sumsq_colresid",0.2661,0.0098
+"friedman_chisq",10.0154,0.0147
+"max_abs_colresid",0.3597,0.0373
+"F_wellmedians",3.1207,0.0806

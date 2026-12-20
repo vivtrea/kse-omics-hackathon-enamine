@@ -24,8 +24,8 @@ knitr::opts_chunk$set(fig.path = "results/figures/")
 ## 0. Навіщо цей ноутбук
 
 Основне завдання дало негативний результат: чотири сполуки **не розрізняються
-за морфологічним профілем** (найкраща з дев'яти моделей — 35 % за чесної схеми
-проти 52 % у 95-го процентиля нуль-розподілу, p = 0,36). Висновок
+за морфологічним профілем** (найкраща з десяти моделей і п'яти представлень профілю — 35 % за чесної
+схеми проти 52 % у 95-го процентиля нуль-розподілу, p = 0,36). Висновок
 обґрунтований, але він лишає відкритим головне питання рецензента:
 
 > Це властивість **дизайну** (52 лунки, 4 реплікати, 3 дози, усереднення по
@@ -54,6 +54,13 @@ Cell Painting Gallery (AWS Open Data), набір `cpg0004-lincs`: лінія **
 механізмом дії**. Планшетна карта `C-7161-01-LM6-011`, партія
 `2016_04_01_a549_48hr_batch1`.
 
+Усі вхідні файли ноутбук сам завантажує в `data/public-lincs/` при першому
+запуску (п'ять планшетів `SQ*.csv.gz` та два невеликі файли метаданих; джерела
+вказано в коді нижче). Файл карти планшета в Gallery називається
+`C-7161-01-LM6-011.txt`, у `data/public-lincs/` він зберігається під коротшою
+назвою `platemap_LM6-011.txt`; анотації механізмів дії — `external_metadata.tsv`
+з каталогу `metadata/external_metadata/` того ж набору.
+
 Беруться **сирі** поагреговані по лунці профілі (`SQ*.csv.gz`), а не вже
 нормалізовані Broad'ом файли: нормалізацію, відбір ознак і межу MAD робимо
 своїм кодом, інакше перевірявся б чужий пайплайн, а не наш.
@@ -74,6 +81,22 @@ for (plate in plates) {
 stopifnot(all(file.exists(file.path(data_dir, paste0(plates, ".csv.gz")))))
 cat(sprintf("Планшетів: %d, сумарно %.1f МБ\n", length(plates),
             sum(file.size(file.path(data_dir, paste0(plates, ".csv.gz")))) / 1e6))
+
+# Метадані: карта планшета C-7161-01-LM6-011 (зберігається як platemap_LM6-011.txt)
+# та анотації механізмів дії (external_metadata.tsv). Той самий бакет Cell
+# Painting Gallery, каталог metadata/ набору cpg0004-lincs.
+metadata_url <- "https://cellpainting-gallery.s3.amazonaws.com/cpg0004-lincs/broad/workspace/metadata/"
+metadata_files <- c(
+  "platemap_LM6-011.txt" = paste0(metadata_url,
+    "platemaps/2016_04_01_a549_48hr_batch1/platemap/C-7161-01-LM6-011.txt"),
+  "external_metadata.tsv" = paste0(metadata_url,
+    "external_metadata/external_metadata.tsv"))
+for (name in names(metadata_files)) {
+  target <- file.path(data_dir, name)
+  if (!file.exists(target))
+    download.file(metadata_files[[name]], target, mode = "wb", quiet = TRUE)
+}
+stopifnot(all(file.exists(file.path(data_dir, names(metadata_files)))))
 ```
 
 ## 1. Дизайн бенчмарку

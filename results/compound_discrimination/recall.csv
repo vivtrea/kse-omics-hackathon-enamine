@@ -1,0 +1,65 @@
+"variant","model","compound","recall"
+"asinh","condition_median","Cmpd 1",0
+"full","condition_median","Cmpd 1",0
+"no_count","condition_median","Cmpd 1",0
+"specific30","condition_median","Cmpd 1",0.0833333333333333
+"asinh","nearest_well","Cmpd 1",0.166666666666667
+"full","nearest_well","Cmpd 1",0.166666666666667
+"no_count","nearest_well","Cmpd 1",0.166666666666667
+"specific30","nearest_well","Cmpd 1",0.25
+"asinh","ridge_multinomial","Cmpd 1",0.166666666666667
+"full","ridge_multinomial","Cmpd 1",0.0833333333333333
+"no_count","ridge_multinomial","Cmpd 1",0.166666666666667
+"specific30","ridge_multinomial","Cmpd 1",0.166666666666667
+"asinh","shrinkage_lda","Cmpd 1",0.416666666666667
+"full","shrinkage_lda","Cmpd 1",0.333333333333333
+"no_count","shrinkage_lda","Cmpd 1",0.333333333333333
+"specific30","shrinkage_lda","Cmpd 1",0.416666666666667
+"asinh","condition_median","Cmpd 2",0
+"full","condition_median","Cmpd 2",0
+"no_count","condition_median","Cmpd 2",0
+"specific30","condition_median","Cmpd 2",0.25
+"asinh","nearest_well","Cmpd 2",0
+"full","nearest_well","Cmpd 2",0
+"no_count","nearest_well","Cmpd 2",0
+"specific30","nearest_well","Cmpd 2",0.25
+"asinh","ridge_multinomial","Cmpd 2",0.166666666666667
+"full","ridge_multinomial","Cmpd 2",0
+"no_count","ridge_multinomial","Cmpd 2",0
+"specific30","ridge_multinomial","Cmpd 2",0.25
+"asinh","shrinkage_lda","Cmpd 2",0.25
+"full","shrinkage_lda","Cmpd 2",0.25
+"no_count","shrinkage_lda","Cmpd 2",0.25
+"specific30","shrinkage_lda","Cmpd 2",0.333333333333333
+"asinh","condition_median","Cmpd 3",0.25
+"full","condition_median","Cmpd 3",0.166666666666667
+"no_count","condition_median","Cmpd 3",0.166666666666667
+"specific30","condition_median","Cmpd 3",0.0833333333333333
+"asinh","nearest_well","Cmpd 3",0.166666666666667
+"full","nearest_well","Cmpd 3",0.0833333333333333
+"no_count","nearest_well","Cmpd 3",0.166666666666667
+"specific30","nearest_well","Cmpd 3",0
+"asinh","ridge_multinomial","Cmpd 3",0.0833333333333333
+"full","ridge_multinomial","Cmpd 3",0
+"no_count","ridge_multinomial","Cmpd 3",0
+"specific30","ridge_multinomial","Cmpd 3",0
+"asinh","shrinkage_lda","Cmpd 3",0.0833333333333333
+"full","shrinkage_lda","Cmpd 3",0.0833333333333333
+"no_count","shrinkage_lda","Cmpd 3",0.0833333333333333
+"specific30","shrinkage_lda","Cmpd 3",0
+"asinh","condition_median","Piperine",0.75
+"full","condition_median","Piperine",0.833333333333333
+"no_count","condition_median","Piperine",0.833333333333333
+"specific30","condition_median","Piperine",0.75
+"asinh","nearest_well","Piperine",0.666666666666667
+"full","nearest_well","Piperine",0.5
+"no_count","nearest_well","Piperine",0.5
+"specific30","nearest_well","Piperine",0.666666666666667
+"asinh","ridge_multinomial","Piperine",0.833333333333333
+"full","ridge_multinomial","Piperine",0.666666666666667
+"no_count","ridge_multinomial","Piperine",0.666666666666667
+"specific30","ridge_multinomial","Piperine",0.583333333333333
+"asinh","shrinkage_lda","Piperine",0.5
+"full","shrinkage_lda","Piperine",0.666666666666667
+"no_count","shrinkage_lda","Piperine",0.666666666666667
+"specific30","shrinkage_lda","Piperine",0.583333333333333

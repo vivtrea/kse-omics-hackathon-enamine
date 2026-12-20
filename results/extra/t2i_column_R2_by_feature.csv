@@ -1,0 +1,73 @@
+"feature","group","R2_column_after_condition"
+"Cells Low Grey Level Run Emphasis wv4","AGP (wv4)",0.372
+"Cells Entropy wv4","AGP (wv4)",0.366
+"Cells Global Bckg Intensity wv4","AGP (wv4)",0.271
+"Cells Low Grey Level Run Emphasis wv3","РНК (wv3)",0.256
+"Nuclei Kurtosis wv2","ER (wv2)",0.252
+"Cells Max Intensity wv4","AGP (wv4)",0.242
+"Nuclei Skewness wv5","Mito (wv5)",0.24
+"Nuclei Grey Level Non uniformity wv1","ДНК (wv1)",0.237
+"Nuclei Skewness wv2","ER (wv2)",0.237
+"Nuclei Kurtosis wv5","Mito (wv5)",0.235
+"Nuclei Energy wv1","ДНК (wv1)",0.234
+"Cells Energy wv3","РНК (wv3)",0.231
+"Nuclei Intensity CV wv3","РНК (wv3)",0.222
+"Organelles Organelle/Cyto Intensity wv4","AGP (wv4)",0.219
+"Cells Kurtosis wv3","РНК (wv3)",0.215
+"Cells Grey Level Non uniformity wv4","AGP (wv4)",0.21
+"Organelles Total Area wv4","Геометрія: органели",0.209
+"Organelles Intensity CV wv4","AGP (wv4)",0.206
+"Organelles Total Intensity wv4","AGP (wv4)",0.201
+"Nuclei Minor Axis wv1","Геометрія: ядро",0.195
+"Cells Area wv3","Геометрія: клітина",0.194
+"Cells Nuc/Cell Area wv3","Геометрія: клітина",0.183
+"Nuclei Entropy wv3","РНК (wv3)",0.176
+"Nuclei Global Bckg Intensity wv1","ДНК (wv1)",0.175
+"Nuclei Light Flux wv1","ДНК (wv1)",0.172
+"Cells Skewness wv4","AGP (wv4)",0.17
+"Nuclei Kurtosis wv1","ДНК (wv1)",0.168
+"Nuclei Run Length Non uniformity wv3","РНК (wv3)",0.167
+"Cells Intensity (Cyto) wv3","РНК (wv3)",0.167
+"Nuclei Entropy wv5","Mito (wv5)",0.165
+"Nuclei Skewness wv1","ДНК (wv1)",0.165
+"Cells Skewness wv5","Mito (wv5)",0.158
+"Cells Intensity (Cell) wv4","AGP (wv4)",0.154
+"Cells Intensity (Cyto) wv5","Mito (wv5)",0.152
+"Cells Entropy wv2","ER (wv2)",0.149
+"Cells Skewness wv2","ER (wv2)",0.147
+"Cells Low Grey Level Run Emphasis wv5","Mito (wv5)",0.145
+"Organelles Elongation wv4","Геометрія: органели",0.141
+"Cells Intensity (Cyto) wv2","ER (wv2)",0.137
+"Cells Intensity CV (Cell) wv4","AGP (wv4)",0.128
+"Cells Diameter wv3","Геометрія: клітина",0.123
+"Cells Run Length Non uniformity wv2","ER (wv2)",0.122
+"Nuclei Intensity CV wv1","ДНК (wv1)",0.121
+"Cells Total Intensity (Cyto) wv3","РНК (wv3)",0.12
+"Organelles Form Factor wv4","Геометрія: органели",0.113
+"Cells Intensity (Cell) wv2","ER (wv2)",0.111
+"Cells Form Factor wv3","Геометрія: клітина",0.102
+"Cells Total Intensity (Cyto) wv5","Mito (wv5)",0.095
+"Nuclei Run Length Non uniformity wv5","Mito (wv5)",0.094
+"Cells Compactness wv3","Геометрія: клітина",0.092
+"Nuclei Entropy wv2","ER (wv2)",0.084
+"Cells Low Grey Level Run Emphasis wv2","ER (wv2)",0.081
+"Organelles Gyration Radius wv4","Геометрія: органели",0.074
+"Cells Chord Ratio wv3","Геометрія: клітина",0.07
+"Cells Nuc/Cyto Intensity wv5","Mito (wv5)",0.069
+"Cells Total Intensity (Cyto) wv2","ER (wv2)",0.059
+"Organelles Compactness wv4","Геометрія: органели",0.058
+"Nuclei Global Bckg Intensity wv3","РНК (wv3)",0.048
+"Nuclei Low Grey Level Run Emphasis wv2","ER (wv2)",0.047
+"Cells Cyto/Bckg Intensity wv2","ER (wv2)",0.047
+"Nuclei Intensity/Global Bckg wv5","Mito (wv5)",0.045
+"Nuclei Diameter wv1","Геометрія: ядро",0.043
+"Organelles Neighbor Count wv4","Геометрія: органели",0.03
+"Nuclei Total Intensity wv1","ДНК (wv1)",0.029
+"Nuclei Intensity CV wv5","Mito (wv5)",0.027
+"Nuclei Run Length Non uniformity wv1","ДНК (wv1)",0.026
+"Nuclei Form Factor wv1","Геометрія: ядро",0.025
+"Cells Total Intensity-Bckg (Cyto) wv2","ER (wv2)",0.022
+"Cells Light Flux wv2","ER (wv2)",0.012
+"Cells Light Flux wv4","AGP (wv4)",0.011
+"Nuclei Elongation wv1","Геометрія: ядро",0.011
+"Cells Light Flux wv3","РНК (wv3)",0.008

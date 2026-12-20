@@ -259,3 +259,9 @@ figure/
 
 # Data (not redistributed; provided separately by the organisers)
 data/
+
+# Виходи з персональними прогнозами по лунках (відтворюються ноутбуками; не публікуємо дані на рівні лунок)
+results/compound_discrimination/predictions.csv
+results/compound_similarity/pair_predictions.csv
+results/extra/t2_layout_fig_data.csv
+results/extra/t3_cmpd3_wells.csv

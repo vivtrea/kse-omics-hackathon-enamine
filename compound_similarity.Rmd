@@ -31,10 +31,10 @@ EC50 та EC90. EC — рівень ефекту, а не однакова мо�
 ```{r setup}
 set.seed(2026)
 options(width = 120)
+knitr::opts_chunk$set(dpi = 150)
 candidates <- c(
   "data/main-task/CP_4T1summary_by_well_raw_data_main_task.csv",
-  "CP_4T1summary_by_well_raw_data_main_task.csv",
-  "CP_4T1summary_by_well_raw_data_main_task(3).csv"
+  "CP_4T1summary_by_well_raw_data_main_task.csv"
 )
 path <- candidates[file.exists(candidates)][1]
 if (is.na(path)) stop("Не знайдено CSV. Вкажіть шлях у candidates.")
@@ -178,7 +178,7 @@ metrics$dose <- factor(metrics$dose, levels = doses)
 knitr::kable(subset(metrics, variant == "full"), digits = 2)
 ```
 
-```{r ratio-plot, fig.width=10, fig.height=6}
+```{r ratio-plot, fig.width=10, fig.height=6, fig.cap=paste0("Відношення між- до внутрішньогрупової відстані (between/within) для кожної з ", length(pairs), " пар сполук при EC20, EC50 і EC90 (панель на пару); кольорові лінії — ", length(variants), " варіанти обробки (full, no_count, asinh), пунктир — рівень 1, крапкова лінія — умовний орієнтир 1.25. Лінія full здебільшого прихована під no_count, шкала осі y в панелях різна, а низьке відношення означає співмірність із мінливістю реплік, але не доводить ідентичність сполук.")}
 old <- par(mfrow = c(2, 3), mar = c(4, 4, 3, 1))
 colors <- c(full = "#286090", no_count = "#D95F02", asinh = "#21966e")
 for (p in pair_names) {
@@ -206,7 +206,7 @@ PCA — візуальна перевірка, не статистичний т�
 Усі точки проектуються на ті самі осі PCA; лінії ведуть від лунок до
 центру їхньої умови (не є довірчими інтервалами).
 
-```{r pca, fig.width=10, fig.height=5}
+```{r pca, fig.width=10, fig.height=5, fig.cap=paste0("PCA нормалізованих профілів усіх ", nrow(X), " лунок (варіант full) у площині перших двох головних компонент, частки дисперсії подано на осях: ліворуч колір — сполука (лінії ведуть до центру умови), праворуч — рівень EC. Це візуальна перевірка, а не тест; кілька віддалених лунок розтягують осі й стискають решту, а ефект рядка планшета не відокремити від ефекту сполуки.")}
 Z <- Zs[["full"]]
 pc <- prcomp(Z, center = TRUE, scale. = FALSE)
 scores <- pc$x[, 1:2, drop = FALSE]
@@ -335,7 +335,7 @@ if (any(consistent)) {
 ## 8. Необов'язковий експорт
 
 ```{r export}
-export_results <- FALSE
+export_results <- TRUE
 if (export_results) {
   outdir <- "results/compound_similarity"
   dir.create(outdir, recursive = TRUE, showWarnings = FALSE)

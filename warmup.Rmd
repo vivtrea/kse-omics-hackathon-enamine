@@ -172,7 +172,7 @@ compound_colors <- c("DMSO" = "grey40", "Piperine" = "#1b9e77",
 Стовпчик — середнє по чотирьох реплікатах, точки — окремі лунки: так видно
 не лише рівень, а й розкид, який за самим середнім непомітний.
 
-```{r plot-counts, fig.width=7, fig.height=4.5}
+```{r plot-counts, fig.width=7, fig.height=4.5, fig.cap=paste0("Кількість ядер у лунці за умовами: стовпчики — середнє по реплікатах, точки — окремі лунки, пунктир — рівень DMSO; усього ", length(unique(step1_summary$condition)), " умов.")}
 ggplot(step1_summary, aes(condition, mean_nuclei_count, fill = compound)) +
   geom_col(width = 0.7, alpha = 0.85) +
   geom_point(data = counts, aes(condition, nuclei_count),
@@ -186,7 +186,7 @@ ggplot(step1_summary, aes(condition, mean_nuclei_count, fill = compound)) +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 ```
 
-```{r plot-dose, fig.width=6, fig.height=4}
+```{r plot-dose, fig.width=6, fig.height=4, fig.cap="Кількість клітин у відсотках від DMSO за трьома концентраціями (EC20, EC50, EC90) для чотирьох сполук; пунктир — рівень DMSO (100 %)."}
 step1_summary %>%
   filter(compound != "DMSO") %>%
   ggplot(aes(dose, percent_of_dmso, colour = compound, group = compound)) +
@@ -200,7 +200,7 @@ step1_summary %>%
        x = "Концентрація", y = "% від DMSO")
 ```
 
-```{r plot-cv, fig.width=6, fig.height=4.5}
+```{r plot-cv, fig.width=6, fig.height=4.5, fig.cap=paste0("Розкид між технічними реплікатами: CV, % кількості ядер по чотирьох лунках кожної з ", length(unique(step1_summary$condition)), " умов.")}
 ggplot(step1_summary, aes(cv_percent, reorder(condition, cv_percent), fill = compound)) +
   geom_col(width = 0.7, alpha = 0.85) +
   scale_fill_manual(values = compound_colors, guide = "none") +
@@ -376,7 +376,7 @@ writeLines(selected_features, file.path("results", "warmup_selected_features.txt
 Сила ефекту проти відтворюваності. Горизонтальна лінія — поріг 0,8; DMSO
 слугує перевіркою: його профіль має лежати біля нуля за силою ефекту.
 
-```{r plot-effect-repro, fig.width=6.5, fig.height=4.5}
+```{r plot-effect-repro, fig.width=6.5, fig.height=4.5, fig.cap=paste0("Сила ефекту (RMS z) проти відтворюваності (медіана попарних кореляцій реплікатів) для ", nrow(warmup_summary), " умов, разом з DMSO; пунктир — поріг відтворюваності 0,8.")}
 ggplot(warmup_summary, aes(effect_size, reproducibility, colour = compound)) +
   geom_hline(yintercept = 0.8, linetype = "dashed", colour = "grey30") +
   geom_point(size = 3) +
@@ -391,7 +391,7 @@ ggplot(warmup_summary, aes(effect_size, reproducibility, colour = compound)) +
 Залежність сили ефекту від концентрації. Для всіх чотирьох сполук
 очікуємо зростання з дозою.
 
-```{r plot-effect-dose, fig.width=6, fig.height=4}
+```{r plot-effect-dose, fig.width=6, fig.height=4, fig.cap="Сила ефекту (RMS z) за трьома концентраціями (EC20, EC50, EC90) для чотирьох сполук; пунктир — рівень DMSO."}
 warmup_summary %>%
   filter(compound != "DMSO") %>%
   ggplot(aes(dose, effect_size, colour = compound, group = compound)) +
@@ -410,7 +410,7 @@ warmup_summary %>%
 ієрархічною кластеризацією. Значення обмежені діапазоном ±5 лише для
 кольорової шкали, щоб окремі великі z не з'їдали контраст.
 
-```{r plot-heatmap, fig.width=8, fig.height=4.5}
+```{r plot-heatmap, fig.width=8, fig.height=4.5, fig.cap=paste0("Теплова карта профілів ", nrow(profiles), " умов (рядки) за ", length(selected_features), " відібраними ознаками (стовпці); колір — z, обмежений діапазоном ±5, умови й ознаки впорядковано кластеризацією.")}
 feature_order <- selected_features[hclust(dist(t(profiles)))$order]
 condition_order <- rownames(profiles)[hclust(dist(profiles))$order]
 
